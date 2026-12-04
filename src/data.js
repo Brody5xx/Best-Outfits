@@ -263,11 +263,42 @@ export function quizResult(answers) {
 
 export const CATS = ['Arriba', 'Encima', 'Abajo', 'Zapatos', 'Accesorio'];
 
-export const WARDROBE_COLORS = [
-  COL.crema, COL.hueso, COL.khaki, COL.camel, COL.choco, COL.marino, COL.jean, COL.oliva,
-  COL.bosque, COL.vino, COL.terra, COL.mostaza, COL.teal, COL.carbon, COL.negro,
-  { name: 'Otro (fuera de paleta)', hex: '#C9CCD1', L: 75, other: true },
+// Todos los colores para elegir (vestidor y armario). tipo: paleta = te favorece, neutro = sirve, evitar = no cerca de la cara
+const cc = (grupo, tipo, lista) => lista.map(([name, hex]) => ({ name, hex, grupo, tipo, L: luzHex(hex) }));
+function luzHex(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return Math.round(((0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255) * 100);
+}
+export const COLORES = [
+  ...cc('Claros', 'paleta', [['Crema', '#EFE6D2'], ['Blanco hueso', '#F4EFE6'], ['Marfil', '#F3EBD8'], ['Beige', '#D9C7A7'], ['Khaki', '#C8B38A'], ['Arena', '#C2B280']]),
+  ...cc('Cafés', 'paleta', [['Camel', '#B5835A'], ['Caramelo', '#A8693A'], ['Tabaco', '#8B5A2B'], ['Coñac', '#9A4E1C'], ['Café chocolate', '#4A2C1F'], ['Café espresso', '#3B2418']]),
+  ...cc('Cafés', 'neutro', [['Taupe', '#8B7D6B']]),
+  ...cc('Verdes', 'paleta', [['Verde oliva', '#6B6B2E'], ['Verde musgo', '#5E6B3A'], ['Verde militar', '#4B5320'], ['Verde bosque', '#1F4D2B'], ['Verde botella', '#0F3D2E'], ['Teal profundo', '#1F5A5A'], ['Verde petróleo', '#1E4D5C']]),
+  ...cc('Verdes', 'neutro', [['Verde salvia', '#8A9A6E']]),
+  ...cc('Azules', 'paleta', [['Azul marino', '#1B2A4A'], ['Azul noche', '#141C33'], ['Jean oscuro', '#2E3F5C']]),
+  ...cc('Azules', 'neutro', [['Azul rey', '#1F3FBF'], ['Azul acero', '#4A6A8A'], ['Jean claro', '#7E9CC0']]),
+  ...cc('Rojos y vinos', 'paleta', [['Burgundy', '#6D1A2A'], ['Vino tinto', '#5A1220'], ['Rojo ladrillo', '#8B3A2B'], ['Óxido', '#A0432A'], ['Terracota', '#B5502E'], ['Rojo tomate', '#C1440E']]),
+  ...cc('Amarillos y naranjas', 'paleta', [['Mostaza', '#B8860B'], ['Ocre', '#C08A2E'], ['Calabaza', '#C2621E'], ['Dorado viejo', '#A67C2E']]),
+  ...cc('Morados', 'paleta', [['Berenjena', '#4B2A3A']]),
+  ...cc('Morados', 'neutro', [['Ciruela', '#5B2A4A']]),
+  ...cc('Grises y negro', 'paleta', [['Gris carbón', '#3A3A3A']]),
+  ...cc('Grises y negro', 'neutro', [['Gris medio', '#7A7A7A'], ['Negro', '#1A1A1A']]),
+  ...cc('Evitar cerca de la cara', 'evitar', [
+    ['Rosa bebé', '#F6C9D6'], ['Rosa chicle', '#F06AB0'], ['Lila claro', '#D8C8EC'], ['Lavanda', '#B9A7E0'], ['Gris ceniza', '#C9CCD1'],
+    ['Gris perla', '#DCDCE0'], ['Azul cielo', '#A9CCE8'], ['Menta', '#B8E6D0'], ['Amarillo limón', '#F4E04D'], ['Amarillo neón', '#E6FF2E'],
+    ['Naranja fosforescente', '#FF6A13'], ['Blanco óptico', '#FFFFFF'], ['Plateado', '#C0C0C0'],
+  ]),
 ];
+export const GRUPOS_COLOR = [...new Set(COLORES.map((c) => c.grupo))];
+export const colorPorHex = (hex) => COLORES.find((c) => c.hex.toLowerCase() === (hex || '').toLowerCase());
+export const TIPO_COLOR = {
+  paleta: '✓ De tu paleta: te favorece',
+  neutro: '~ Sirve, pero no es de los mejores para ti',
+  evitar: '⚠️ Evítalo cerca de la cara (en pantalón o zapatos sí puedes)',
+};
+
+export const WARDROBE_COLORS = [...COLORES.map((c) => ({ ...c, other: c.tipo === 'evitar' })), { name: 'Otro (fuera de paleta)', hex: '#B9B2A6', L: 70, other: true, grupo: 'Otro', tipo: 'evitar' }];
+
 
 // ---------- Guía de ajuste: cómo te debe quedar cada prenda ----------
 const cam = (extra = {}) => ({ arriba: { tipo: 'camiseta', hex: COL.oliva.hex }, abajo: { tipo: 'jeans', hex: COL.jean.hex }, zapatos: { tipo: 'tenis', hex: COL.crema.hex }, ...extra });

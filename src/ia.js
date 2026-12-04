@@ -207,7 +207,7 @@ export async function analizarSelfie(base64) {
 // Para el armario: reconoce la prenda de la foto
 const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, overshirt (chaqueta/camisa gruesa), blazer, chino (pantalón largo), jeans, shorts, tenis, mocasines, botas, reloj, cinturon, cadena, gafas';
 export async function reconocerPrenda(base64) {
-  const colores = WARDROBE_COLORS.filter((c) => !c.other).map((c) => c.name).join(' | ');
+  const colores = WARDROBE_COLORS.filter((c) => c.grupo !== 'Otro').map((c) => c.name).join(' | ');
   const texto =
     'Mira la prenda principal de la foto. Responde SOLO con JSON válido: ' +
     '{"tipo":"uno de: ' + TIPOS_IA + '","color":"el más parecido de esta lista exacta: ' + colores + ' | Otro","nombre":"nombre corto en español, por ejemplo Polo de punto"}';

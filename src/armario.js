@@ -1,6 +1,6 @@
 // Datos del armario, tallas, looks y reglas para armar outfits (compartido entre pantallas)
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AVOID } from './data';
+import { AVOID, COLORES } from './data';
 
 export const KEY = 'armario:items';
 export const KEY_TALLAS = 'armario:tallas';
@@ -34,7 +34,7 @@ export function luz(hex) {
   const n = parseInt((hex || '#888888').slice(1), 16);
   return Math.round(((0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255) * 100);
 }
-const EVITAR = AVOID.map((a) => a.hex.toLowerCase());
+const EVITAR = [...AVOID.map((a) => a.hex), ...COLORES.filter((c) => c.tipo === 'evitar').map((c) => c.hex)].map((h) => h.toLowerCase());
 export const esEvitar = (hex) => EVITAR.includes((hex || '').toLowerCase());
 
 // ---------- Revisión de reglas (para el vestidor y "qué me pongo hoy") ----------

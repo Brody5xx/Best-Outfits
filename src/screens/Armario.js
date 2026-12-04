@@ -8,6 +8,7 @@ import { File, Directory, Paths } from 'expo-file-system';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
+import { SelectorColor, NombreColor } from '../SelectorColor';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
 import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta } from '../armario';
@@ -55,7 +56,7 @@ function Hoja({ visible, onClose, onSave }) {
       setCat(c); if (valido) setTipo(d.tipo);
       const cc = WARDROBE_COLORS.find((x) => x.name.toLowerCase() === d.color.toLowerCase()) ||
         WARDROBE_COLORS.find((x) => d.color && x.name.toLowerCase().includes(d.color.toLowerCase().split(' ')[0])) ||
-        WARDROBE_COLORS.find((x) => x.other);
+        WARDROBE_COLORS.find((x) => x.grupo === 'Otro');
       setCol(cc);
       if (d.nombre) setNombre(d.nombre);
       setIa(`✨ La IA dice: ${d.nombre || d.tipo} · ${cc.name}. Revisa y corrige si hace falta.`);
@@ -118,16 +119,8 @@ function Hoja({ visible, onClose, onSave }) {
           </View>
 
           <Text style={[T.label, { marginTop: 14, marginBottom: 8 }]}>¿De qué color es?</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {WARDROBE_COLORS.map((c) => (
-              <Press key={c.name} onPress={() => setCol(c)} style={{ alignItems: 'center', width: 62 }}>
-                <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.hex, borderWidth: col === c ? 3 : 1, borderColor: col === c ? C.ink : C.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {c.other ? <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>?</Text> : null}
-                </View>
-                <Text selectable={false} numberOfLines={2} style={{ fontSize: 10, textAlign: 'center', color: C.muted, marginTop: 3 }}>{c.name.split(' /')[0]}</Text>
-              </Press>
-            ))}
-          </View>
+          <NombreColor color={col} />
+          <SelectorColor conOtro valor={col?.hex} onChange={setCol} tam={36} />
 
           <Text style={[T.label, { marginTop: 16, marginBottom: 8 }]}>Nombre (opcional)</Text>
           <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Polo de punto" placeholderTextColor="#A8998A"

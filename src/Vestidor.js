@@ -3,14 +3,11 @@ import { Animated, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { Press, Chip, Muneco, Prenda, Text } from './ui';
-import { COL, AVOID } from './data';
+import { COL, colorPorHex } from './data';
+import { SelectorColor, NombreColor } from './SelectorColor';
 import { TIPOS, revisar } from './armario';
 import { anotar } from './logros';
 
-const COLORES = [
-  COL.crema, COL.hueso, COL.khaki, COL.camel, COL.choco, COL.marino, COL.jean, COL.oliva, COL.bosque,
-  COL.vino, COL.terra, COL.mostaza, COL.teal, COL.carbon, COL.negro, ...AVOID,
-];
 const PARTES = [
   { k: 'arriba', t: 'Arriba', tipos: TIPOS.Arriba },
   { k: 'encima', t: 'Encima', tipos: [['', 'Nada'], ...TIPOS.Encima] },
@@ -49,8 +46,10 @@ export default function Vestidor() {
     else if (!t) setR({ ...r, [parte]: null });
     else setR({ ...r, [parte]: { tipo: t, hex: actual ? actual.hex : COL.vino.hex } });
   };
-  const setColor = (hex) => {
-    Haptics.selectionAsync().catch(() => {});
+  const [ultimo, setUltimo] = useState(null);
+  const setColor = (c) => {
+    const hex = c.hex;
+    setUltimo(c);
     if (parte === 'cinturon') setR({ ...r, cinturon: hex });
     else if (!actual) setR({ ...r, [parte]: { tipo: P.tipos[1][0], hex } });
     else setR({ ...r, [parte]: { ...actual, hex } });
@@ -94,13 +93,12 @@ export default function Vestidor() {
         })}
       </View>
       {actual ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {COLORES.map((c) => (
-            <Press key={c.hex + c.name} onPress={() => setColor(c.hex)} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.hex, borderWidth: actual.hex === c.hex ? 3 : 1, borderColor: actual.hex === c.hex ? C.ink : C.line }}><View /></Press>
-          ))}
-        </View>
+        <>
+          <NombreColor color={ultimo && ultimo.hex === actual.hex ? ultimo : colorPorHex(actual.hex)} />
+          <SelectorColor valor={actual.hex} onChange={setColor} />
+        </>
       ) : null}
-      <Text style={[T.small, { marginTop: 8 }]}>Los últimos 5 colores (rosa, lila, gris ceniza, neón y blanco) son los que debes evitar: pruébalos arriba y mira qué pasa.</Text>
+      <Text style={[T.small, { marginTop: 10 }]}>Toca un color para ver su nombre. Los de círculo rojo son los que debes evitar cerca de la cara: puedes elegirlos para probar o si ya tienes esa ropa.</Text>
     </View>
   );
 }
