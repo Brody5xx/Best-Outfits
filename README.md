@@ -10,6 +10,6 @@ App de colores y estilo de ropa (React Native / Expo, pantallas nativas).
 
 ## Descargar el APK
 
-https://github.com/Brody5xx/best-outfits/releases/download/apk/BestOutfits.apk
+https://github.com/Brody5xx/Best-Outfits/releases/download/apk/BestOutfits.apk
 
 Cada cambio en `main` se construye solo con GitHub Actions.

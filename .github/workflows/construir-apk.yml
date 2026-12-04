@@ -1,6 +1,6 @@
 # 🛠️ Construye Best Outfits (APK) gratis en GitHub, sin usar Expo.
 # Cada cambio que se sube a "main" se construye solo.
-# El APK queda siempre en: https://github.com/Brody5xx/best-outfits/releases/download/apk/BestOutfits.apk
+# El APK queda siempre en: https://github.com/Brody5xx/Best-Outfits/releases/download/apk/BestOutfits.apk
 name: Construir APK
 on:
   workflow_dispatch:
@@ -17,16 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
       - name: Instalar las piezas
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
