@@ -35,7 +35,7 @@ async function groq(content, clave) {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clave },
-        body: JSON.stringify({ model, temperature: 0.4, max_tokens: 900, messages: [{ role: 'user', content }] }),
+        body: JSON.stringify({ model, temperature: 0, seed: 7, max_tokens: 900, messages: [{ role: 'user', content }] }),
         signal: ctl.signal,
       });
       const txt = await r.text();
@@ -73,15 +73,22 @@ export const MODOS = {
       'COLOR: (nombre del color que ves)\n' +
       'VEREDICTO: (SÍ es de tu paleta / MÁS O MENOS / NO es de tu paleta)\n' +
       'POR QUÉ: (una o dos frases)\n' +
-      'COMBÍNALA CON: (2 ideas cortas usando su paleta, incluyendo zapatos)',
+      'COMBÍNALA CON: (2 ideas cortas usando su paleta)\n' +
+      'ZAPATOS: (qué zapatos o tenis quedan con esta prenda, con su color)',
   },
   outfit: {
     label: 'Outfit completo',
-    pedir: 'Mira el outfit de la foto. Responde con este formato exacto:\n' +
-      'NOTA: (del 1 al 10)\n' +
+    pedir: 'Mira el outfit de la foto de la cabeza a los pies. Primero identifica TODAS las prendas, incluidos los zapatos o tenis y los accesorios. ' +
+      'Calcula la nota con esta regla fija (suma de puntos): prenda de arriba de su paleta 3, contraste claro/oscuro entre arriba y abajo 2, ' +
+      'máximo 3 colores 2, zapatos que combinan con el resto 2, ajuste y largo correctos 1. ' +
+      'Responde con este formato exacto, cada etiqueta en su propia línea:\n' +
+      'PRENDAS: (cada prenda con su color, separadas por comas: arriba, abajo, zapatos, accesorios)\n' +
+      'NOTA: (número del 1 al 10)/10\n' +
       'LO QUE FUNCIONA: (una o dos frases)\n' +
       'LO QUE CAMBIARÍA: (una o dos frases, con un color concreto de su paleta)\n' +
-      'ESTILO: (casual, Old Money u otro)',
+      'ZAPATOS: (qué zapatos o tenis ves, si combinan con el outfit y por qué, y qué zapatos de su paleta irían mejor)\n' +
+      'ACCESORIOS: (reloj, cadena, gorra, etc. y si van bien; si no hay, di qué agregarías)\n' +
+      'ESTILO: (casual, deportivo, Old Money u otro)',
   },
   tienda: {
     label: '¿La compro?',
@@ -133,8 +140,7 @@ function limpiar(t) {
 
 async function preguntar(content) {
   const clave = await leerClave();
-  const seed = Math.floor(Math.random() * 1000000);
-  const body = { model: 'openai', seed, messages: [{ role: 'user', content }] };
+  const body = { model: 'openai', seed: 7, temperature: 0, messages: [{ role: 'user', content }] };
   const ctls = [conTiempo(90000), conTiempo(90000)];
   const intentos = [
     pedir('https://gen.pollinations.ai/v1/chat/completions', body, ctls[0]),

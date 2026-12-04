@@ -36,14 +36,26 @@ function Resultado({ texto }) {
     <View style={{ gap: 10 }}>
       {lines.map((l, i) => {
         const m = l.match(/^([A-ZÁÉÍÓÚÑ¿?\s]{3,25}):\s*(.*)$/);
-        const malo = /NO ES|NO LA COMPRES/i.test(l);
-        const bueno = /S[ÍI] ES|CÓMPRALA/i.test(l) && !malo;
+        const et = m ? m[1].trim() : '';
+        const ver = et === 'VEREDICTO' ? m[2].toUpperCase() : '';
+        const malo = /^NO\b|NO ES DE|NO LA COMPRES/.test(ver);
+        const bueno = !malo && /^S[ÍI]\b|CÓMPRALA/.test(ver);
+        const nota = et === 'NOTA' ? parseInt(m[2], 10) : NaN;
         return (
           <FadeIn key={i} delay={i * 90}>
             {m ? (
               <View>
-                <Text style={T.label}>{m[1].trim()}</Text>
-                <Text style={[T.body, { color: bueno ? C.good : malo ? C.bad : C.ink, fontWeight: bueno || malo ? '700' : '400', fontSize: 16 }]}>{m[2]}</Text>
+                <Text style={T.label}>{(et === 'ZAPATOS' ? '👟 ' : et === 'ACCESORIOS' ? '⌚ ' : '') + et}</Text>
+                {!isNaN(nota) ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+                    <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? '#9A6B14' : C.bad }}>{nota}/10</Text>
+                    <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: C.chip, overflow: 'hidden' }}>
+                      <View style={{ width: Math.max(0, Math.min(10, nota)) * 10 + '%', height: 10, backgroundColor: nota >= 7 ? C.good : nota >= 5 ? '#C9A24A' : C.bad }} />
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={[T.body, { color: bueno ? C.good : malo ? C.bad : C.ink, fontWeight: bueno || malo ? '700' : '400', fontSize: 16 }]}>{m[2]}</Text>
+                )}
               </View>
             ) : (
               <Text style={T.body}>{l}</Text>
