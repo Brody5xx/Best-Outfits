@@ -26,6 +26,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Traer la llave de firma guardada
+        uses: actions/cache@v4
+        with:
+          path: ~/firma
+          key: firma-best-outfits-v1
       - name: Instalar las piezas
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
@@ -34,17 +39,24 @@ jobs:
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
           CI=1 npx expo prebuild --platform android --no-install --clean
-          # Firma propia (no la de depuración pública). Si existe el secreto KEYSTORE_B64 se usa ese;
-          # si no, se crea una llave nueva solo para esta construcción.
+          # Firma propia y FIJA (así cada versión nueva se instala encima de la anterior).
+          # 1) secreto KEYSTORE_B64 si existe, 2) la llave guardada en ~/firma, 3) si no hay, se crea y se guarda.
+          mkdir -p ~/firma
           if [ -n "${{ secrets.KEYSTORE_B64 }}" ]; then
             echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/firma.jks
-            PASS="${{ secrets.KEYSTORE_PASS }}"
+            printf %s "${{ secrets.KEYSTORE_PASS }}" > android/app/firma.pass
           else
-            PASS=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore android/app/firma.jks -alias firma -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$PASS" -keypass "$PASS" -dname "CN=Best Outfits, O=Best Outfits"
+            if [ ! -f ~/firma/firma.jks ]; then
+              openssl rand -hex 16 | tr -d '\n' > ~/firma/firma.pass
+              keytool -genkeypair -keystore ~/firma/firma.jks -alias firma -keyalg RSA -keysize 2048 -validity 10000 \
+                -storepass "$(cat ~/firma/firma.pass)" -keypass "$(cat ~/firma/firma.pass)" -dname "CN=Best Outfits, O=Best Outfits"
+              echo "Llave nueva creada"
+            else
+              echo "Usando la llave guardada"
+            fi
+            cp ~/firma/firma.jks android/app/firma.jks
+            cp ~/firma/firma.pass android/app/firma.pass
           fi
-          printf %s "$PASS" > android/app/firma.pass
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               signingConfigs {

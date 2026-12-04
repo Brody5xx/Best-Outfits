@@ -1,10 +1,91 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, ScrollView, Text, View } from 'react-native';
+import { Animated, Image, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Button } from '../ui';
+import { FadeIn, Press, Button, Text } from '../ui';
 import { QUIZ, SEASONS, quizResult } from '../data';
+import { tomarFoto, achicar } from '../fotos';
+import { analizarSelfie } from '../ia';
+
+const KEY_IA = 'test:selfie';
+
+// Panel "No sé": truco + recomendación con una selfie
+function NoSe({ step, onUsar }) {
+  const q = QUIZ[step];
+  const [abierto, setAbierto] = useState(false);
+  const [ia, setIa] = useState(null);
+  const [foto, setFoto] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [err, setErr] = useState('');
+  const alto = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => { AsyncStorage.getItem(KEY_IA).then((t) => { if (t) { const d = JSON.parse(t); setIa(d.ia); setFoto(d.foto); } }).catch(() => {}); }, []);
+  useEffect(() => { setAbierto(false); alto.setValue(0); }, [step]);
+
+  const abrir = () => {
+    setAbierto(true);
+    alto.setValue(0);
+    Animated.spring(alto, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 6 }).start();
+  };
+
+  const analizar = async (desde) => {
+    const uri = await tomarFoto(desde);
+    if (!uri) return;
+    setFoto(uri); setCargando(true); setErr('');
+    try {
+      const img = await achicar(uri, 640, true);
+      const r = await analizarSelfie(img.base64);
+      setIa(r);
+      AsyncStorage.setItem(KEY_IA, JSON.stringify({ ia: r, foto: uri })).catch(() => {});
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) {
+      setErr(e.message || 'Algo salió mal.');
+    } finally {
+      setCargando(false);
+    }
+  };
+
+  if (!abierto) {
+    return (
+      <Press onPress={abrir} style={[card, { padding: 16, marginBottom: 12, borderStyle: 'dashed', borderColor: C.muted, backgroundColor: 'transparent' }]}>
+        <Text selectable={false} style={{ fontSize: 16, color: C.ink, fontWeight: '600' }}>🤷 No sé, ayúdame</Text>
+      </Press>
+    );
+  }
+  const rec = ia && ia.r[step];
+  return (
+    <Animated.View style={[card, { padding: 16, marginBottom: 12, opacity: alto, transform: [{ scale: alto.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) }] }]}>
+      <Text style={T.label}>Truco para saberlo</Text>
+      <Text style={[T.body, { marginTop: 4 }]}>{q.truco}</Text>
+
+      <View style={{ height: 1, backgroundColor: C.chip, marginVertical: 14 }} />
+      <Text style={T.label}>O deja que la IA mire tu foto</Text>
+      {foto ? <Image source={{ uri: foto }} style={{ width: 96, height: 128, borderRadius: 12, marginTop: 10 }} /> : null}
+      {cargando ? (
+        <Text style={[T.body, { marginTop: 10 }]}>Mirando tu piel, ojos y cabello…</Text>
+      ) : rec ? (
+        <FadeIn style={{ marginTop: 10 }}>
+          <Text style={T.small}>La IA recomienda:</Text>
+          <Text style={[T.h3, { marginTop: 2 }]}>{q.a[rec.o].t}</Text>
+          {rec.por ? <Text style={[T.body, { marginTop: 4 }]}>{rec.por}</Text> : null}
+          {ia.luz ? <Text style={[T.small, { marginTop: 6 }]}>Sobre la luz: {ia.luz}</Text> : null}
+          <Button title="Usar esta respuesta" onPress={() => onUsar(q.a[rec.o])} style={{ marginTop: 12 }} />
+        </FadeIn>
+      ) : (
+        <Text style={[T.small, { marginTop: 6 }]}>Tómate una selfie de frente, junto a una ventana con luz de día, sin filtros. Una sola foto sirve para todas las preguntas.</Text>
+      )}
+      {err ? <Text style={{ color: C.bad, marginTop: 8, fontWeight: '600' }}>{err}</Text> : null}
+      {!cargando ? (
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+          <Button title={rec ? '🤳 Otra selfie' : '🤳 Selfie'} kind={rec ? 'light' : 'dark'} onPress={() => analizar('selfie')} style={{ flex: 1 }} />
+          <Button title="🖼️ Galería" kind="light" onPress={() => analizar('galeria')} style={{ flex: 1 }} />
+        </View>
+      ) : null}
+      <Text style={[T.small, { marginTop: 10 }]}>La foto se envía a la IA solo para analizarla.</Text>
+    </Animated.View>
+  );
+}
 
 export default function Test({ goTo }) {
   const [step, setStep] = useState(-1); // -1 inicio, 0..n preguntas, n = resultado
@@ -105,10 +186,13 @@ export default function Test({ goTo }) {
         {q.a.map((a, i) => (
           <FadeIn key={step + '-' + i} delay={i * 70}>
             <Press onPress={() => choose(a)} style={[card, { padding: 18, marginBottom: 12, borderColor: answers[step] === a ? C.ink : C.line }]}>
-              <Text style={{ fontSize: 16, color: C.ink, fontWeight: '600' }}>{a.t}</Text>
+              <Text selectable={false} style={{ fontSize: 16, color: C.ink, fontWeight: '600' }}>{a.t}</Text>
             </Press>
           </FadeIn>
         ))}
+        <FadeIn delay={q.a.length * 70}>
+          <NoSe step={step} onUsar={choose} />
+        </FadeIn>
       </FadeIn>
       {step > 0 ? <Button title="← Atrás" kind="light" onPress={() => setStep(step - 1)} style={{ marginTop: 6 }} /> : null}
     </ScrollView>

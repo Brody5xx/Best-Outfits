@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, Modal, Pressable, ScrollView, Text, TextInput, View, Dimensions } from 'react-native';
+import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Chip, Button, ColorBar } from '../ui';
+import { FadeIn, Press, Chip, Button, ColorBar, Text } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto } from '../fotos';
 
@@ -108,9 +108,9 @@ function Hoja({ visible, onClose, onSave }) {
             {WARDROBE_COLORS.map((c) => (
               <Press key={c.name} onPress={() => setCol(c)} style={{ alignItems: 'center', width: 62 }}>
                 <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.hex, borderWidth: col === c ? 3 : 1, borderColor: col === c ? C.ink : C.line, alignItems: 'center', justifyContent: 'center' }}>
-                  {c.other ? <Text style={{ fontWeight: '700', color: C.ink }}>?</Text> : null}
+                  {c.other ? <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>?</Text> : null}
                 </View>
-                <Text numberOfLines={2} style={{ fontSize: 10, textAlign: 'center', color: C.muted, marginTop: 3 }}>{c.name.split(' /')[0]}</Text>
+                <Text selectable={false} numberOfLines={2} style={{ fontSize: 10, textAlign: 'center', color: C.muted, marginTop: 3 }}>{c.name.split(' /')[0]}</Text>
               </Press>
             ))}
           </View>
@@ -203,7 +203,7 @@ export default function Armario() {
                   style={{ width: CELL }}>
                   <Image source={{ uri: it.uri }} style={{ width: CELL, height: CELL * 1.2, borderRadius: 12, backgroundColor: C.chip }} />
                   <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: it.hex, borderWidth: 2, borderColor: C.white }} />
-                  <Text style={[T.small, { marginTop: 3 }]} numberOfLines={1}>{it.nombre || it.cat}</Text>
+                  <Text selectable={false} style={[T.small, { marginTop: 3 }]} numberOfLines={1}>{it.nombre || it.cat}</Text>
                 </Press>
               </FadeIn>
             ))}
@@ -213,7 +213,7 @@ export default function Armario() {
 
       <View style={{ position: 'absolute', right: 20, bottom: 20 }}>
         <Press onPress={() => setHoja(true)} style={{ width: 62, height: 62, borderRadius: 31, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', elevation: 6 }}>
-          <Text style={{ color: C.white, fontSize: 34, lineHeight: 38 }}>+</Text>
+          <Text selectable={false} style={{ color: C.white, fontSize: 34, lineHeight: 38 }}>+</Text>
         </Press>
       </View>
 

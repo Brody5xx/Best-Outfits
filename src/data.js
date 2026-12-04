@@ -81,74 +81,167 @@ export const ACCESSORIES = [
 ];
 
 export const SHOP = [
-  { item: 'Chino azul marino', hex: COL.marino.hex },
-  { item: 'Jeans azul oscuro, corte recto', hex: COL.jean.hex },
-  { item: '2 camisetas lisas: crema y oliva', hex: COL.oliva.hex },
-  { item: 'Polo de punto crema', hex: COL.crema.hex },
-  { item: 'Camisa Oxford hueso', hex: COL.hueso.hex },
-  { item: 'Chino camel o khaki', hex: COL.camel.hex },
-  { item: 'Mocasines café chocolate', hex: COL.choco.hex },
-  { item: 'Cinturón de piel café', hex: COL.choco.hex },
-  { item: 'Tenis de piel crema, sin logo grande', hex: COL.crema.hex },
-  { item: 'Suéter o quarter-zip verde bosque', hex: COL.bosque.hex },
-  { item: 'Overshirt burgundy o terracota', hex: COL.vino.hex },
-  { item: 'Blazer azul marino', hex: COL.marino.hex },
+  { item: 'Chino azul marino', tipo: 'chino', hex: COL.marino.hex, que: 'Corte recto o slim (no pegado). Tela de algodón con un poco de elástico. Que el largo toque apenas el zapato.' },
+  { item: 'Jeans azul oscuro, corte recto', tipo: 'jeans', hex: COL.jean.hex, que: 'Azul oscuro parejo, sin rotos ni desgastes. Corte recto. Es tu pantalón casual de todos los días.' },
+  { item: 'Camiseta lisa verde oliva', tipo: 'camiseta', hex: COL.oliva.hex, que: 'Algodón grueso (que no se transparente). Sin letras ni dibujos. La costura del hombro debe caer en tu hombro.' },
+  { item: 'Camiseta lisa crema', tipo: 'camiseta', hex: COL.crema.hex, que: 'Igual que la oliva pero en crema (no blanco brillante). Va con todo.' },
+  { item: 'Polo de punto crema', tipo: 'polo', hex: COL.crema.hex, que: 'Busca "knit polo" o "polo de punto": se ve tejido, como un suéter fino. No el polo deportivo de piqué.' },
+  { item: 'Camisa Oxford hueso', tipo: 'oxford', hex: COL.hueso.hex, que: 'Tela Oxford (gruesita, con textura). Cuello con botones en las puntas ("button-down").' },
+  { item: 'Chino camel', tipo: 'chino', hex: COL.camel.hex, que: 'El mismo corte que el chino marino. Si no encuentras camel, khaki o beige también sirve.' },
+  { item: 'Mocasines café chocolate', tipo: 'mocasines', hex: COL.choco.hex, que: 'De piel o gamuza. Modelo "penny loafer" (con una tirita arriba). Se usan sin medias visibles.' },
+  { item: 'Cinturón de piel café', tipo: 'cinturon', hex: COL.choco.hex, que: 'Mismo café que tus mocasines. Hebilla sencilla y pequeña, dorada o latón. Ancho de unos 3 cm.' },
+  { item: 'Tenis de piel crema', tipo: 'tenis', hex: COL.crema.hex, que: 'Tenis bajos de piel lisa, sin logos grandes. Crema o blanco hueso. Límpialos seguido.' },
+  { item: 'Quarter-zip verde bosque', tipo: 'quarterzip', hex: COL.bosque.hex, que: 'Suéter con cierre corto en el cuello. De lana merino o algodón. Muy Old Money.' },
+  { item: 'Overshirt burgundy', tipo: 'overshirt', hex: COL.vino.hex, que: 'Camisa gruesa para usar abierta encima de una camiseta. Con dos bolsillos al pecho.' },
+  { item: 'Blazer azul marino', tipo: 'blazer', hex: COL.marino.hex, que: 'Sin hombreras grandes. Que cierre sin jalar el botón. La manga termina donde empieza tu mano.' },
+  { item: 'Reloj con correa de piel', tipo: 'reloj', hex: COL.choco.hex, que: 'Esfera clara y sencilla, caja dorada. Correa café. Nada grande ni deportivo.' },
 ];
 
-const p = (part, item, c) => ({ part, item, hex: c.hex });
+const p = (part, item, c, tipo) => ({ part, item, hex: c.hex, tipo });
+const r = (arriba, abajo, zapatos, extra = {}) => ({ arriba, abajo, zapatos, ...extra });
+const z = (tipo, c) => ({ tipo, hex: c.hex });
 
 export const OUTFITS = {
   casual: [
-    { when: 'Día a día', name: 'Básico seguro', tip: 'Camiseta lisa, sin estampados grandes. Ni apretada ni ancha.', pieces: [
-      p('Arriba', 'Camiseta verde oliva', COL.oliva), p('Abajo', 'Jeans azul oscuro', COL.jean), p('Zapatos', 'Tenis crema', COL.crema) ] },
-    { when: 'Fin de semana', name: 'Capas relajadas', tip: 'El overshirt abierto encima de la camiseta da estilo sin esfuerzo.', pieces: [
-      p('Encima', 'Overshirt terracota', COL.terra), p('Debajo', 'Camiseta crema', COL.crema), p('Abajo', 'Chino khaki', COL.khaki), p('Zapatos', 'Tenis de piel café', COL.choco) ] },
-    { when: 'Salida de noche', name: 'Oscuro con color', tip: 'El burgundy rompe lo oscuro y te ilumina la cara.', pieces: [
-      p('Encima', 'Overshirt burgundy', COL.vino), p('Debajo', 'Camiseta gris carbón', COL.carbon), p('Abajo', 'Pantalón negro', COL.negro), p('Zapatos', 'Botas Chelsea chocolate', COL.choco) ] },
-    { when: 'Calor', name: 'Fresco y limpio', tip: 'Shorts a mitad del muslo, camiseta bien planchada.', pieces: [
-      p('Arriba', 'Camiseta terracota', COL.terra), p('Abajo', 'Shorts crema', COL.crema), p('Zapatos', 'Tenis de piel café', COL.camel) ] },
+    { when: 'Día a día', name: 'Básico seguro', tip: 'Camiseta lisa, sin estampados grandes. Ni apretada ni ancha. Por fuera del pantalón.',
+      ropa: r(z('camiseta', COL.oliva), z('jeans', COL.jean), z('tenis', COL.crema)),
+      pieces: [p('Arriba', 'Camiseta verde oliva', COL.oliva, 'camiseta'), p('Abajo', 'Jeans azul oscuro', COL.jean, 'jeans'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
+    { when: 'Fin de semana', name: 'Capas relajadas', tip: 'El overshirt va abierto encima de la camiseta, como una chaqueta.',
+      ropa: r(z('camiseta', COL.crema), z('chino', COL.khaki), z('tenis', COL.choco), { encima: z('overshirt', COL.terra) }),
+      pieces: [p('Encima', 'Overshirt terracota', COL.terra, 'overshirt'), p('Debajo', 'Camiseta crema', COL.crema, 'camiseta'), p('Abajo', 'Chino khaki', COL.khaki, 'chino'), p('Zapatos', 'Tenis de piel café', COL.choco, 'tenis')] },
+    { when: 'Salida de noche', name: 'Oscuro con color', tip: 'El burgundy rompe lo oscuro y te ilumina la cara.',
+      ropa: r(z('camiseta', COL.carbon), z('pantalon', COL.negro), z('botas', COL.choco), { encima: z('overshirt', COL.vino) }),
+      pieces: [p('Encima', 'Overshirt burgundy', COL.vino, 'overshirt'), p('Debajo', 'Camiseta gris carbón', COL.carbon, 'camiseta'), p('Abajo', 'Pantalón negro', COL.negro, 'pantalon'), p('Zapatos', 'Botas Chelsea chocolate', COL.choco, 'botas')] },
+    { when: 'Calor', name: 'Fresco y limpio', tip: 'Shorts a mitad del muslo (ni largos ni muy cortos). Camiseta bien planchada.',
+      ropa: r(z('camiseta', COL.terra), z('shorts', COL.crema), z('tenis', COL.camel)),
+      pieces: [p('Arriba', 'Camiseta terracota', COL.terra, 'camiseta'), p('Abajo', 'Shorts crema', COL.crema, 'shorts'), p('Zapatos', 'Tenis de piel camel', COL.camel, 'tenis')] },
   ],
   oldmoney: [
-    { when: 'Almuerzo o cita', name: 'Polo de punto clásico', tip: 'Polo de punto (tejido), no deportivo. Por dentro del pantalón.', pieces: [
-      p('Arriba', 'Polo de punto crema', COL.crema), p('Abajo', 'Chino azul marino', COL.marino), p('Cinturón', 'Piel café chocolate', COL.choco), p('Zapatos', 'Mocasines café', COL.choco) ] },
-    { when: 'Noche fresca', name: 'Suéter sobre camisa', tip: 'Deja ver el cuello de la camisa por encima del suéter.', pieces: [
-      p('Encima', 'Quarter-zip verde bosque', COL.bosque), p('Debajo', 'Camisa Oxford hueso', COL.hueso), p('Abajo', 'Chino camel', COL.camel), p('Zapatos', 'Mocasines chocolate', COL.choco) ] },
-    { when: 'Clima caliente', name: 'Lino de verano', tip: 'Camisa de lino manga larga arremangada. El lino arrugado es elegante.', pieces: [
-      p('Arriba', 'Camisa de lino crema', COL.crema), p('Abajo', 'Pantalón de lino beige', COL.khaki), p('Zapatos', 'Mocasines o alpargatas café', COL.camel) ] },
-    { when: 'Evento formal', name: 'Blazer marino', tip: 'Blazer sin corbata, primer botón de la camisa abierto.', pieces: [
-      p('Blazer', 'Azul marino', COL.marino), p('Camisa', 'Crema / hueso', COL.crema), p('Abajo', 'Pantalón gris carbón', COL.carbon), p('Zapatos', 'Mocasines burgundy', COL.vino) ] },
+    { when: 'Almuerzo o cita', name: 'Polo de punto clásico', tip: 'Polo de punto por dentro del pantalón, con cinturón del mismo café que los mocasines.',
+      ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }),
+      pieces: [p('Arriba', 'Polo de punto crema', COL.crema, 'polo'), p('Abajo', 'Chino azul marino', COL.marino, 'chino'), p('Cinturón', 'Piel café chocolate', COL.choco, 'cinturon'), p('Zapatos', 'Mocasines café', COL.choco, 'mocasines')] },
+    { when: 'Noche fresca', name: 'Suéter sobre camisa', tip: 'Si quieres, deja ver el cuello de una camisa por debajo del quarter-zip.',
+      ropa: r(z('quarterzip', COL.bosque), z('chino', COL.camel), z('mocasines', COL.choco)),
+      pieces: [p('Arriba', 'Quarter-zip verde bosque', COL.bosque, 'quarterzip'), p('Abajo', 'Chino camel', COL.camel, 'chino'), p('Zapatos', 'Mocasines chocolate', COL.choco, 'mocasines')] },
+    { when: 'Clima caliente', name: 'Lino de verano', tip: 'Camisa de lino manga larga arremangada, por dentro. El lino arrugado se ve elegante.',
+      ropa: r(z('lino', COL.crema), z('chino', COL.khaki), z('mocasines', COL.camel), { cinturon: COL.camel.hex, metal: 'oro' }),
+      pieces: [p('Arriba', 'Camisa de lino crema', COL.crema, 'lino'), p('Abajo', 'Pantalón de lino beige', COL.khaki, 'chino'), p('Zapatos', 'Mocasines camel', COL.camel, 'mocasines')] },
+    { when: 'Evento formal', name: 'Blazer marino', tip: 'Blazer sin corbata, el primer botón de la camisa abierto. Cinturón y mocasines del mismo color.',
+      ropa: r(z('oxford', COL.crema), z('pantalon', COL.carbon), z('mocasines', COL.vino), { encima: z('blazer', COL.marino), cinturon: COL.vino.hex }),
+      pieces: [p('Blazer', 'Azul marino', COL.marino, 'blazer'), p('Camisa', 'Oxford crema', COL.crema, 'oxford'), p('Abajo', 'Pantalón gris carbón', COL.carbon, 'chino'), p('Zapatos', 'Mocasines burgundy', COL.vino, 'mocasines')] },
   ],
 };
 
-// Para el generador de outfits
+// Para el generador de outfits: [nombre, color, dibujo]
 export const GEN = {
   arriba: [
-    ['Camiseta', COL.oliva], ['Camiseta', COL.crema], ['Camiseta', COL.terra], ['Polo de punto', COL.crema],
-    ['Polo de punto', COL.bosque], ['Polo', COL.vino], ['Camisa Oxford', COL.hueso], ['Suéter', COL.camel],
-    ['Quarter-zip', COL.bosque], ['Suéter', COL.vino], ['Camisa de lino', COL.crema], ['Polo', COL.teal],
+    ['Camiseta', COL.oliva, 'camiseta'], ['Camiseta', COL.crema, 'camiseta'], ['Camiseta', COL.terra, 'camiseta'], ['Polo de punto', COL.crema, 'polo'],
+    ['Polo de punto', COL.bosque, 'polo'], ['Polo', COL.vino, 'polo'], ['Camisa Oxford', COL.hueso, 'oxford'], ['Suéter', COL.camel, 'sueter'],
+    ['Quarter-zip', COL.bosque, 'quarterzip'], ['Suéter', COL.vino, 'sueter'], ['Camisa de lino', COL.crema, 'lino'], ['Polo', COL.teal, 'polo'],
   ],
   abajo: [
-    ['Chino', COL.marino], ['Jeans', COL.jean], ['Chino', COL.camel], ['Chino', COL.khaki],
-    ['Pantalón', COL.carbon], ['Pantalón de lino', COL.crema], ['Chino', COL.oliva],
+    ['Chino', COL.marino, 'chino'], ['Jeans', COL.jean, 'jeans'], ['Chino', COL.camel, 'chino'], ['Chino', COL.khaki, 'chino'],
+    ['Pantalón', COL.carbon, 'pantalon'], ['Pantalón de lino', COL.crema, 'chino'], ['Chino', COL.oliva, 'chino'],
   ],
   zapatos: [
-    ['Mocasines', COL.choco], ['Tenis de piel', COL.crema], ['Botas Chelsea', COL.choco], ['Mocasines', COL.vino], ['Tenis de piel', COL.camel],
+    ['Mocasines', COL.choco, 'mocasines'], ['Tenis de piel', COL.crema, 'tenis'], ['Botas Chelsea', COL.choco, 'botas'], ['Mocasines', COL.vino, 'mocasines'], ['Tenis de piel', COL.camel, 'tenis'],
   ],
 };
+
+// ---------- Lecciones: aprende a vestirte paso a paso ----------
+const ROSA = { name: 'Rosa bebé', hex: '#F6C9D6' };
+const CENIZA = { name: 'Gris ceniza', hex: '#C9CCD1' };
+export const LECCIONES = [
+  {
+    titulo: 'Las 3 partes de un outfit',
+    nino: 'Un outfit es como un sándwich: pan de arriba, relleno y pan de abajo. Tu ropa tiene 3 partes: lo de ARRIBA (camisa), lo de ABAJO (pantalón) y los ZAPATOS.',
+    ejemplos: [{ ok: true, texto: 'Arriba: polo crema · Abajo: chino marino · Zapatos: mocasines café', ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }) }],
+    pasos: ['Primero elige el pantalón: uno neutro (marino, jean, camel, khaki).', 'Después la camisa: un color de tu paleta.', 'Al final los zapatos: café, crema o el mismo tono que el cinturón.'],
+  },
+  {
+    titulo: 'Claro con oscuro',
+    nino: 'Tu cabello es oscuro y tu piel es media. Por eso te ves mejor cuando mezclas un color CLARO con uno OSCURO, como una galleta de chocolate con crema en el medio.',
+    ejemplos: [
+      { ok: true, texto: 'Polo crema (claro) + chino marino (oscuro). Se ve limpio y elegante.', ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }) },
+      { ok: false, texto: 'Gris ceniza + khaki: los dos claritos y apagados. Te ves cansado.', ropa: r(z('camiseta', CENIZA), z('chino', COL.khaki), z('tenis', COL.crema)) },
+    ],
+    pasos: ['Si la camisa es clara, el pantalón oscuro.', 'Si la camisa es oscura, el pantalón más claro.', 'Lo más fácil: crema arriba y marino abajo.'],
+  },
+  {
+    titulo: 'Arriba, siempre de tu paleta',
+    nino: 'La camisa está pegada a tu cara, como un marco alrededor de una foto. Si el marco es de un color que no te va, tu cara se ve pálida.',
+    ejemplos: [
+      { ok: true, texto: 'Camiseta terracota: le da luz a tu piel.', ropa: r(z('camiseta', COL.terra), z('jeans', COL.jean), z('tenis', COL.crema)) },
+      { ok: false, texto: 'Camiseta rosa bebé: es fría y clarita, te apaga.', ropa: r(z('camiseta', ROSA), z('jeans', COL.jean), z('tenis', COL.crema)) },
+    ],
+    pasos: ['Para la camisa usa: crema, oliva, verde bosque, vino, terracota, camel o marino.', 'Si te encanta una camisa que no es de tu paleta, ponte encima una chaqueta de tu paleta.'],
+  },
+  {
+    titulo: 'Cinturón y zapatos: iguales',
+    nino: 'El cinturón y los zapatos son como hermanos gemelos: siempre del mismo color. Café con café, negro con negro.',
+    ejemplos: [
+      { ok: true, texto: 'Cinturón café + mocasines café.', ropa: r(z('oxford', COL.hueso), z('chino', COL.camel), z('mocasines', COL.choco), { cinturon: COL.choco.hex }) },
+      { ok: false, texto: 'Cinturón negro + mocasines café: no combinan.', ropa: r(z('oxford', COL.hueso), z('chino', COL.camel), z('mocasines', COL.choco), { cinturon: COL.negro.hex }) },
+    ],
+    pasos: ['Antes de salir, mira tu cinturón y tus zapatos.', 'Si no son del mismo color, cambia uno de los dos.', 'Con tenis puedes no usar cinturón, o usar uno café.'],
+  },
+  {
+    titulo: 'Máximo 3 colores',
+    nino: 'Si mezclas muchos colores de plastilina, sale un color feo. Con la ropa pasa igual: cuenta los colores que llevas. Si son más de 3, quita uno.',
+    ejemplos: [
+      { ok: true, texto: '3 colores: oliva, jean y crema.', ropa: r(z('camiseta', COL.oliva), z('jeans', COL.jean), z('tenis', COL.crema)) },
+      { ok: false, texto: '5 colores: mostaza, vino, teal, camel y crema. Demasiado.', ropa: r(z('camiseta', COL.mostaza), z('chino', COL.teal), z('tenis', COL.crema), { encima: z('overshirt', COL.vino), }) },
+    ],
+    pasos: ['Cuenta: camisa, chaqueta, pantalón y zapatos.', 'Los neutros (crema, café, marino) cuentan poco: úsalos de base.', 'Usa solo 1 color fuerte por outfit.'],
+  },
+  {
+    titulo: 'El largo del pantalón',
+    nino: 'El pantalón debe tocar apenas el zapato, como si le diera un besito. Si se arruga mucho abajo, está muy largo.',
+    ejemplos: [
+      { ok: true, texto: 'Toca el zapato sin arrugarse.', ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }) },
+      { ok: false, texto: 'Muy largo: se arruga encima del zapato.', ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex, largo: 'largo' }) },
+    ],
+    pasos: ['Párate derecho frente al espejo con los zapatos puestos.', 'Si el pantalón hace "acordeón" abajo, llévalo a una costurera para cortarlo.', 'Es barato y cambia todo.'],
+  },
+  {
+    titulo: '¿Por dentro o por fuera?',
+    nino: 'Las camisas con botones y los polos de punto van POR DENTRO del pantalón (con cinturón). Las camisetas y los suéteres van POR FUERA.',
+    ejemplos: [
+      { ok: true, texto: 'Camisa Oxford por dentro, con cinturón.', ropa: r(z('oxford', COL.hueso), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }) },
+      { ok: false, texto: 'Camisa Oxford por fuera con chinos: se ve desordenado.', ropa: r(z('oxford', COL.hueso), z('chino', COL.marino), z('mocasines', COL.choco), { dentro: false }) },
+    ],
+    pasos: ['Camisa de botones o polo de punto → por dentro + cinturón.', 'Camiseta, suéter o quarter-zip → por fuera.', 'La camiseta por fuera debe llegar a mitad del bolsillo del pantalón, no más abajo.'],
+  },
+  {
+    titulo: 'La chaqueta abierta (capas)',
+    nino: 'Una capa es ponerte algo encima, como el pan de un perro caliente. Un overshirt o un blazer abierto hace que un outfit sencillo se vea más pensado.',
+    ejemplos: [
+      { ok: true, texto: 'Overshirt terracota abierto sobre camiseta crema.', ropa: r(z('camiseta', COL.crema), z('chino', COL.khaki), z('tenis', COL.choco), { encima: z('overshirt', COL.terra) }) },
+      { ok: true, texto: 'Blazer marino abierto sobre camisa crema (Old Money).', ropa: r(z('oxford', COL.crema), z('pantalon', COL.carbon), z('mocasines', COL.vino), { encima: z('blazer', COL.marino), cinturon: COL.vino.hex }) },
+    ],
+    pasos: ['La capa de encima, más oscura que la camiseta de abajo.', 'Ábrela: no la abotones.', 'El blazer debe tapar tu cinturón y un poquito más.'],
+  },
+  {
+    titulo: 'Old Money en 4 pasos',
+    nino: 'Old Money es vestirse como alguien elegante y tranquilo: nada brilla, nada grita, todo es liso y te queda bien.',
+    ejemplos: [{ ok: true, texto: 'Polo de punto, chino, cinturón y mocasines del mismo café, reloj sencillo.', ropa: r(z('polo', COL.bosque), z('chino', COL.camel), z('mocasines', COL.choco), { cinturon: COL.choco.hex, metal: 'oro' }) }],
+    pasos: ['1. Ropa lisa: sin logos grandes ni letras.', '2. Telas buenas: algodón, lino, lana, punto.', '3. Colores tranquilos: crema, camel, marino, verde bosque.', '4. Que te quede a tu medida (ni apretado ni ancho).'],
+  },
+];
 
 // ---------- Test de colorimetría ----------
 export const QUIZ = [
-  { q: '¿De qué color se ven las venas de tu muñeca con luz de día?', a: [
+  { q: '¿De qué color se ven las venas de tu muñeca con luz de día?', truco: 'Ponte junto a una ventana, voltea la mano y mira las venitas de la muñeca. Si parecen verdes, eres cálido. Si parecen azules o moradas, eres frío.', a: [
     { t: 'Verdes o verde-oliva', w: 2 }, { t: 'Azules o moradas', c: 2 }, { t: 'Una mezcla, no sé', w: 0 } ] },
-  { q: '¿Qué te pasa con el sol?', a: [
+  { q: '¿Qué te pasa con el sol?', truco: 'Piensa en la última vez que estuviste en la playa o al sol sin protector: ¿te pusiste dorado/moreno o rojo como camarón?', a: [
     { t: 'Me bronceo fácil, casi no me quemo', w: 1, d: 1 }, { t: 'Me quemo y me pongo rojo', c: 1, l: 1 }, { t: 'Me pasan las dos cosas', w: 0 } ] },
-  { q: '¿Cuál es tu color natural de cabello?', a: [
+  { q: '¿Cuál es tu color natural de cabello?', truco: 'El color con el que naciste y que te crece en la raíz, no el teñido.', a: [
     { t: 'Negro', d: 2 }, { t: 'Castaño oscuro', d: 1, w: 1 }, { t: 'Castaño claro o rubio', l: 2 }, { t: 'Pelirrojo', w: 2 } ] },
-  { q: '¿De qué color son tus ojos?', a: [
+  { q: '¿De qué color son tus ojos?', truco: 'Mírate en el espejo con luz de día, muy de cerca.', a: [
     { t: 'Café oscuro o negro', d: 2 }, { t: 'Miel o avellana', w: 1 }, { t: 'Verdes', w: 1, l: 1 }, { t: 'Azules o grises', c: 1, l: 1 } ] },
-  { q: '¿Qué metal te ilumina más la cara?', a: [
+  { q: '¿Qué metal te ilumina más la cara?', truco: 'Ponte algo dorado (una cadena, un anillo o hasta papel de aluminio dorado) cerca de la cara y luego algo plateado. Con el que tu piel se vea más sana y con más luz, ese es.', a: [
     { t: 'Dorado', w: 2 }, { t: 'Plateado', c: 2 }, { t: 'Los dos me quedan igual', w: 0 } ] },
-  { q: 'Cerca de tu cara, ¿qué te queda mejor?', a: [
+  { q: 'Cerca de tu cara, ¿qué te queda mejor?', truco: 'Pon una camiseta blanca pura debajo de tu cara y luego una crema. Con la que tu piel se vea más pareja, sin ojeras marcadas, esa es.', a: [
     { t: 'Crema / hueso', w: 1 }, { t: 'Blanco puro', c: 1 }, { t: 'No veo diferencia', w: 0 } ] },
 ];
 

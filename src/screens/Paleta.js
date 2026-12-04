@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Section, Button } from '../ui';
+import { FadeIn, Press, Section, Button, Prenda, Text } from '../ui';
 import { SEASON, BASE, ACCENTS, EXTRAS, AVOID, TERMS, RULES, ACCESSORIES, SHOP, COL } from '../data';
 
 function Swatch({ c, delay, onPress }) {
@@ -10,8 +10,8 @@ function Swatch({ c, delay, onPress }) {
       <Press onPress={() => onPress(c)} style={[card, { overflow: 'hidden' }]}>
         <View style={{ height: 88, backgroundColor: c.hex }} />
         <View style={{ padding: 12 }}>
-          <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{c.name}</Text>
-          <Text style={{ fontFamily: 'monospace', color: C.muted, fontSize: 12, marginTop: 2 }}>{c.hex}</Text>
+          <Text selectable={false} style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{c.name}</Text>
+          <Text selectable={false} style={{ fontFamily: 'monospace', color: C.muted, fontSize: 12, marginTop: 2 }}>{c.hex}</Text>
         </View>
       </Press>
     </FadeIn>
@@ -114,23 +114,34 @@ export default function Paleta() {
         ))}
       </Section>
 
-      <Section title="Lista de compras" sub="Compra poco a poco, en este orden.">
-        {SHOP.map((s, i) => (
-          <FadeIn key={i} delay={i * 35} style={[card, { flexDirection: 'row', alignItems: 'center', padding: 10, marginBottom: 8, gap: 12, borderRadius: 12 }]}>
-            <Text style={{ width: 22, color: C.muted, fontWeight: '700' }}>{i + 1}</Text>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: s.hex, borderWidth: 1, borderColor: C.line }} />
-            <Text style={{ flex: 1, color: C.ink }}>{s.item}</Text>
+      <Section title="Lista de compras" sub="Compra poco a poco, en este orden. Debajo de cada prenda te digo qué buscar en la tienda.">
+        {SHOP.map((x, i) => (
+          <FadeIn key={i} delay={Math.min(i, 6) * 50} style={[card, { flexDirection: 'row', padding: 12, marginBottom: 10, gap: 12, alignItems: 'center' }]}>
+            <View style={{ width: 92, height: 92, borderRadius: 14, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Prenda tipo={x.tipo} hex={x.hex} size={84} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={T.label}>Paso {i + 1}</Text>
+              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{x.item}</Text>
+              <Text style={[T.small, { marginTop: 3 }]}>{x.que}</Text>
+            </View>
           </FadeIn>
         ))}
       </Section>
 
       <Section title="Accesorios y telas">
-        {ACCESSORIES.map((a, i) => (
-          <FadeIn key={a.title} delay={i * 50} style={[card, { padding: 14, marginBottom: 10 }]}>
-            <Text style={{ fontWeight: '700', color: C.ink }}>{a.title}</Text>
-            <Text style={T.small}>{a.text}</Text>
-          </FadeIn>
-        ))}
+        {ACCESSORIES.map((a, i) => {
+          const dib = { Reloj: ['reloj', '#4A2C1F'], Cadena: ['cadena', '#C9A24A'], 'Gafas de sol': ['gafas', '#4A2C1F'] }[a.title];
+          return (
+            <FadeIn key={a.title} delay={i * 50} style={[card, { padding: 14, marginBottom: 10, flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
+              {dib ? <Prenda tipo={dib[0]} hex={dib[1]} size={56} /> : null}
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: C.ink }}>{a.title}</Text>
+                <Text style={T.small}>{a.text}</Text>
+              </View>
+            </FadeIn>
+          );
+        })}
       </Section>
 
       <Modal visible={!!sel} transparent animationType="fade" onRequestClose={() => setSel(null)}>

@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { C } from './src/theme';
+import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
 import Analizar from './src/screens/Analizar';
@@ -11,6 +12,7 @@ import Armario from './src/screens/Armario';
 import Test from './src/screens/Test';
 
 const TABS = [
+  { key: 'aprende', label: 'Aprende', icon: '📚', Screen: Aprende },
   { key: 'paleta', label: 'Paleta', icon: '🎨', Screen: Paleta },
   { key: 'outfits', label: 'Outfits', icon: '👔', Screen: Outfits },
   { key: 'ia', label: 'IA', icon: '✨', Screen: Analizar },
@@ -57,7 +59,7 @@ function Main() {
         ) : null}
         {TABS.map((t, i) => (
           <Pressable key={t.key} style={styles.tab} onPress={() => go(i)}>
-            <Text style={{ fontSize: 20 }}>{t.icon}</Text>
+            <Text style={{ fontSize: 19 }}>{t.icon}</Text>
             <Text style={[styles.tabText, i === tab && { color: C.bg }]}>{t.label}</Text>
           </Pressable>
         ))}
@@ -78,5 +80,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 },
   pill: { position: 'absolute', top: 6, left: 0, height: 54, borderRadius: 16, backgroundColor: C.ink },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 50 },
-  tabText: { fontSize: 11, fontWeight: '700', color: C.muted, marginTop: 2 },
+  tabText: { fontSize: 10, fontWeight: '700', color: C.muted, marginTop: 2 },
 });

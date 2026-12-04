@@ -1,6 +1,39 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, Text, View, StyleSheet } from 'react-native';
+import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
+import Svg, { Path, Circle, Rect, Ellipse } from 'react-native-svg';
+import { prenda, muneco } from './dibujos';
 import { C, T, card } from './theme';
+
+// Todo el texto se puede seleccionar y copiar (mantén presionado)
+export function Text(props) {
+  return <RNText selectable {...props} />;
+}
+
+const FIG = { path: Path, circle: Circle, rect: Rect, ellipse: Ellipse };
+function Figuras({ list }) {
+  return list.map(([t, p], i) => {
+    const F = FIG[t];
+    return F ? <F key={i} {...p} /> : null;
+  });
+}
+
+// Dibujo de una prenda suelta
+export function Prenda({ tipo, hex, size = 64 }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Figuras list={prenda(tipo, hex)} />
+    </Svg>
+  );
+}
+
+// Muñeco vestido con un outfit
+export function Muneco({ ropa, height = 220 }) {
+  return (
+    <Svg width={(height * 120) / 260} height={height} viewBox="0 0 120 260">
+      <Figuras list={muneco(ropa)} />
+    </Svg>
+  );
+}
 
 // Aparece suave desde abajo (con retraso para efecto en cascada)
 export function FadeIn({ delay = 0, from = 18, style, children }) {
@@ -30,7 +63,7 @@ export function Button({ title, onPress, kind = 'dark', style, disabled }) {
   const dark = kind === 'dark';
   return (
     <Press onPress={onPress} disabled={disabled} style={[styles.btn, dark ? styles.btnDark : styles.btnLight, style]}>
-      <Text style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{title}</Text>
+      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{title}</RNText>
     </Press>
   );
 }
@@ -39,7 +72,7 @@ export function Chip({ label, active, onPress, dot }) {
   return (
     <Press onPress={onPress} style={[styles.chip, active && styles.chipOn]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-      <Text style={[styles.chipText, active && { color: C.bg }]}>{label}</Text>
+      <RNText style={[styles.chipText, active && { color: C.bg }]}>{label}</RNText>
     </Press>
   );
 }
@@ -69,13 +102,23 @@ export function OutfitCard({ o, delay = 0 }) {
       <Text style={T.label}>{o.when}</Text>
       <Text style={[T.h3, { marginTop: 2, marginBottom: 10 }]}>{o.name}</Text>
       <ColorBar colors={o.pieces.map((x) => x.hex)} />
-      <View style={{ marginTop: 12, gap: 8 }}>
-        {o.pieces.map((x, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 42, height: 30, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />
-            <Text style={{ fontSize: 14, color: C.ink, flex: 1 }}><Text style={{ fontWeight: '700' }}>{x.part}: </Text>{x.item}</Text>
+      <View style={{ flexDirection: 'row', marginTop: 12, gap: 10 }}>
+        {o.ropa ? (
+          <View style={{ backgroundColor: C.bg, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
+            <Muneco ropa={o.ropa} height={210} />
           </View>
-        ))}
+        ) : null}
+        <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
+          {o.pieces.map((x, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {x.tipo ? <Prenda tipo={x.tipo} hex={x.hex} size={40} /> : <View style={{ width: 40, height: 28, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />}
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 11, color: C.muted, fontWeight: '700', textTransform: 'uppercase' }}>{x.part}</Text>
+                <Text style={{ fontSize: 14, color: C.ink }}>{x.item}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
       </View>
       {o.tip ? <Text style={[T.small, { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.chip }]}>{o.tip}</Text> : null}
     </FadeIn>

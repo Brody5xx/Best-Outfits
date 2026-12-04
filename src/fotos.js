@@ -6,16 +6,18 @@ import { File, Directory, Paths } from 'expo-file-system';
 // Abre la cámara o la galería. Devuelve la dirección de la foto o null.
 export async function tomarFoto(desde) {
   try {
-    if (desde === 'camara') {
+    const cam = desde === 'camara' || desde === 'selfie';
+    if (cam) {
       const p = await ImagePicker.requestCameraPermissionsAsync();
       if (!p.granted) { Alert.alert('Permiso', 'Necesito permiso para usar la cámara.'); return null; }
     }
-    const opts = { mediaTypes: ['images'], quality: 0.85, allowsEditing: true };
-    const r = desde === 'camara' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    const opts = { mediaTypes: ['images'], quality: 0.85, allowsEditing: desde !== 'selfie' };
+    if (desde === 'selfie') opts.cameraType = ImagePicker.CameraType.front;
+    const r = cam ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (r.canceled || !r.assets || !r.assets[0]) return null;
     return r.assets[0].uri;
   } catch (e) {
-    Alert.alert('Ups', 'No se pudo abrir la ' + (desde === 'camara' ? 'cámara' : 'galería') + '.');
+    Alert.alert('Ups', 'No se pudo abrir la ' + (cam ? 'cámara' : 'galería') + '.');
     return null;
   }
 }

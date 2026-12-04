@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Image, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button } from '../ui';
+import { FadeIn, Chip, Button, Text } from '../ui';
 import { tomarFoto, achicar } from '../fotos';
 import { analizarFoto, MODOS } from '../ia';
 

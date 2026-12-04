@@ -1,6 +1,6 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
-import { BASE, ACCENTS, EXTRAS, AVOID } from './data';
+import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ } from './data';
 
 const PALETA = [...BASE, ...ACCENTS, ...EXTRAS].map((c) => `${c.name} (${c.hex})`).join(', ');
 const EVITAR = AVOID.map((c) => c.name).join(', ');
@@ -76,11 +76,7 @@ function limpiar(t) {
   return t.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
-export async function analizarFoto(base64, modo) {
-  const content = [
-    { type: 'text', text: CONTEXTO + '\n\n' + MODOS[modo].pedir },
-    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
-  ];
+async function preguntar(content) {
   const seed = Math.floor(Math.random() * 1000000);
   const body = { model: 'openai', seed, messages: [{ role: 'user', content }] };
   const ctls = [conTiempo(90000), conTiempo(90000)];
@@ -89,11 +85,45 @@ export async function analizarFoto(base64, modo) {
     pedir('https://text.pollinations.ai/openai', { ...body, private: true, referrer: 'bestoutfits' }, ctls[1]),
   ];
   try {
-    const t = await primero(intentos);
-    return limpiar(t);
+    return await primero(intentos);
   } catch (e) {
     throw new Error('La IA no contestó. Revisa tu internet e inténtalo otra vez.');
   } finally {
     ctls.forEach((c) => { c.done(); c.abort(); });
   }
+}
+
+export async function analizarFoto(base64, modo) {
+  const t = await preguntar([
+    { type: 'text', text: CONTEXTO + '\n\n' + MODOS[modo].pedir },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  return limpiar(t);
+}
+
+// Para el test: mira una selfie y elige la respuesta más probable de cada pregunta
+export async function analizarSelfie(base64) {
+  const preguntas = QUIZ.map((q, i) => `${i + 1}. ${q.q}\n` + q.a.map((a, j) => `   ${j}) ${a.t}`).join('\n')).join('\n');
+  const texto =
+    'Eres un experto en colorimetría personal. Mira con atención esta foto de la cara de un hombre: ' +
+    'su tono y subtono de piel, el color de sus ojos, de su cabello y de su barba, y el contraste entre ellos. ' +
+    'Para cada pregunta elige el número de la opción más probable para él y explica por qué en una frase corta y sencilla en español, ' +
+    'como si se lo explicaras a alguien que está aprendiendo (menciona lo que ves en la foto). ' +
+    'Si la luz de la foto es muy fría, amarilla o oscura, tenlo en cuenta.\n\n' + preguntas +
+    '\n\nResponde SOLO con JSON válido, sin nada más, con esta forma exacta:\n' +
+    '{"r":[{"o":0,"por":"..."},{"o":0,"por":"..."},{"o":0,"por":"..."},{"o":0,"por":"..."},{"o":0,"por":"..."},{"o":0,"por":"..."}],"luz":"una frase sobre la calidad de la luz de la foto"}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i < 0 || j < i) throw new Error('La IA no entendió la foto. Prueba con otra selfie con buena luz.');
+  let data;
+  try { data = JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error('La IA no entendió la foto. Prueba con otra selfie con buena luz.'); }
+  const r = (data.r || []).slice(0, QUIZ.length).map((x, k) => {
+    const o = Math.max(0, Math.min(QUIZ[k].a.length - 1, parseInt(x.o, 10) || 0));
+    return { o, por: String(x.por || '').trim() };
+  });
+  if (r.length < QUIZ.length) throw new Error('La IA no contestó todas las preguntas. Inténtalo otra vez.');
+  return { r, luz: String(data.luz || '').trim() };
 }

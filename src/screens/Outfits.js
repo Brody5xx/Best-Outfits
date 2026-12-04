@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
-import { Animated, ScrollView, Text, View } from 'react-native';
+import { Animated, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button, OutfitCard, ColorBar } from '../ui';
-import { OUTFITS, GEN } from '../data';
+import { FadeIn, Chip, Button, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
+import { OUTFITS, GEN, COL } from '../data';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -21,10 +21,14 @@ export function makeOutfit() {
       tip: top[1].L > bot[1].L
         ? 'Claro arriba y oscuro abajo: ilumina tu cara y se ve elegante.'
         : 'Oscuro arriba y claro abajo: un look más atrevido que te favorece por tu contraste.',
+      ropa: {
+        arriba: { tipo: top[2], hex: top[1].hex }, abajo: { tipo: bot[2], hex: bot[1].hex }, zapatos: { tipo: shoe[2], hex: shoe[1].hex },
+        cinturon: shoe[2] === 'mocasines' ? shoe[1].hex : COL.choco.hex,
+      },
       pieces: [
-        { part: 'Arriba', item: `${top[0]} ${top[1].name.toLowerCase()}`, hex: top[1].hex },
-        { part: 'Abajo', item: `${bot[0]} ${bot[1].name.toLowerCase()}`, hex: bot[1].hex },
-        { part: 'Zapatos', item: `${shoe[0]} ${shoe[1].name.toLowerCase()}`, hex: shoe[1].hex },
+        { part: 'Arriba', item: `${top[0]} ${top[1].name.toLowerCase()}`, hex: top[1].hex, tipo: top[2] },
+        { part: 'Abajo', item: `${bot[0]} ${bot[1].name.toLowerCase()}`, hex: bot[1].hex, tipo: bot[2] },
+        { part: 'Zapatos', item: `${shoe[0]} ${shoe[1].name.toLowerCase()}`, hex: shoe[1].hex, tipo: shoe[2] },
       ],
     };
   }
@@ -58,13 +62,21 @@ export default function Outfits() {
         <Animated.View style={{ opacity: spin, transform: [{ scale: spin.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
           <Text style={[T.h3, { color: C.bg, marginTop: 4, marginBottom: 10 }]}>{gen.name}</Text>
           <ColorBar colors={gen.pieces.map((p) => p.hex)} height={16} />
-          <View style={{ marginTop: 12, gap: 8 }}>
-            {gen.pieces.map((p, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 42, height: 30, borderRadius: 8, backgroundColor: p.hex, borderWidth: 1, borderColor: '#5A4636' }} />
-                <Text style={{ color: C.bg, flex: 1 }}><Text style={{ fontWeight: '700' }}>{p.part}: </Text>{p.item}</Text>
-              </View>
-            ))}
+          <View style={{ flexDirection: 'row', marginTop: 12, gap: 10 }}>
+            <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6 }}>
+              <Muneco ropa={gen.ropa} height={200} />
+            </View>
+            <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
+              {gen.pieces.map((p, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ backgroundColor: C.bg, borderRadius: 10 }}><Prenda tipo={p.tipo} hex={p.hex} size={40} /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#CBBBA4', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{p.part}</Text>
+                    <Text style={{ color: C.bg, fontSize: 14 }}>{p.item}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
           <Text style={{ color: '#CBBBA4', fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
         </Animated.View>
