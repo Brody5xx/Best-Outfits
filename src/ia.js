@@ -35,7 +35,7 @@ async function groq(content, clave) {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clave },
-        body: JSON.stringify({ model, temperature: 0, seed: 7, max_tokens: 900, messages: [{ role: 'user', content }] }),
+        body: JSON.stringify({ model, temperature: 0, seed: 7, max_tokens: 1600, messages: [{ role: 'user', content }] }),
         signal: ctl.signal,
       });
       const txt = await r.text();
@@ -78,17 +78,20 @@ export const MODOS = {
   },
   outfit: {
     label: 'Outfit completo',
-    pedir: 'Mira el outfit de la foto de la cabeza a los pies. Primero identifica TODAS las prendas, incluidos los zapatos o tenis y los accesorios. ' +
+    json: true,
+    pedir: 'Mira el outfit de la foto de la cabeza a los pies y revísalo prenda por prenda. ' +
       'Calcula la nota con esta regla fija (suma de puntos): prenda de arriba de su paleta 3, contraste claro/oscuro entre arriba y abajo 2, ' +
       'máximo 3 colores 2, zapatos que combinan con el resto 2, ajuste y largo correctos 1. ' +
-      'Responde con este formato exacto, cada etiqueta en su propia línea:\n' +
-      'PRENDAS: (cada prenda con su color, separadas por comas: arriba, abajo, zapatos, accesorios)\n' +
-      'NOTA: (número del 1 al 10)/10\n' +
-      'LO QUE FUNCIONA: (una o dos frases)\n' +
-      'LO QUE CAMBIARÍA: (una o dos frases, con un color concreto de su paleta)\n' +
-      'ZAPATOS: (qué zapatos o tenis ves, si combinan con el outfit y por qué, y qué zapatos de su paleta irían mejor)\n' +
-      'ACCESORIOS: (reloj, cadena, gorra, etc. y si van bien; si no hay, di qué agregarías)\n' +
-      'ESTILO: (casual, deportivo, Old Money u otro)',
+      'Incluye SIEMPRE estas 4 partes en este orden: "Camisa / Polo", "Pantalón / Shorts", "Zapatos / Tenis", "Joyas y accesorios" ' +
+      '(si no ves joyas, dilo y recomienda cuáles usar). Si lleva chaqueta encima, agrega "Chaqueta" después de la camisa. ' +
+      'En "alternativa" pon el color de SU paleta que mejor iría (o el mismo si ya está bien) con su código hex. ' +
+      'Responde SOLO con JSON válido, sin texto extra, con esta forma:\n' +
+      '{"nota":7,"piezas":[{"parte":"Camisa / Polo","prenda":"camiseta","color":"gris carbón","hex":"#3A3A3A",' +
+      '"estado":"bien|regular|cambiar","porque":"una o dos frases","recomendacion":"qué hacer, concreto",' +
+      '"alternativa":"Verde oliva","alternativa_hex":"#6B6B2E","alternativa_prenda":"camiseta"}],' +
+      '"resumen":"dos frases sobre el outfit como está",' +
+      '"outfit_ideal":"descripción detallada del outfit completo recomendado con estas mismas prendas mejoradas: cada prenda con su color, zapatos, cinturón si aplica y joyas",' +
+      '"pasos":["paso 1 concreto","paso 2","paso 3"],"estilo":"casual"}',
   },
   tienda: {
     label: '¿La compro?',
@@ -163,6 +166,13 @@ export async function analizarFoto(base64, modo) {
     { type: 'text', text: CONTEXTO + '\n\n' + MODOS[modo].pedir },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
+  if (MODOS[modo].json) {
+    const i = t.indexOf('{'), j = t.lastIndexOf('}');
+    try {
+      const d = JSON.parse(t.slice(i, j + 1));
+      if (Array.isArray(d.piezas) && d.piezas.length) return { json: d };
+    } catch (e) {}
+  }
   return limpiar(t);
 }
 

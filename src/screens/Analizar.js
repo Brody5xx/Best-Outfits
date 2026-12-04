@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button, Text } from '../ui';
+import { FadeIn, Chip, Button, Prenda, Muneco, Text } from '../ui';
+import { BASE, ACCENTS, EXTRAS, AVOID, COL } from '../data';
 import { tomarFoto, achicar } from '../fotos';
 import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
@@ -39,7 +40,7 @@ function Resultado({ texto }) {
         const et = m ? m[1].trim() : '';
         const ver = et === 'VEREDICTO' ? m[2].toUpperCase() : '';
         const malo = /^NO\b|NO ES DE|NO LA COMPRES/.test(ver);
-        const bueno = !malo && /^S[ÍI]\b|CÓMPRALA/.test(ver);
+        const bueno = !malo && /^S[ÍI](\s|$)|CÓMPRALA/.test(ver);
         const nota = et === 'NOTA' ? parseInt(m[2], 10) : NaN;
         return (
           <FadeIn key={i} delay={i * 90}>
@@ -63,6 +64,139 @@ function Resultado({ texto }) {
           </FadeIn>
         );
       })}
+    </View>
+  );
+}
+
+
+// ---------- Revisión prenda por prenda ----------
+const TODOS = [...BASE, ...ACCENTS, ...EXTRAS, ...AVOID, ...Object.values(COL)];
+function hexDe(hex, nombre) {
+  if (/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+  const n = (nombre || '').toLowerCase();
+  const c = TODOS.find((x) => n && (n.includes(x.name.toLowerCase().split(' /')[0]) || x.name.toLowerCase().includes(n)));
+  return c ? c.hex : '#B9B2A6';
+}
+function dibujoDe(prenda, parte) {
+  const t = ((prenda || '') + ' ').toLowerCase();
+  const reglas = [
+    [/polo/, 'polo'], [/lino/, 'lino'], [/camisa|oxford/, 'oxford'], [/quarter|cierre/, 'quarterzip'], [/su[eé]ter|sweater|hoodie|sudadera/, 'sueter'],
+    [/blazer|saco/, 'blazer'], [/chaqueta|overshirt|jacket/, 'overshirt'], [/camiseta|t-shirt|playera|franela/, 'camiseta'],
+    [/short|bermuda/, 'shorts'], [/jean/, 'jeans'], [/pantal|chino/, 'chino'],
+    [/tenis|sneaker|zapatilla/, 'tenis'], [/mocas|loafer/, 'mocasines'], [/bota/, 'botas'], [/zapato/, 'mocasines'],
+    [/reloj/, 'reloj'], [/cadena|collar/, 'cadena'], [/gafa|lente/, 'gafas'], [/cintur/, 'cinturon'],
+  ];
+  for (const [re, d] of reglas) if (re.test(t)) return d;
+  const p = (parte || '').toLowerCase();
+  if (p.includes('pantal')) return 'chino';
+  if (p.includes('zapat')) return 'tenis';
+  if (p.includes('joya') || p.includes('acces')) return 'cadena';
+  if (p.includes('chaqueta')) return 'overshirt';
+  return 'camiseta';
+}
+const ESTADO = {
+  bien: { t: '✓ Bien', c: C.good, bg: '#E8F0E4' },
+  regular: { t: '~ Regular', c: '#8A5E0F', bg: '#F6ECD6' },
+  cambiar: { t: '✕ Cambiar', c: C.bad, bg: '#F6E1DD' },
+};
+const ICONO = (p) => { const x = (p || '').toLowerCase(); return x.includes('pantal') ? '👖' : x.includes('zapat') ? '👟' : x.includes('joya') || x.includes('acces') ? '⌚' : x.includes('chaqueta') ? '🧥' : '👕'; };
+
+function ResultadoOutfit({ d }) {
+  const piezas = d.piezas.map((p) => {
+    const hex = hexDe(p.hex, p.color);
+    const altHex = hexDe(p.alternativa_hex, p.alternativa);
+    const estado = ESTADO[(p.estado || '').toLowerCase()] ? (p.estado || '').toLowerCase() : 'regular';
+    return { ...p, hex, altHex, estado, dib: dibujoDe(p.prenda, p.parte), altDib: dibujoDe(p.alternativa_prenda || p.prenda, p.parte) };
+  });
+  const parte = (k) => piezas.find((p) => (p.parte || '').toLowerCase().includes(k));
+  const ideal = (p, def) => (p ? { tipo: p.estado === 'bien' ? p.dib : p.altDib, hex: p.estado === 'bien' ? p.hex : p.altHex } : def);
+  const arr = parte('camisa'), ab = parte('pantal'), za = parte('zapat'), jo = parte('joya') || parte('acces'), ch = parte('chaqueta');
+  const zap = ideal(za, { tipo: 'tenis', hex: COL.crema.hex });
+  const ropaIdeal = {
+    arriba: ideal(arr, { tipo: 'camiseta', hex: COL.oliva.hex }),
+    abajo: ideal(ab, { tipo: 'chino', hex: COL.marino.hex }),
+    zapatos: { ...zap, tipo: ['tenis', 'mocasines', 'botas'].includes(zap.tipo) ? zap.tipo : 'tenis' },
+    encima: ch ? ideal(ch) : null,
+    cinturon: COL.choco.hex,
+    metal: jo && /plat/i.test(jo.alternativa || jo.recomendacion || '') ? 'plata' : 'oro',
+  };
+  if (!['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip'].includes(ropaIdeal.arriba.tipo)) ropaIdeal.arriba.tipo = 'camiseta';
+  if (!['chino', 'jeans', 'shorts', 'pantalon'].includes(ropaIdeal.abajo.tipo)) ropaIdeal.abajo.tipo = 'chino';
+  const nota = parseInt(d.nota, 10);
+
+  return (
+    <View style={{ gap: 14 }}>
+      {!isNaN(nota) ? (
+        <FadeIn>
+          <Text style={T.label}>Nota</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
+            <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? '#9A6B14' : C.bad }}>{nota}/10</Text>
+            <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: C.chip, overflow: 'hidden' }}>
+              <View style={{ width: Math.max(0, Math.min(10, nota)) * 10 + '%', height: 10, backgroundColor: nota >= 7 ? C.good : nota >= 5 ? '#C9A24A' : C.bad }} />
+            </View>
+          </View>
+          {d.resumen ? <Text style={[T.body, { marginTop: 6 }]}>{d.resumen}</Text> : null}
+        </FadeIn>
+      ) : null}
+
+      {piezas.map((p, i) => {
+        const e = ESTADO[p.estado];
+        return (
+          <FadeIn key={i} delay={120 + i * 110} style={[card, { padding: 14, backgroundColor: C.bg }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={T.h3}>{ICONO(p.parte)} {p.parte}</Text>
+              <View style={{ backgroundColor: e.bg, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 }}>
+                <Text selectable={false} style={{ color: e.c, fontWeight: '700', fontSize: 12 }}>{e.t}</Text>
+              </View>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 6 }}>
+              <View style={{ alignItems: 'center', flex: 1 }}>
+                <Prenda tipo={p.dib} hex={p.hex} size={70} />
+                <Text style={[T.small, { textAlign: 'center' }]}>Lo que llevas:{'\n'}<Text style={{ fontWeight: '700', color: C.ink }}>{[p.prenda, p.color].filter(Boolean).join(' ')}</Text></Text>
+              </View>
+              {p.estado !== 'bien' ? (
+                <>
+                  <Text selectable={false} style={{ fontSize: 22, color: C.muted }}>→</Text>
+                  <View style={{ alignItems: 'center', flex: 1 }}>
+                    <Prenda tipo={p.altDib} hex={p.altHex} size={70} />
+                    <Text style={[T.small, { textAlign: 'center' }]}>Mejor:{'\n'}<Text style={{ fontWeight: '700', color: C.good }}>{[p.alternativa_prenda, p.alternativa].filter(Boolean).join(' ')}</Text></Text>
+                  </View>
+                </>
+              ) : null}
+            </View>
+            {p.porque ? <Text style={[T.body, { marginTop: 10 }]}>{p.porque}</Text> : null}
+            {p.recomendacion ? (
+              <View style={{ marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: C.card }}>
+                <Text style={T.label}>Recomendación</Text>
+                <Text style={[T.body, { color: C.ink }]}>{p.recomendacion}</Text>
+              </View>
+            ) : null}
+          </FadeIn>
+        );
+      })}
+
+      <FadeIn delay={200 + piezas.length * 110} style={[card, { padding: 16, backgroundColor: C.ink, borderColor: C.ink }]}>
+        <Text style={[T.label, { color: '#CBBBA4' }]}>Outfit completo recomendado</Text>
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+          <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6, alignSelf: 'flex-start' }}>
+            <Muneco ropa={ropaIdeal} height={210} />
+          </View>
+          <Text style={{ flex: 1, color: C.bg, fontSize: 15, lineHeight: 22 }}>{d.outfit_ideal}</Text>
+        </View>
+        {Array.isArray(d.pasos) && d.pasos.length ? (
+          <View style={{ marginTop: 12, gap: 8 }}>
+            {d.pasos.map((x, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text selectable={false} style={{ color: C.ink, fontWeight: '700', fontSize: 12 }}>{i + 1}</Text>
+                </View>
+                <Text style={{ flex: 1, color: C.bg, fontSize: 14, lineHeight: 20 }}>{String(x).replace(/^\d+[.)]\s*/, '')}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {d.estilo ? <Text style={{ color: '#CBBBA4', marginTop: 10, fontSize: 13 }}>Estilo: {d.estilo}</Text> : null}
+      </FadeIn>
     </View>
   );
 }
@@ -125,7 +259,7 @@ export default function Analizar() {
                 <Text style={[T.small, { textAlign: 'center' }]}>Analizando colores…</Text>
               </View>
             ) : res ? (
-              <Resultado texto={res} />
+              typeof res === 'object' ? <ResultadoOutfit d={res.json} /> : <Resultado texto={res} />
             ) : (
               <Button title="✨ Analizar con IA" onPress={analizar} />
             )}
