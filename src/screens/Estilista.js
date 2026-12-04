@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Animated, Dimensions, Easing, Image, Keyboard, ScrollView, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
@@ -72,14 +72,16 @@ function TextoRico({ t, color }) {
         const limpio = l.replace(/^\s*[-•*]\s+/, '').replace(/^#+\s*/, '');
         const trozos = limpio.split(/(\*\*[^*]+\*\*)/g);
         if (!l.trim()) return <View key={i} style={{ height: 4 }} />;
-        return (
-          <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
-            {vineta && /^\s*[-•*]/.test(l) ? <Text style={{ color, fontSize: 15, lineHeight: 22 }}>•</Text> : null}
-            <Text style={{ color, fontSize: 15, lineHeight: 22, flex: 1 }}>
-              {trozos.map((x, j) => (x.startsWith('**') ? <Text key={j} style={{ fontWeight: '700' }}>{x.slice(2, -2)}</Text> : x))}
-            </Text>
-          </View>
-        );
+        const cuerpo = trozos.map((x, j) => (x.startsWith('**') ? <Text key={j} style={{ fontWeight: '700' }}>{x.slice(2, -2)}</Text> : x));
+        if (vineta && /^\s*[-•*]/.test(l)) {
+          return (
+            <View key={i} style={{ flexDirection: 'row', alignSelf: 'stretch' }}>
+              <Text style={{ color, fontSize: 15, lineHeight: 22, width: 14 }}>•</Text>
+              <Text style={{ color, fontSize: 15, lineHeight: 22, flexShrink: 1, flexGrow: 1, flexBasis: 0 }}>{cuerpo}</Text>
+            </View>
+          );
+        }
+        return <Text key={i} style={{ color, fontSize: 15, lineHeight: 22 }}>{cuerpo}</Text>;
       })}
     </View>
   );
@@ -91,9 +93,9 @@ function TarjetaOutfit({ v }) {
   const rev = revisar(r);
   const ropa = { ...r, dentro: ['polo', 'oxford', 'lino'].includes(r.arriba.tipo) };
   return (
-    <View style={{ backgroundColor: C.bg, borderRadius: 16, padding: 10, marginTop: 8, flexDirection: 'row', gap: 10 }}>
+    <View style={{ backgroundColor: C.bg, borderRadius: 16, padding: 10, marginVertical: 8, flexDirection: 'row', gap: 10, alignSelf: 'stretch', alignItems: 'flex-start' }}>
       <Muneco ropa={ropa} height={190} />
-      <View style={{ flex: 1 }}>
+      <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 0 }}>
         {r.nombre ? <Text style={[T.h3, { fontSize: 16 }]}>{r.nombre}</Text> : null}
         <View style={{ marginVertical: 6 }}><ColorBar colors={[r.encima?.hex, r.arriba.hex, r.abajo.hex, r.zapatos.hex].filter(Boolean)} /></View>
         <Text style={{ fontWeight: '700', color: rev.nota >= 8 ? C.good : C.warn }}>Nota: {rev.nota}/10</Text>
@@ -125,7 +127,7 @@ function Burbuja({ m, armario, delay }) {
   return (
     <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
       {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>🧑‍🎨 Leo · tu estilista</Text> : null}
-      <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4 } : [card, { borderBottomLeftRadius: 4 }], { padding: 12, maxWidth: '88%' }]}>
+      <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4, maxWidth: '85%' } : [card, { borderBottomLeftRadius: 4, width: '100%' }], { padding: 12 }]}>
         {m.foto ? <Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /> : null}
         {yo ? (m.texto ? <Text style={{ color: C.bg, fontSize: 15, lineHeight: 22 }}>{m.texto}</Text> : null) :
           partes(m.texto).map((p, i) =>
@@ -181,6 +183,12 @@ export default function Estilista({ cabecera }) {
   const [sinClave, setSinClave] = useState(false);
   const [armario, setArmario] = useState([]);
   const scroll = useRef(null);
+  const [teclado, setTeclado] = useState(0);
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', (e) => { const k = e.endCoordinates; setTeclado(Math.max(k.height, k.screenY ? Dimensions.get('screen').height - k.screenY : 0)); setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 150); });
+    const b = Keyboard.addListener('keyboardDidHide', () => setTeclado(0));
+    return () => { a.remove(); b.remove(); };
+  }, []);
 
   useEffect(() => {
     leer(KEY_CHAT, []).then(setMsgs);
@@ -228,7 +236,7 @@ export default function Estilista({ cabecera }) {
   ]);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <View style={{ flex: 1, paddingBottom: teclado }}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
         {cabecera}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 12 }}>
@@ -297,6 +305,6 @@ export default function Estilista({ cabecera }) {
           </Press>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
