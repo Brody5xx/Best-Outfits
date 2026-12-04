@@ -34,12 +34,38 @@ jobs:
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
           CI=1 npx expo prebuild --platform android --no-install --clean
+          # Firma propia (no la de depuración pública). Si existe el secreto KEYSTORE_B64 se usa ese;
+          # si no, se crea una llave nueva solo para esta construcción.
+          if [ -n "${{ secrets.KEYSTORE_B64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > android/app/firma.jks
+            PASS="${{ secrets.KEYSTORE_PASS }}"
+          else
+            PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore android/app/firma.jks -alias firma -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Best Outfits, O=Best Outfits"
+          fi
+          echo "FIRMA_PASS=$PASS" >> android/gradle.properties
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  fija {
+                      storeFile file("firma.jks")
+                      storePassword project.property("FIRMA_PASS")
+                      keyAlias "firma"
+                      keyPassword project.property("FIRMA_PASS")
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.fija } }
+          }
+          GRADLE
       - name: Construir el APK
         working-directory: android
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/../BestOutfits.apk"
+          AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          "$AS" verify --verbose --print-certs "$GITHUB_WORKSPACE/../BestOutfits.apk" | head -12
       - name: Publicar el APK para descargarlo
         env:
           GH_TOKEN: ${{ github.token }}
