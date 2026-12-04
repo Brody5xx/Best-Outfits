@@ -1,7 +1,7 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ } from './data';
+import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS } from './data';
 
 // ---------- Clave gratis de Groq (IA rápida que sí puede ver fotos) ----------
 const KEY_CLAVE = 'ia:groq';
@@ -98,7 +98,8 @@ export const MODOS = {
     pedir: 'Está en una tienda decidiendo si comprar esta prenda. Responde con este formato exacto:\n' +
       'VEREDICTO: (CÓMPRALA / PIÉNSALO / NO LA COMPRES)\n' +
       'POR QUÉ: (una o dos frases sobre el color y si es versátil)\n' +
-      'OUTFITS: (cuántos outfits puede armar con su fondo de armario y 2 ejemplos cortos)',
+      'CON TU ARMARIO: (cuántos outfits arma con ESTA prenda y la ropa que ya tiene, y 2 ejemplos usando prendas de su armario)\n' +
+      'ZAPATOS: (con qué zapatos o tenis queda)',
   },
 };
 
@@ -161,9 +162,9 @@ async function preguntar(content) {
   }
 }
 
-export async function analizarFoto(base64, modo) {
+export async function analizarFoto(base64, modo, extra = '') {
   const t = await preguntar([
-    { type: 'text', text: CONTEXTO + '\n\n' + MODOS[modo].pedir },
+    { type: 'text', text: CONTEXTO + (extra ? '\n\n' + extra : '') + '\n\n' + MODOS[modo].pedir },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
   if (MODOS[modo].json) {
@@ -201,4 +202,20 @@ export async function analizarSelfie(base64) {
   });
   if (r.length < QUIZ.length) throw new Error('La IA no contestó todas las preguntas. Inténtalo otra vez.');
   return { r, luz: String(data.luz || '').trim() };
+}
+
+// Para el armario: reconoce la prenda de la foto
+const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, overshirt (chaqueta/camisa gruesa), blazer, chino (pantalón largo), jeans, shorts, tenis, mocasines, botas, reloj, cinturon, cadena, gafas';
+export async function reconocerPrenda(base64) {
+  const colores = WARDROBE_COLORS.filter((c) => !c.other).map((c) => c.name).join(' | ');
+  const texto =
+    'Mira la prenda principal de la foto. Responde SOLO con JSON válido: ' +
+    '{"tipo":"uno de: ' + TIPOS_IA + '","color":"el más parecido de esta lista exacta: ' + colores + ' | Otro","nombre":"nombre corto en español, por ejemplo Polo de punto"}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], color: String(d.color || ''), nombre: String(d.nombre || '') };
 }

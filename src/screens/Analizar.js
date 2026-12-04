@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, ScrollView, View } from 'react-native';
+import { Animated, Easing, Image, ScrollView, View, Modal } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button, Prenda, Muneco, Text } from '../ui';
+import { FadeIn, Chip, Button, Press, Prenda, Muneco, Text } from '../ui';
 import { BASE, ACCENTS, EXTRAS, AVOID, COL } from '../data';
-import { tomarFoto, achicar } from '../fotos';
+import { tomarFoto, achicar, guardarFoto, borrarFoto } from '../fotos';
+import { leer, guardar, leerArmario, resumenArmario, KEY_LOOKS } from '../armario';
+import { Alert, Pressable } from 'react-native';
 import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
 
@@ -201,6 +203,66 @@ function ResultadoOutfit({ d }) {
   );
 }
 
+// ---------- Mis looks ----------
+function notaDe(res) {
+  if (res && typeof res === 'object') return parseInt(res.json?.nota, 10);
+  const m = String(res || '').match(/NOTA:\s*(\d+)/);
+  return m ? parseInt(m[1], 10) : NaN;
+}
+function MisLooks({ looks, onBorrar }) {
+  const [ver, setVer] = useState(null);
+  const conNota = looks.filter((l) => !isNaN(l.nota)).slice(0, 12).reverse();
+  if (!looks.length) {
+    return (
+      <FadeIn style={[card, { padding: 24, alignItems: 'center', marginTop: 16 }]}>
+        <Text style={{ fontSize: 44 }}>📸</Text>
+        <Text style={[T.body, { textAlign: 'center', marginTop: 6 }]}>Aún no tienes looks guardados. Analiza un outfit y toca "Guardar en Mis looks" para ver cómo vas mejorando.</Text>
+      </FadeIn>
+    );
+  }
+  return (
+    <View style={{ marginTop: 16 }}>
+      {conNota.length > 1 ? (
+        <FadeIn style={[card, { padding: 16, marginBottom: 14 }]}>
+          <Text style={T.h3}>📈 Tu progreso</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 6, marginTop: 12 }}>
+            {conNota.map((l, i) => (
+              <View key={l.id} style={{ flex: 1, alignItems: 'center' }}>
+                <Text selectable={false} style={{ fontSize: 11, color: C.ink, fontWeight: '700' }}>{l.nota}</Text>
+                <FadeIn delay={i * 60} from={30} style={{ width: '100%', height: Math.max(6, l.nota * 9), borderRadius: 6, backgroundColor: l.nota >= 7 ? C.good : l.nota >= 5 ? '#C9A24A' : C.bad }} />
+              </View>
+            ))}
+          </View>
+          <Text style={[T.small, { marginTop: 8 }]}>Nota de tus últimos looks, del más viejo al más nuevo.</Text>
+        </FadeIn>
+      ) : null}
+      {looks.map((l, i) => (
+        <FadeIn key={l.id} delay={Math.min(i, 8) * 50}>
+          <Press onPress={() => setVer(l)} onLongPress={() => onBorrar(l)} style={[card, { flexDirection: 'row', padding: 10, gap: 12, marginBottom: 10, alignItems: 'center' }]}>
+            <Image source={{ uri: l.uri }} style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: C.chip }} />
+            <View style={{ flex: 1 }}>
+              <Text selectable={false} style={T.label}>{new Date(l.fecha).toLocaleDateString()} · {MODOS[l.modo]?.label || ''}</Text>
+              <Text selectable={false} numberOfLines={2} style={{ color: C.ink, marginTop: 2 }}>{l.titulo}</Text>
+            </View>
+            {!isNaN(l.nota) ? <Text selectable={false} style={{ fontSize: 22, fontWeight: '700', color: l.nota >= 7 ? C.good : l.nota >= 5 ? '#9A6B14' : C.bad }}>{l.nota}</Text> : null}
+          </Press>
+        </FadeIn>
+      ))}
+      <Text style={[T.small, { textAlign: 'center' }]}>Mantén presionado un look para borrarlo.</Text>
+      <Modal visible={!!ver} animationType="slide" onRequestClose={() => setVer(null)}>
+        {ver ? (
+          <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+            <Button title="← Volver" kind="light" onPress={() => setVer(null)} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+            <Image source={{ uri: ver.uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
+            <Text style={[T.label, { marginTop: 12, marginBottom: 8 }]}>{new Date(ver.fecha).toLocaleString()}</Text>
+            {typeof ver.res === 'object' ? <ResultadoOutfit d={ver.res.json} /> : <Resultado texto={ver.res} />}
+          </ScrollView>
+        ) : null}
+      </Modal>
+    </View>
+  );
+}
+
 export default function Analizar() {
   const [modo, setModo] = useState('prenda');
   const [foto, setFoto] = useState(null);
@@ -208,18 +270,40 @@ export default function Analizar() {
   const [res, setRes] = useState('');
   const [err, setErr] = useState('');
   const [k, setK] = useState(0);
+  const [vista, setVista] = useState('analizar');
+  const [looks, setLooks] = useState([]);
+  const [guardado, setGuardado] = useState(false);
+  useEffect(() => { leer(KEY_LOOKS, []).then(setLooks); }, []);
+
+  const guardarLook = async () => {
+    if (guardado || !res) return;
+    try {
+      const id = Date.now().toString(36);
+      const uri = await guardarFoto(foto, 'look-' + id);
+      const titulo = typeof res === 'object' ? (res.json.resumen || 'Outfit') : String(res).split('\n').find((x) => x.trim()) || 'Look';
+      const n = [{ id, fecha: Date.now(), modo, uri, nota: notaDe(res), titulo, res }, ...looks];
+      setLooks(n); setGuardado(true);
+      await guardar(KEY_LOOKS, n);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) { Alert.alert('Ups', 'No pude guardar el look.'); }
+  };
+  const borrarLook = (l) => Alert.alert('Borrar look', '¿Quieres borrar este look?', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Borrar', style: 'destructive', onPress: async () => { borrarFoto(l.uri); const n = looks.filter((x) => x.id !== l.id); setLooks(n); await guardar(KEY_LOOKS, n); } },
+  ]);
 
   const elegir = async (desde) => {
     const uri = await tomarFoto(desde);
-    if (uri) { setFoto(uri); setRes(''); setErr(''); }
+    if (uri) { setFoto(uri); setRes(''); setErr(''); setGuardado(false); }
   };
 
   const analizar = async () => {
     if (!foto || cargando) return;
-    setCargando(true); setRes(''); setErr('');
+    setCargando(true); setRes(''); setErr(''); setGuardado(false);
     try {
       const img = await achicar(foto, 640, true);
-      const t = await analizarFoto(img.base64, modo);
+      const extra = modo === 'tienda' ? 'Su armario actual (la ropa que YA tiene): ' + resumenArmario(await leerArmario()) : '';
+      const t = await analizarFoto(img.base64, modo, extra);
       setRes(t);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
@@ -238,6 +322,12 @@ export default function Analizar() {
         <Text style={[T.body, { marginTop: 8 }]}>Toma una foto de una prenda o de tu outfit y la IA te dice si va con tu paleta y cómo combinarlo.</Text>
       </FadeIn>
 
+      <View style={{ flexDirection: 'row', marginTop: 14 }}>
+        <Chip label="✨ Analizar" active={vista === 'analizar'} onPress={() => setVista('analizar')} />
+        <Chip label={`📸 Mis looks (${looks.length})`} active={vista === 'looks'} onPress={() => setVista('looks')} />
+      </View>
+
+      {vista === 'looks' ? <MisLooks looks={looks} onBorrar={borrarLook} /> : (<>
       <ClaveIA key={'c' + k} compacto={k === 0} />
 
       <FadeIn delay={80} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16 }}>
@@ -264,7 +354,8 @@ export default function Analizar() {
               <Button title="✨ Analizar con IA" onPress={analizar} />
             )}
             {err ? <Text style={{ color: C.bad, marginTop: 10, fontWeight: '600' }}>{err}</Text> : null}
-            {res && !cargando ? <Button title="Analizar otra vez" kind="light" onPress={analizar} style={{ marginTop: 14 }} /> : null}
+            {res && !cargando ? <Button title={guardado ? '✓ Guardado en Mis looks' : '💾 Guardar en Mis looks'} onPress={guardarLook} disabled={guardado} style={{ marginTop: 14 }} /> : null}
+            {res && !cargando ? <Button title="Analizar otra vez" kind="light" onPress={analizar} style={{ marginTop: 10 }} /> : null}
             {err && !cargando ? <Button title="Intentar de nuevo" onPress={analizar} style={{ marginTop: 10 }} /> : null}
           </View>
         </FadeIn>
@@ -274,6 +365,7 @@ export default function Analizar() {
           <Text style={[T.small, { textAlign: 'center', marginTop: 8 }]}>Consejo: toma la foto con luz de día y la prenda sobre un fondo liso. Así la IA ve el color real.</Text>
         </FadeIn>
       )}
+      </>)}
     </ScrollView>
   );
 }

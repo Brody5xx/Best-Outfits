@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
 import { FadeIn, Chip, Button, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
 import { OUTFITS, GEN, COL } from '../data';
+import Vestidor from '../Vestidor';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -56,6 +57,8 @@ export default function Outfits() {
         <Text style={T.label}>Ideas para vestir</Text>
         <Text style={T.h1}>Outfits</Text>
       </FadeIn>
+
+      <FadeIn delay={60} style={{ marginTop: 16 }}><Vestidor /></FadeIn>
 
       <FadeIn delay={80} style={[card, { padding: 16, marginTop: 16, backgroundColor: C.ink, borderColor: C.ink }]}>
         <Text style={[T.label, { color: '#CBBBA4' }]}>Generador de outfits</Text>

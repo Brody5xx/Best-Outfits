@@ -1,0 +1,16 @@
+# Cada 3 días "toca" la llave de firma guardada para que GitHub no la borre
+# (GitHub borra lo guardado que no se usa en 7 días).
+name: Mantener la llave de firma
+on:
+  schedule:
+    - cron: '17 9 */3 * *'
+  workflow_dispatch:
+jobs:
+  tocar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/firma
+          key: firma-best-outfits-v1
+          fail-on-cache-miss: true

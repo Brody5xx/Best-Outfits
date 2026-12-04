@@ -1,4 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { leerArmario, guardarArmario, catDe, luz } from '../armario';
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Section, Button, Prenda, Text } from '../ui';
@@ -28,6 +30,24 @@ function Grid({ list, onPress }) {
 
 export default function Paleta() {
   const [sel, setSel] = useState(null);
+  const [tengo, setTengo] = useState({});
+  useEffect(() => {
+    leerArmario().then((l) => { const m = {}; l.forEach((x) => { if (x.id.startsWith('compra-')) m[x.id.slice(7)] = true; }); setTengo(m); });
+  }, []);
+  const marcar = async (i, x) => {
+    Haptics.selectionAsync().catch(() => {});
+    const l = await leerArmario();
+    const id = 'compra-' + i;
+    let n;
+    if (tengo[i]) n = l.filter((y) => y.id !== id);
+    else {
+      const color = [...BASE, ...ACCENTS, ...EXTRAS, ...Object.values(COL)].find((c) => c.hex === x.hex);
+      n = [{ id, cat: catDe(x.tipo), tipo: x.tipo, hex: x.hex, L: luz(x.hex), color: color ? color.name : '', nombre: x.item, other: false }, ...l];
+    }
+    await guardarArmario(n);
+    setTengo({ ...tengo, [i]: !tengo[i] });
+  };
+  const cuantos = Object.values(tengo).filter(Boolean).length;
   const pop = useRef(new Animated.Value(0)).current;
   const open = (c) => {
     setSel(c);
@@ -114,7 +134,13 @@ export default function Paleta() {
         ))}
       </Section>
 
-      <Section title="Lista de compras" sub="Compra poco a poco, en este orden. Debajo de cada prenda te digo qué buscar en la tienda.">
+      <Section title="Lista de compras" sub="Compra poco a poco, en este orden. Marca ✓ lo que ya tienes y se agrega solo a tu armario.">
+        <View style={[card, { padding: 12, marginBottom: 12 }]}>
+          <Text style={{ fontWeight: '700', color: C.ink }}>Tienes {cuantos} de {SHOP.length}</Text>
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: C.chip, overflow: 'hidden', marginTop: 6 }}>
+            <View style={{ height: 10, width: (cuantos / SHOP.length) * 100 + '%', backgroundColor: C.good }} />
+          </View>
+        </View>
         {SHOP.map((x, i) => (
           <FadeIn key={i} delay={Math.min(i, 6) * 50} style={[card, { flexDirection: 'row', padding: 12, marginBottom: 10, gap: 12, alignItems: 'center' }]}>
             <View style={{ width: 92, height: 92, borderRadius: 14, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -124,6 +150,12 @@ export default function Paleta() {
               <Text style={T.label}>Paso {i + 1}</Text>
               <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{x.item}</Text>
               <Text style={[T.small, { marginTop: 3 }]}>{x.que}</Text>
+              <Press onPress={() => marcar(i, x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', backgroundColor: tengo[i] ? '#E8F0E4' : C.chip, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
+                <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: tengo[i] ? C.good : C.muted, backgroundColor: tengo[i] ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  {tengo[i] ? <Text selectable={false} style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
+                </View>
+                <Text selectable={false} style={{ color: tengo[i] ? C.good : C.ink, fontWeight: '700', fontSize: 13 }}>{tengo[i] ? 'Ya lo tengo' : '¿Ya lo tienes?'}</Text>
+              </Press>
             </View>
           </FadeIn>
         ))}
