@@ -1,6 +1,61 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ } from './data';
+
+// ---------- Clave gratis de Groq (IA rápida que sí puede ver fotos) ----------
+const KEY_CLAVE = 'ia:groq';
+let claveCache = null;
+export async function leerClave() {
+  if (claveCache !== null) return claveCache;
+  claveCache = (await AsyncStorage.getItem(KEY_CLAVE).catch(() => '')) || '';
+  return claveCache;
+}
+export async function guardarClave(c) {
+  claveCache = (c || '').trim();
+  await AsyncStorage.setItem(KEY_CLAVE, claveCache);
+}
+export const SIN_CLAVE = 'SIN_CLAVE';
+
+// Modelos de Groq que ven fotos (si uno ya no existe, se prueba el siguiente)
+const MODELOS_GROQ = [
+  'meta-llama/llama-4-scout-17b-16e-instruct',
+  'qwen/qwen3.8-27b',
+  'qwen/qwen3.6-27b',
+  'meta-llama/llama-4-maverick-17b-128e-instruct',
+];
+let modeloBueno = null;
+
+async function groq(content, clave) {
+  const lista = modeloBueno ? [modeloBueno, ...MODELOS_GROQ.filter((m) => m !== modeloBueno)] : MODELOS_GROQ;
+  let ultimo = 'La IA no contestó.';
+  for (const model of lista) {
+    const ctl = conTiempo(60000);
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clave },
+        body: JSON.stringify({ model, temperature: 0.4, max_tokens: 900, messages: [{ role: 'user', content }] }),
+        signal: ctl.signal,
+      });
+      const txt = await r.text();
+      if (r.status === 401 || r.status === 403) throw Object.assign(new Error('La clave de Groq no es válida. Revísala en ⚙️.'), { fatal: true });
+      if (r.status === 429) throw Object.assign(new Error('Usaste mucho la IA hoy. Espera un minuto y vuelve a intentar.'), { fatal: true });
+      if (!r.ok) { ultimo = 'HTTP ' + r.status; continue; }
+      const j = JSON.parse(txt);
+      let out = (j?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      if (!out) continue;
+      modeloBueno = model;
+      return out;
+    } catch (e) {
+      if (e.fatal) throw e;
+      ultimo = e.message;
+    } finally {
+      ctl.done();
+    }
+  }
+  throw new Error(ultimo);
+}
 
 const PALETA = [...BASE, ...ACCENTS, ...EXTRAS].map((c) => `${c.name} (${c.hex})`).join(', ');
 const EVITAR = AVOID.map((c) => c.name).join(', ');
@@ -77,6 +132,7 @@ function limpiar(t) {
 }
 
 async function preguntar(content) {
+  const clave = await leerClave();
   const seed = Math.floor(Math.random() * 1000000);
   const body = { model: 'openai', seed, messages: [{ role: 'user', content }] };
   const ctls = [conTiempo(90000), conTiempo(90000)];
@@ -84,10 +140,13 @@ async function preguntar(content) {
     pedir('https://gen.pollinations.ai/v1/chat/completions', body, ctls[0]),
     pedir('https://text.pollinations.ai/openai', { ...body, private: true, referrer: 'bestoutfits' }, ctls[1]),
   ];
+  let errGroq = null;
+  if (clave) intentos.unshift(groq(content, clave).catch((e) => { errGroq = e; throw e; }));
   try {
     return await primero(intentos);
   } catch (e) {
-    throw new Error('La IA no contestó. Revisa tu internet e inténtalo otra vez.');
+    if (!clave) throw new Error(SIN_CLAVE);
+    throw new Error(errGroq?.fatal ? errGroq.message : 'La IA no contestó. Revisa tu internet e inténtalo otra vez.');
   } finally {
     ctls.forEach((c) => { c.done(); c.abort(); });
   }

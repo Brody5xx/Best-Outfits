@@ -4,7 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
 import { FadeIn, Chip, Button, Text } from '../ui';
 import { tomarFoto, achicar } from '../fotos';
-import { analizarFoto, MODOS } from '../ia';
+import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
+import ClaveIA from '../ClaveIA';
 
 function Pensando() {
   const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
@@ -60,6 +61,7 @@ export default function Analizar() {
   const [cargando, setCargando] = useState(false);
   const [res, setRes] = useState('');
   const [err, setErr] = useState('');
+  const [k, setK] = useState(0);
 
   const elegir = async (desde) => {
     const uri = await tomarFoto(desde);
@@ -75,7 +77,8 @@ export default function Analizar() {
       setRes(t);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
-      setErr(e.message || 'Algo salió mal.');
+      setErr(e.message === SIN_CLAVE ? '' : e.message || 'Algo salió mal.');
+      if (e.message === SIN_CLAVE) setK((x) => x + 1);
     } finally {
       setCargando(false);
     }
@@ -88,6 +91,8 @@ export default function Analizar() {
         <Text style={T.h1}>¿Me queda este color?</Text>
         <Text style={[T.body, { marginTop: 8 }]}>Toma una foto de una prenda o de tu outfit y la IA te dice si va con tu paleta y cómo combinarlo.</Text>
       </FadeIn>
+
+      <ClaveIA key={'c' + k} compacto={k === 0} />
 
       <FadeIn delay={80} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 16 }}>
         {Object.keys(MODOS).map((k) => <Chip key={k} label={MODOS[k].label} active={modo === k} onPress={() => { setModo(k); setRes(''); }} />)}

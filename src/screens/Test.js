@@ -6,7 +6,8 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Button, Text } from '../ui';
 import { QUIZ, SEASONS, quizResult } from '../data';
 import { tomarFoto, achicar } from '../fotos';
-import { analizarSelfie } from '../ia';
+import { analizarSelfie, SIN_CLAVE } from '../ia';
+import ClaveIA from '../ClaveIA';
 
 const KEY_IA = 'test:selfie';
 
@@ -18,6 +19,7 @@ function NoSe({ step, onUsar }) {
   const [foto, setFoto] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [err, setErr] = useState('');
+  const [sinClave, setSinClave] = useState(false);
   const alto = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { AsyncStorage.getItem(KEY_IA).then((t) => { if (t) { const d = JSON.parse(t); setIa(d.ia); setFoto(d.foto); } }).catch(() => {}); }, []);
@@ -40,7 +42,8 @@ function NoSe({ step, onUsar }) {
       AsyncStorage.setItem(KEY_IA, JSON.stringify({ ia: r, foto: uri })).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
-      setErr(e.message || 'Algo salió mal.');
+      if (e.message === SIN_CLAVE) { setSinClave(true); setErr(''); }
+      else setErr(e.message || 'Algo salió mal.');
     } finally {
       setCargando(false);
     }
@@ -76,6 +79,7 @@ function NoSe({ step, onUsar }) {
         <Text style={[T.small, { marginTop: 6 }]}>Tómate una selfie de frente, junto a una ventana con luz de día, sin filtros. Una sola foto sirve para todas las preguntas.</Text>
       )}
       {err ? <Text style={{ color: C.bad, marginTop: 8, fontWeight: '600' }}>{err}</Text> : null}
+      {sinClave ? <ClaveIA onListo={() => setSinClave(false)} /> : null}
       {!cargando ? (
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
           <Button title={rec ? '🤳 Otra selfie' : '🤳 Selfie'} kind={rec ? 'light' : 'dark'} onPress={() => analizar('selfie')} style={{ flex: 1 }} />
