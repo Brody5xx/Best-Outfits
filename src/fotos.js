@@ -1,0 +1,44 @@
+import { Alert } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { File, Directory, Paths } from 'expo-file-system';
+
+// Abre la cámara o la galería. Devuelve la dirección de la foto o null.
+export async function tomarFoto(desde) {
+  try {
+    if (desde === 'camara') {
+      const p = await ImagePicker.requestCameraPermissionsAsync();
+      if (!p.granted) { Alert.alert('Permiso', 'Necesito permiso para usar la cámara.'); return null; }
+    }
+    const opts = { mediaTypes: ['images'], quality: 0.85, allowsEditing: true };
+    const r = desde === 'camara' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (r.canceled || !r.assets || !r.assets[0]) return null;
+    return r.assets[0].uri;
+  } catch (e) {
+    Alert.alert('Ups', 'No se pudo abrir la ' + (desde === 'camara' ? 'cámara' : 'galería') + '.');
+    return null;
+  }
+}
+
+// Achica la foto (más rápida para la IA y ocupa menos espacio)
+export async function achicar(uri, ancho = 720, base64 = false) {
+  const ctx = ImageManipulator.manipulate(uri);
+  ctx.resize({ width: ancho });
+  const img = await ctx.renderAsync();
+  return img.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64 });
+}
+
+// Guarda la foto para siempre dentro de la app (carpeta "armario")
+export async function guardarFoto(uri, id) {
+  const chica = await achicar(uri, 900);
+  const dir = new Directory(Paths.document, 'armario');
+  if (!dir.exists) dir.create({ intermediates: true });
+  const dest = new File(dir, id + '.jpg');
+  if (dest.exists) dest.delete();
+  new File(chica.uri).copySync(dest);
+  return dest.uri;
+}
+
+export function borrarFoto(uri) {
+  try { const f = new File(uri); if (f.exists) f.delete(); } catch (e) {}
+}

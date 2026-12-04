@@ -1,0 +1,154 @@
+import React, { useRef, useState } from 'react';
+import { Animated, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { C, T, card } from '../theme';
+import { FadeIn, Press, Section, Button } from '../ui';
+import { SEASON, BASE, ACCENTS, EXTRAS, AVOID, TERMS, RULES, ACCESSORIES, SHOP, COL } from '../data';
+
+function Swatch({ c, delay, onPress }) {
+  return (
+    <FadeIn delay={delay} style={{ width: '48%', marginBottom: 12 }}>
+      <Press onPress={() => onPress(c)} style={[card, { overflow: 'hidden' }]}>
+        <View style={{ height: 88, backgroundColor: c.hex }} />
+        <View style={{ padding: 12 }}>
+          <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{c.name}</Text>
+          <Text style={{ fontFamily: 'monospace', color: C.muted, fontSize: 12, marginTop: 2 }}>{c.hex}</Text>
+        </View>
+      </Press>
+    </FadeIn>
+  );
+}
+
+function Grid({ list, onPress }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+      {list.map((c, i) => <Swatch key={c.name} c={c} delay={i * 60} onPress={onPress} />)}
+    </View>
+  );
+}
+
+export default function Paleta() {
+  const [sel, setSel] = useState(null);
+  const pop = useRef(new Animated.Value(0)).current;
+  const open = (c) => {
+    setSel(c);
+    pop.setValue(0);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 10 }).start();
+  };
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+      <FadeIn>
+        <Text style={T.label}>Tu estación</Text>
+        <Text style={[T.h1, { fontSize: 40, marginTop: 4 }]}>{SEASON.name}</Text>
+        <Text style={[T.body, { marginTop: 8 }]}>{SEASON.intro}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
+          {SEASON.tags.map((t) => (
+            <View key={t} style={{ backgroundColor: C.chip, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, marginRight: 8, marginBottom: 8 }}>
+              <Text style={{ fontSize: 13, color: C.ink, fontWeight: '600' }}>{t}</Text>
+            </View>
+          ))}
+        </View>
+      </FadeIn>
+
+      <FadeIn delay={120} style={{ flexDirection: 'row', height: 54, borderRadius: 16, overflow: 'hidden', marginTop: 14 }}>
+        {[...BASE, ...ACCENTS].map((c) => <View key={c.hex} style={{ flex: 1, backgroundColor: c.hex }} />)}
+      </FadeIn>
+      <Text style={[T.small, { marginTop: 6 }]}>Toca cualquier color para ver cómo usarlo.</Text>
+
+      <Section title="Colores base" sub="Combinan con todo. Con estos armas el 60% de tu ropa.">
+        <Grid list={BASE} onPress={open} />
+      </Section>
+
+      <Section title="Colores de acento" sub="Van cerca de la cara: le dan luz a tu piel.">
+        <Grid list={ACCENTS} onPress={open} />
+      </Section>
+
+      <Section title="Extras que también te van">
+        <Grid list={EXTRAS} onPress={open} />
+      </Section>
+
+      <Section title="Evita cerca de la cara" sub="En un pantalón no pasa nada; en la camisa te apagan.">
+        {AVOID.map((a, i) => (
+          <FadeIn key={a.name} delay={i * 60} style={[card, { flexDirection: 'row', padding: 12, marginBottom: 10, alignItems: 'center', gap: 12 }]}>
+            <View style={{ width: 54, height: 54, borderRadius: 12, backgroundColor: a.hex, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 26, color: C.bad, fontWeight: '700' }}>✕</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: C.ink }}>{a.name}</Text>
+              <Text style={T.small}>{a.why}</Text>
+              <Text style={[T.small, { color: C.good, fontWeight: '600' }]}>Mejor usa: {a.swap}</Text>
+            </View>
+          </FadeIn>
+        ))}
+      </Section>
+
+      <Section title="6 reglas fáciles">
+        {RULES.map((r, i) => (
+          <FadeIn key={r.title} delay={i * 50} style={[card, { flexDirection: 'row', padding: 14, marginBottom: 10, gap: 12 }]}>
+            <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.bg, fontWeight: '700' }}>{i + 1}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: C.ink }}>{r.title}</Text>
+              <Text style={T.small}>{r.text}</Text>
+            </View>
+          </FadeIn>
+        ))}
+        <View style={[card, { padding: 14 }]}>
+          <Text style={{ fontWeight: '700', color: C.ink, marginBottom: 8 }}>Así se ve la regla 60-30-10</Text>
+          <View style={{ flexDirection: 'row', height: 44, borderRadius: 10, overflow: 'hidden' }}>
+            <View style={{ flex: 60, backgroundColor: COL.marino.hex, justifyContent: 'center', paddingLeft: 10 }}><Text style={{ color: C.bg, fontSize: 12 }}>60% marino</Text></View>
+            <View style={{ flex: 30, backgroundColor: COL.crema.hex, justifyContent: 'center', paddingLeft: 8 }}><Text style={{ color: C.ink, fontSize: 12 }}>30% crema</Text></View>
+            <View style={{ flex: 10, backgroundColor: COL.choco.hex }} />
+          </View>
+          <Text style={[T.small, { marginTop: 6 }]}>Chino marino + polo crema + cinturón y mocasines café.</Text>
+        </View>
+      </Section>
+
+      <Section title="5 palabras que debes conocer">
+        {TERMS.map((t, i) => (
+          <FadeIn key={t.word} delay={i * 50} style={[card, { padding: 14, marginBottom: 10 }]}>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{t.word}</Text>
+            <Text style={T.small}>{t.text}</Text>
+          </FadeIn>
+        ))}
+      </Section>
+
+      <Section title="Lista de compras" sub="Compra poco a poco, en este orden.">
+        {SHOP.map((s, i) => (
+          <FadeIn key={i} delay={i * 35} style={[card, { flexDirection: 'row', alignItems: 'center', padding: 10, marginBottom: 8, gap: 12, borderRadius: 12 }]}>
+            <Text style={{ width: 22, color: C.muted, fontWeight: '700' }}>{i + 1}</Text>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: s.hex, borderWidth: 1, borderColor: C.line }} />
+            <Text style={{ flex: 1, color: C.ink }}>{s.item}</Text>
+          </FadeIn>
+        ))}
+      </Section>
+
+      <Section title="Accesorios y telas">
+        {ACCESSORIES.map((a, i) => (
+          <FadeIn key={a.title} delay={i * 50} style={[card, { padding: 14, marginBottom: 10 }]}>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{a.title}</Text>
+            <Text style={T.small}>{a.text}</Text>
+          </FadeIn>
+        ))}
+      </Section>
+
+      <Modal visible={!!sel} transparent animationType="fade" onRequestClose={() => setSel(null)}>
+        <Pressable onPress={() => setSel(null)} style={{ flex: 1, backgroundColor: 'rgba(30,20,14,0.55)', justifyContent: 'center', padding: 24 }}>
+          {sel ? (
+            <Animated.View style={[card, { overflow: 'hidden', transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }], opacity: pop }]}>
+              <View style={{ height: 180, backgroundColor: sel.hex }} />
+              <View style={{ padding: 20 }}>
+                <Text style={T.h2}>{sel.name}</Text>
+                <Text style={{ fontFamily: 'monospace', color: C.muted, marginTop: 2 }}>{sel.hex}</Text>
+                <Text style={[T.body, { marginTop: 12 }]}><Text style={{ fontWeight: '700', color: C.ink }}>Úsalo en: </Text>{sel.use}</Text>
+                <Text style={[T.body, { marginTop: 8 }]}>{sel.tip}</Text>
+                <Button title="Cerrar" onPress={() => setSel(null)} style={{ marginTop: 18 }} />
+              </View>
+            </Animated.View>
+          ) : null}
+        </Pressable>
+      </Modal>
+    </ScrollView>
+  );
+}
