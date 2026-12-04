@@ -44,15 +44,15 @@ jobs:
             keytool -genkeypair -keystore android/app/firma.jks -alias firma -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$PASS" -keypass "$PASS" -dname "CN=Best Outfits, O=Best Outfits"
           fi
-          echo "FIRMA_PASS=$PASS" >> android/gradle.properties
+          printf %s "$PASS" > android/app/firma.pass
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               signingConfigs {
                   fija {
                       storeFile file("firma.jks")
-                      storePassword project.property("FIRMA_PASS")
+                      storePassword file("firma.pass").text.trim()
                       keyAlias "firma"
-                      keyPassword project.property("FIRMA_PASS")
+                      keyPassword file("firma.pass").text.trim()
                   }
               }
               buildTypes { release { signingConfig signingConfigs.fija } }
