@@ -268,3 +268,50 @@ export const WARDROBE_COLORS = [
   COL.bosque, COL.vino, COL.terra, COL.mostaza, COL.teal, COL.carbon, COL.negro,
   { name: 'Otro (fuera de paleta)', hex: '#C9CCD1', L: 75, other: true },
 ];
+
+// ---------- Guía de ajuste: cómo te debe quedar cada prenda ----------
+const cam = (extra = {}) => ({ arriba: { tipo: 'camiseta', hex: COL.oliva.hex }, abajo: { tipo: 'jeans', hex: COL.jean.hex }, zapatos: { tipo: 'tenis', hex: COL.crema.hex }, ...extra });
+const cami = (extra = {}) => ({ arriba: { tipo: 'oxford', hex: COL.crema.hex }, abajo: { tipo: 'chino', hex: COL.marino.hex }, zapatos: { tipo: 'mocasines', hex: COL.choco.hex }, cinturon: COL.choco.hex, ...extra });
+export const AJUSTE = [
+  {
+    prenda: 'Camiseta', tipo: 'camiseta',
+    ejemplos: [{ ok: true, texto: 'A tu medida', ropa: cam() }, { ok: false, texto: 'Muy grande', ropa: cam({ ajuste: 'grande' }) }, { ok: false, texto: 'Muy apretada', ropa: cam({ ajuste: 'apretado' }) }],
+    puntos: ['La costura del hombro cae justo en la punta de tu hombro.', 'La manga llega a la mitad de tu brazo (bíceps).', 'El largo tapa el cinturón y llega a mitad del bolsillo del pantalón.', 'No se pegan las líneas del pecho ni de la barriga (si se marcan, es muy chica).'],
+  },
+  {
+    prenda: 'Camisa de botones', tipo: 'oxford',
+    ejemplos: [{ ok: true, texto: 'Manga correcta', ropa: cami() }, { ok: false, texto: 'Manga muy larga', ropa: cami({ mangaLarga: true }) }],
+    puntos: ['El puño (final de la manga) llega donde empieza tu mano.', 'Cerrada, entra un dedo entre el cuello y tu cuello.', 'Los botones del pecho no se abren ni hacen "ojitos".', 'Va por dentro del pantalón, con cinturón.'],
+  },
+  {
+    prenda: 'Pantalón / chino', tipo: 'chino',
+    ejemplos: [{ ok: true, texto: 'Toca el zapato', ropa: cami() }, { ok: false, texto: 'Muy largo', ropa: cami({ largo: 'largo' }) }],
+    puntos: ['La cintura queda firme sin cinturón, pero sin apretar.', 'El largo toca apenas el zapato: sin "acordeón" abajo.', 'Corte recto o slim (ni pegado como leggings ni ancho como saco).', 'Un sastre o costurera lo arregla barato.'],
+  },
+  {
+    prenda: 'Shorts', tipo: 'shorts',
+    ejemplos: [{ ok: true, texto: 'Arriba de la rodilla', ropa: cam({ abajo: { tipo: 'shorts', hex: COL.khaki.hex } }) }, { ok: false, texto: 'Debajo de la rodilla', ropa: cam({ abajo: { tipo: 'shorts', hex: COL.khaki.hex }, largo: 'largo' }) }],
+    puntos: ['Terminan 3 a 5 dedos ARRIBA de la rodilla.', 'Los que pasan la rodilla te hacen ver más bajito.', 'De tela (chino o lino) se ven más elegantes que los deportivos.'],
+  },
+  {
+    prenda: 'Blazer', tipo: 'blazer',
+    ejemplos: [{ ok: true, texto: 'Blazer a tu medida', ropa: cami({ encima: { tipo: 'blazer', hex: COL.marino.hex } }) }],
+    puntos: ['El hombro del blazer termina donde termina tu hombro (sin hueco ni arruga).', 'Cerrado con un botón, no hace una "X" de arrugas.', 'La manga deja ver un poquito (1 cm) del puño de la camisa.', 'El largo tapa tu trasero (más o menos).'],
+  },
+  {
+    prenda: 'Zapatos', tipo: 'mocasines',
+    ejemplos: [],
+    puntos: ['Entre la punta del zapato y tu dedo gordo cabe un dedo de espacio.', 'El talón no se sale al caminar.', 'Los mocasines de piel se estiran un poco con el uso: cómpralos justos.'],
+  },
+];
+
+// ---------- Cuidado de la ropa ----------
+export const CUIDADO = [
+  { t: 'Algodón (camisetas, polos, chinos)', i: '👕', pasos: ['Lava con agua fría y voltea la ropa al revés: el color dura más.', 'Seca a la sombra o en secadora suave: el sol fuerte decolora.', 'Las camisetas, dobladas. Las camisas, en gancho.'] },
+  { t: 'Lino', i: '🌿', pasos: ['Lava a mano o en ciclo delicado, agua fría.', 'Cuélgalo húmedo y estíralo con las manos: plancha menos.', 'Que se arrugue un poco es normal y se ve elegante.'] },
+  { t: 'Punto y suéteres (lana, merino)', i: '🧶', pasos: ['Lava a mano con agua fría y poco jabón, sin retorcer.', 'Sécalos ACOSTADOS sobre una toalla: colgados se estiran.', 'Guárdalos doblados, nunca en gancho.'] },
+  { t: 'Jeans', i: '👖', pasos: ['Lávalos poco (cada 5–10 usos) y al revés.', 'Agua fría para que no pierdan el color oscuro.', 'Nunca en secadora caliente: encogen.'] },
+  { t: 'Zapatos de piel (mocasines, botas)', i: '👞', pasos: ['Limpia el polvo con un paño seco después de usarlos.', 'Una vez al mes: crema para piel del mismo color.', 'Guárdalos con hormas o papel adentro para que no se deformen.'] },
+  { t: 'Tenis de piel blancos/crema', i: '👟', pasos: ['Límpialos seguido con un paño húmedo y un poco de jabón.', 'La suela, con un cepillo de dientes viejo.', 'Lava los cordones aparte o cámbialos: se ven como nuevos.'] },
+  { t: 'Planchar fácil', i: '♨️', pasos: ['Plancha la camisa en este orden: cuello, puños, mangas, espalda y frente.', 'El algodón y el lino, un poco húmedos: se planchan más rápido.', 'Sin plancha: cuelga la camisa en el baño mientras te duchas, el vapor quita arrugas.'] },
+];

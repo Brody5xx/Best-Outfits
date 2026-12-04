@@ -219,3 +219,82 @@ export async function reconocerPrenda(base64) {
   const d = JSON.parse(t.slice(i, j + 1));
   return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], color: String(d.color || ''), nombre: String(d.nombre || '') };
 }
+
+// ---------- 💬 Estilista: chat con memoria ----------
+const MODELOS_TEXTO = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
+let textoBueno = null;
+
+async function groqChat(messages, clave, conFoto) {
+  const base = conFoto ? MODELOS_GROQ : MODELOS_TEXTO;
+  const bueno = conFoto ? modeloBueno : textoBueno;
+  const lista = bueno ? [bueno, ...base.filter((m) => m !== bueno)] : base;
+  let ultimo = 'La IA no contestó.';
+  for (const model of lista) {
+    const ctl = conTiempo(70000);
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clave },
+        body: JSON.stringify({ model, temperature: 0.5, max_tokens: 1400, messages }),
+        signal: ctl.signal,
+      });
+      const txt = await r.text();
+      if (r.status === 401 || r.status === 403) throw Object.assign(new Error('La clave de Groq no es válida. Revísala.'), { fatal: true });
+      if (r.status === 429) throw Object.assign(new Error('Usaste mucho la IA en poco tiempo. Espera un minuto y vuelve a intentar.'), { fatal: true });
+      if (!r.ok) { ultimo = 'HTTP ' + r.status; continue; }
+      const j = JSON.parse(txt);
+      const out = (j?.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      if (!out) continue;
+      if (conFoto) modeloBueno = model; else textoBueno = model;
+      return out;
+    } catch (e) {
+      if (e.fatal) throw e;
+      ultimo = e.message;
+    } finally {
+      ctl.done();
+    }
+  }
+  throw new Error(ultimo);
+}
+
+export function instruccionesEstilista(ctx) {
+  return (
+    'Eres "Leo", el estilista personal de la app Best Outfits. Eres experto en colorimetría, moda masculina casual y Old Money. ' +
+    'Hablas en español, en tono cercano y alegre, como un amigo que sabe mucho de ropa, y explicas como a un principiante: frases cortas, paso a paso, ' +
+    'sin palabras raras (si usas una palabra de moda, explícala entre paréntesis). Usa emojis con moderación.\n\n' +
+    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Le gusta el estilo casual y un poco Old Money.\n' +
+    `Su paleta: ${PALETA}.\nColores a evitar cerca de la cara: ${EVITAR}.\n` +
+    'Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal dorado; ' +
+    'camisa de botones y polo de punto por dentro con cinturón; camiseta y suéter por fuera; pantalón que toque apenas el zapato.\n\n' +
+    `SU ARMARIO (id: prenda): ${ctx.armario}\n` +
+    (ctx.tallas ? `SUS TALLAS: ${ctx.tallas}\n` : '') +
+    (ctx.looks ? `SUS ÚLTIMOS LOOKS ANALIZADOS: ${ctx.looks}\n` : '') +
+    `HOY: ${ctx.hoy}\n\n` +
+    'CÓMO RESPONDER:\n' +
+    '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
+    '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +
+    '  [[OUTFIT nombre=Nombre corto; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex]]\n' +
+    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip. encima (opcional): overshirt, blazer. abajo: chino, jeans, shorts, pantalon. zapatos: tenis, mocasines, botas.\n' +
+    '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van.\n' +
+    '- Si el outfit usa ropa de SU armario, agrega también una línea [[ROPA id1,id2,id3]] con los id de esas prendas para que la app muestre sus fotos.\n' +
+    '- Si le falta algo para un outfit, dile qué comprar y de qué color.\n' +
+    '- Si pregunta algo que no es de ropa, estilo, colores, cuidado personal o compras, responde amable y breve y vuelve al tema de estilo.\n' +
+    '- Nunca inventes que viste una foto si no te mandó una.'
+  );
+}
+
+// mensajes: [{rol:'yo'|'ia', texto, foto64?}]
+export async function preguntarEstilista(mensajes, ctx) {
+  const clave = await leerClave();
+  if (!clave) throw new Error(SIN_CLAVE);
+  const ultimos = mensajes.slice(-16);
+  const conFoto = !!ultimos[ultimos.length - 1]?.foto64;
+  const msgs = [{ role: 'system', content: instruccionesEstilista(ctx) }];
+  ultimos.forEach((m, i) => {
+    if (m.rol === 'ia') msgs.push({ role: 'assistant', content: m.texto });
+    else if (m.foto64 && i === ultimos.length - 1) {
+      msgs.push({ role: 'user', content: [{ type: 'text', text: m.texto || 'Mira esta foto y dame tu opinión.' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + m.foto64 } }] });
+    } else msgs.push({ role: 'user', content: (m.foto64 || m.tieneFoto ? '[Mandé una foto] ' : '') + (m.texto || '') });
+  });
+  return groqChat(msgs, clave, conFoto);
+}

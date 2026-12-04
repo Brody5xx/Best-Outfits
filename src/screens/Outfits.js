@@ -60,10 +60,10 @@ export default function Outfits() {
 
       <FadeIn delay={60} style={{ marginTop: 16 }}><Vestidor /></FadeIn>
 
-      <FadeIn delay={80} style={[card, { padding: 16, marginTop: 16, backgroundColor: C.ink, borderColor: C.ink }]}>
-        <Text style={[T.label, { color: '#CBBBA4' }]}>Generador de outfits</Text>
+      <FadeIn delay={80} style={[card, { padding: 16, marginTop: 16, backgroundColor: C.panel, borderColor: C.panel }]}>
+        <Text style={[T.label, { color: C.panelMuted }]}>Generador de outfits</Text>
         <Animated.View style={{ opacity: spin, transform: [{ scale: spin.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
-          <Text style={[T.h3, { color: C.bg, marginTop: 4, marginBottom: 10 }]}>{gen.name}</Text>
+          <Text style={[T.h3, { color: C.panelText, marginTop: 4, marginBottom: 10 }]}>{gen.name}</Text>
           <ColorBar colors={gen.pieces.map((p) => p.hex)} height={16} />
           <View style={{ flexDirection: 'row', marginTop: 12, gap: 10 }}>
             <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6 }}>
@@ -74,14 +74,14 @@ export default function Outfits() {
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ backgroundColor: C.bg, borderRadius: 10 }}><Prenda tipo={p.tipo} hex={p.hex} size={40} /></View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#CBBBA4', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{p.part}</Text>
-                    <Text style={{ color: C.bg, fontSize: 14 }}>{p.item}</Text>
+                    <Text style={{ color: C.panelMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{p.part}</Text>
+                    <Text style={{ color: C.panelText, fontSize: 14 }}>{p.item}</Text>
                   </View>
                 </View>
               ))}
             </View>
           </View>
-          <Text style={{ color: '#CBBBA4', fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
+          <Text style={{ color: C.panelMuted, fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
         </Animated.View>
         <Button title="✨ Otro outfit" kind="light" onPress={another} style={{ marginTop: 14 }} />
       </FadeIn>

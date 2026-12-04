@@ -8,6 +8,7 @@ import { QUIZ, SEASONS, quizResult } from '../data';
 import { tomarFoto, achicar } from '../fotos';
 import { analizarSelfie, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
+import { anotar } from '../logros';
 
 const KEY_IA = 'test:selfie';
 
@@ -115,6 +116,7 @@ export default function Test({ goTo }) {
     if (step + 1 === QUIZ.length) {
       const r = quizResult(next);
       AsyncStorage.setItem('test:resultado', r).catch(() => {});
+      anotar({ test: 1 });
       setSaved(r);
     }
     setStep(step + 1);

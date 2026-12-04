@@ -75,7 +75,7 @@ export function climaDe(t) {
   return { k: 'frio', t: 'Hace fresco' };
 }
 
-export function queMePongo(items, ocasionK, climaK) {
+export function queMePongo(items, ocasionK, climaK, evitar = {}) {
   const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
   const arriba = it.filter((x) => x.cat === 'Arriba');
@@ -98,6 +98,7 @@ export function queMePongo(items, ocasionK, climaK) {
     const c = ['polo', 'oxford', 'lino'].includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;
+    s -= 3 * ((evitar[a.id] || 0) + (evitar[b.id] || 0) * 0.5 + (evitar[z.id] || 0) * 0.3);
     ops.push({ s, a, b, z, c, r });
   })));
   ops.sort((x, y) => y.s - x.s);
@@ -117,4 +118,97 @@ export function resumenArmario(items) {
   const por = {};
   items.forEach((x) => { (por[x.cat] = por[x.cat] || []).push(`${x.nombre || tipoDe(x)} ${x.color || ''}`.trim()); });
   return Object.keys(por).map((c) => `${c}: ${por[c].join(', ')}`).join('. ');
+}
+
+// ---------- Diario: "Lo usé hoy" ----------
+export const KEY_DIARIO = 'diario:usos';
+export const hoyStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export async function registrarUso(ids) {
+  const l = await leer(KEY_DIARIO, []);
+  const h = hoyStr();
+  const n = [{ fecha: h, ids }, ...l.filter((x) => x.fecha !== h)].slice(0, 400);
+  await guardar(KEY_DIARIO, n);
+  return { lista: n, racha: racha(n) };
+}
+export function racha(lista) {
+  const fechas = new Set(lista.map((x) => x.fecha));
+  let r = 0;
+  const d = new Date();
+  if (!fechas.has(hoyStr(d))) d.setDate(d.getDate() - 1);
+  while (fechas.has(hoyStr(d))) { r += 1; d.setDate(d.getDate() - 1); }
+  return r;
+}
+export function estadisticas(items, lista) {
+  const usos = {};
+  lista.forEach((x) => x.ids.forEach((id) => { usos[id] = (usos[id] || 0) + 1; }));
+  const conUso = items.map((it) => ({ ...it, usos: usos[it.id] || 0 }));
+  const mas = conUso.filter((x) => x.usos).sort((a, b) => b.usos - a.usos).slice(0, 3);
+  const nunca = conUso.filter((x) => !x.usos);
+  // ¿Repitió el mismo outfit en los últimos 7 días?
+  const ult = lista.slice(0, 7).map((x) => [...x.ids].sort().join(','));
+  const repetido = ult.length > 1 && ult.slice(1).includes(ult[0]);
+  return { mas, nunca, repetido, dias: lista.length, racha: racha(lista) };
+}
+
+// ---------- Outfits con esta prenda ----------
+export function outfitsCon(item, items) {
+  const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const el = { ...item, tipo: tipoDe(item) };
+  const arr = el.cat === 'Arriba' ? [el] : it.filter((x) => x.cat === 'Arriba');
+  const abs = el.cat === 'Abajo' ? [el] : it.filter((x) => x.cat === 'Abajo');
+  const zps = el.cat === 'Zapatos' ? [el] : it.filter((x) => x.cat === 'Zapatos');
+  const enc = el.cat === 'Encima' ? el : null;
+  const out = [];
+  arr.forEach((a) => abs.forEach((b) => zps.forEach((z) => {
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    if (enc) r.encima = { tipo: enc.tipo, hex: enc.hex };
+    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    const rev = revisar(r);
+    out.push({ piezas: [enc, a, b, z].filter(Boolean), ropa: r, rev });
+  })));
+  return out.sort((x, y) => y.rev.nota - x.rev.nota).slice(0, 8);
+}
+
+// ---------- Semana ----------
+export function planSemana(items, dias) {
+  const usados = {};
+  return dias.map((d) => {
+    const finde = d.dow === 0 || d.dow === 6;
+    const o = queMePongo(items, finde ? 'casual' : 'trabajo', climaDe(d.max).k, usados);
+    if (o) o.piezas.forEach((p) => { usados[p.id] = (usados[p.id] || 0) + 1; });
+    return { ...d, o };
+  });
+}
+
+// ---------- Maleta ----------
+export function maleta(items, dias, climaK) {
+  const it = items.map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
+    if (climaK === 'calor') return !['sueter', 'quarterzip', 'botas'].includes(x.tipo) && x.cat !== 'Encima' || x.tipo === 'overshirt';
+    if (climaK === 'frio') return x.tipo !== 'shorts';
+    return true;
+  });
+  const A = it.filter((x) => x.cat === 'Arriba'), B = it.filter((x) => x.cat === 'Abajo'), Z = it.filter((x) => x.cat === 'Zapatos');
+  if (!A.length || !B.length || !Z.length) return null;
+  const pts = {};
+  A.forEach((a) => B.forEach((b) => Z.forEach((z) => {
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    if (revisar(r).nota >= 8) [a, b, z].forEach((x) => { pts[x.id] = (pts[x.id] || 0) + 1; });
+  })));
+  const top = (l, n) => [...l].sort((x, y) => (pts[y.id] || 0) - (pts[x.id] || 0)).slice(0, n);
+  const sel = {
+    Arriba: top(A, Math.min(6, Math.max(2, Math.ceil(dias * 0.7)))),
+    Abajo: top(B, Math.min(3, Math.max(1, Math.ceil(dias / 3)))),
+    Zapatos: top(Z, Math.min(2, Z.length)),
+    Encima: climaK === 'calor' ? [] : top(it.filter((x) => x.cat === 'Encima'), 1),
+    Accesorio: it.filter((x) => x.cat === 'Accesorio').slice(0, 3),
+  };
+  let combos = 0;
+  sel.Arriba.forEach((a) => sel.Abajo.forEach((b) => sel.Zapatos.forEach((z) => {
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    if (revisar(r).nota >= 7) combos += 1;
+  })));
+  const total = Object.values(sel).reduce((s2, l) => s2 + l.length, 0);
+  return { sel, combos, total };
 }

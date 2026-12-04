@@ -163,7 +163,7 @@ export function muneco(ropa) {
   const dentro = ropa.dentro ?? ['polo', 'oxford', 'camisa', 'lino'].includes(a.tipo);
   const cintura = 136;
   const hem = dentro ? cintura : 150;
-  const fin = ab.tipo === 'shorts' ? 182 : ropa.largo === 'largo' ? 241 : ropa.largo === 'corto' ? 222 : 233;
+  const fin = ab.tipo === 'shorts' ? (ropa.largo === 'largo' ? 206 : 182) : ropa.largo === 'largo' ? 241 : ropa.largo === 'corto' ? 222 : 233;
   const out = [];
 
   // piernas y brazos (piel)
@@ -198,9 +198,13 @@ export function muneco(ropa) {
 
   // camisa / camiseta
   const largaA = MANGA_LARGA.includes(a.tipo);
-  const manga = largaA ? 140 : a.tipo === 'lino' ? 112 : 84;
+  const manga = largaA ? (ropa.mangaLarga ? 156 : 140) : a.tipo === 'lino' ? 112 : ropa.ajuste === 'grande' ? 100 : 84;
   const as = borde(a.hex);
-  out.push(['path', { d: `M40 52 Q60 47 80 52 L95 60 L97 ${manga} L83 ${manga} L82 ${hem} L38 ${hem} L37 ${manga} L23 ${manga} L25 60 Z`, fill: a.hex, stroke: as, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
+  const dx = ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0;
+  const h2 = ropa.ajuste === 'grande' && !dentro ? hem + 16 : hem;
+  out.push(['path', { d: `M40 52 Q60 47 80 52 L${95 + dx} ${60 + Math.max(dx, 0) * 1.2} L${97 + dx} ${manga} L${83 + dx} ${manga} L${82 + dx} ${h2} L${38 - dx} ${h2} L${37 - dx} ${manga} L${23 - dx} ${manga} L${25 - dx} ${60 + Math.max(dx, 0) * 1.2} Z`, fill: a.hex, stroke: as, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
+  if (ropa.ajuste === 'apretado') out.push(L('M44 70 L50 76 M76 70 L70 76 M46 100 L54 104 M74 100 L66 104', as, 1.2));
+  if (ropa.ajuste === 'grande') out.push(L(`M44 ${h2 - 30} Q50 ${h2 - 20} 46 ${h2 - 8} M76 ${h2 - 30} Q70 ${h2 - 20} 74 ${h2 - 8}`, as, 1));
   if (a.tipo === 'lino') out.push(L(`M23 ${manga - 6} L37 ${manga - 6} M83 ${manga - 6} L97 ${manga - 6}`, as, 1.5));
   if (a.tipo === 'sueter' || a.tipo === 'quarterzip') out.push(R(38, hem - 6, 44, 6, sombra(a.hex, 0.12), { stroke: as, strokeWidth: 1 }));
   if (['polo', 'oxford', 'camisa', 'lino', 'overshirt'].includes(a.tipo)) {

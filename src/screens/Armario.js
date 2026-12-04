@@ -10,7 +10,8 @@ import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text } from '../
 import { CATS, WARDROBE_COLORS } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta } from '../armario';
+import { anotar } from '../logros';
 
 const W = Dimensions.get('window').width;
 const CELL = (W - 40 - 20) / 3;
@@ -141,7 +142,7 @@ function Hoja({ visible, onClose, onSave }) {
 
 // ---------- ¿Qué me pongo hoy? ----------
 const CLIMA_TXT = (c) => (c >= 95 ? '⛈️' : c >= 61 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️');
-function Hoy({ items }) {
+function Hoy({ items, onUso }) {
   const [oc, setOc] = useState('casual');
   const [clima, setClima] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -159,6 +160,7 @@ function Hoy({ items }) {
       const j = await r.json();
       const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code };
       setClima(c);
+      guardar('clima:ultimo', { ...c, la, lo, fecha: Date.now() }).catch(() => {});
       return c;
     } catch (e) {
       setClima({ error: 'No pude ver el clima. Elijo para clima agradable.' });
@@ -214,9 +216,158 @@ function Hoy({ items }) {
           {res.rev.reglas.map((r, i) => (
             <Text key={i} style={[T.small, { color: r.ok ? C.good : C.bad }]}>{r.ok ? '✓ ' + r.t : '✕ ' + r.mal}</Text>
           ))}
+          <Button title="✅ Me lo pongo hoy" kind="light" onPress={() => onUso(res.piezas.map((p) => p.id))} style={{ marginTop: 10 }} />
         </Animated.View>
       ) : null}
     </View>
+  );
+}
+
+
+// ---------- Mini outfit (muñeco + nota) ----------
+function MiniOutfit({ o, titulo }) {
+  return (
+    <View style={[card, { padding: 10, marginBottom: 10, flexDirection: 'row', gap: 10, backgroundColor: C.bg }]}>
+      <Muneco ropa={{ ...o.ropa, dentro: ['polo', 'oxford', 'lino'].includes(o.ropa.arriba.tipo) }} height={150} />
+      <View style={{ flex: 1 }}>
+        {titulo ? <Text style={T.h3}>{titulo}</Text> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+          {o.piezas.map((p) => <Foto key={p.id} it={p} w={40} h={46} r={6} />)}
+        </View>
+        <Text style={{ fontWeight: '700', marginTop: 6, color: o.rev.nota >= 8 ? C.good : C.warn }}>Nota {o.rev.nota}/10</Text>
+        {o.rev.reglas.filter((r) => !r.ok).slice(0, 2).map((r, i) => <Text key={i} style={{ fontSize: 11, color: C.bad }}>✕ {r.mal}</Text>)}
+      </View>
+    </View>
+  );
+}
+
+// ---------- 📊 Mi diario ----------
+function Diario({ items, lista }) {
+  const e = estadisticas(items, lista);
+  return (
+    <View style={[card, { padding: 16, marginTop: 14 }]}>
+      <Text style={T.h3}>📊 Mi diario de outfits</Text>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        {[['🔥', e.racha, 'días seguidos'], ['📅', e.dias, 'días anotados'], ['😴', e.nunca.length, 'nunca usadas']].map(([i, n, t]) => (
+          <View key={t} style={{ flex: 1, backgroundColor: C.bg, borderRadius: 12, padding: 10, alignItems: 'center' }}>
+            <Text style={{ fontSize: 20 }}>{i}</Text>
+            <Text style={{ fontSize: 22, fontWeight: '700', color: C.ink }}>{n}</Text>
+            <Text style={{ fontSize: 11, color: C.muted, textAlign: 'center' }}>{t}</Text>
+          </View>
+        ))}
+      </View>
+      {e.repetido ? <Text style={[T.body, { color: C.warn, fontWeight: '700', marginTop: 10 }]}>⚠️ Repetiste el mismo outfit esta semana. Prueba "¿Qué me pongo hoy?" para variar.</Text> : null}
+      {!lista.length ? <Text style={[T.small, { marginTop: 8 }]}>Toca "Me lo pongo hoy" en un outfit, o "La usé hoy" en una prenda, para empezar tu diario.</Text> : null}
+      {e.mas.length ? (
+        <>
+          <Text style={[T.label, { marginTop: 12 }]}>Tus favoritas</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
+            {e.mas.map((p) => <View key={p.id} style={{ alignItems: 'center' }}><Foto it={p} w={56} h={64} r={8} /><Text style={{ fontSize: 11, color: C.muted }}>{p.usos} veces</Text></View>)}
+          </View>
+        </>
+      ) : null}
+      {lista.length && e.nunca.length ? (
+        <>
+          <Text style={[T.label, { marginTop: 12 }]}>Nunca las usas (¡dales una oportunidad!)</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+            {e.nunca.map((p) => <View key={p.id} style={{ marginRight: 8 }}><Foto it={p} w={56} h={64} r={8} /></View>)}
+          </ScrollView>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+// ---------- 🗓️ Semana y 🧳 Maleta ----------
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+function Semana({ visible, onClose, items }) {
+  const [plan, setPlan] = useState(null);
+  const [msg, setMsg] = useState('');
+  const armar = async () => {
+    setMsg('Mirando el clima de la semana…');
+    let maxs = null;
+    try {
+      const c = await leer('clima:ultimo', null);
+      let la = c?.la, lo = c?.lo;
+      if (la == null) {
+        const p = await Location.requestForegroundPermissionsAsync();
+        if (p.granted) { const pos = await Location.getCurrentPositionAsync({ accuracy: 2 }); la = pos.coords.latitude; lo = pos.coords.longitude; }
+      }
+      if (la != null) {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,weather_code&forecast_days=7&timezone=auto`);
+        const j = await r.json();
+        maxs = j.daily.temperature_2m_max.map((t, i) => ({ max: Math.round(t), code: j.daily.weather_code[i], fecha: j.daily.time[i] }));
+      }
+    } catch (e) {}
+    const hoy = new Date();
+    const dias = [...Array(7)].map((_, i) => {
+      const d = new Date(hoy); d.setDate(hoy.getDate() + i);
+      return { dow: d.getDay(), max: maxs ? maxs[i].max : null, code: maxs ? maxs[i].code : null };
+    });
+    const p = planSemana(items, dias);
+    if (!p[0].o) { setMsg('Necesitas al menos algo de Arriba, algo de Abajo y unos Zapatos.'); return; }
+    setPlan(p); setMsg(maxs ? '' : 'No pude ver el clima: lo armé para clima agradable.');
+    guardar('semana:plan', p).catch(() => {});
+    anotar({ semana: 1 });
+  };
+  useEffect(() => { if (visible) leer('semana:plan', null).then((p) => { if (p) setPlan(p); }); }, [visible]);
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>🗓️ Mi semana</Text>
+        <Text style={T.body}>7 outfits sin repetir mucho, según el clima de cada día. Lunes a viernes para el trabajo, fin de semana casual.</Text>
+        <Button title={plan ? '🔄 Armar otra semana' : '✨ Armar mi semana'} onPress={armar} style={{ marginTop: 14 }} />
+        {msg ? <Text style={[T.small, { marginTop: 8 }]}>{msg}</Text> : null}
+        {plan ? plan.map((d, i) => d.o ? (
+          <FadeIn key={i} delay={i * 80} style={{ marginTop: 12 }}>
+            <Text style={[T.label, { marginBottom: 4 }]}>{i === 0 ? 'Hoy' : DIAS[d.dow]}{d.max != null ? ` · ${CLIMA_TXT(d.code)} ${d.max}°C` : ''}</Text>
+            <MiniOutfit o={d.o} />
+          </FadeIn>
+        ) : null) : null}
+      </ScrollView>
+    </Modal>
+  );
+}
+
+function Maleta({ visible, onClose, items }) {
+  const [dias, setDias] = useState(4);
+  const [clima, setClima] = useState('calor');
+  const [m, setM] = useState(null);
+  const armar = () => {
+    const r = maleta(items, dias, clima);
+    if (!r) { Alert.alert('Faltan prendas', 'Necesitas algo de Arriba, Abajo y Zapatos en tu armario.'); return; }
+    setM(r); anotar({ maleta: 1 });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>🧳 Maleta de viaje</Text>
+        <Text style={T.body}>Te digo qué llevar para armar muchos outfits con poca ropa.</Text>
+        <Text style={[T.label, { marginTop: 14, marginBottom: 6 }]}>¿Cuántos días?</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[2, 3, 4, 5, 7, 10, 14].map((d) => <Chip key={d} label={`${d} días`} active={dias === d} onPress={() => setDias(d)} />)}</View>
+        <Text style={[T.label, { marginTop: 6, marginBottom: 6 }]}>¿Qué clima hay allá?</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[['calor', '☀️ Calor / playa'], ['templado', '⛅ Agradable'], ['frio', '🧥 Frío']].map(([k, t]) => <Chip key={k} label={t} active={clima === k} onPress={() => setClima(k)} />)}</View>
+        <Button title="✨ Armar maleta" onPress={armar} style={{ marginTop: 8 }} />
+        {m ? (
+          <FadeIn key={dias + clima} style={[card, { padding: 16, marginTop: 16 }]}>
+            <Text style={T.h2}>{m.total} prendas → {m.combos} outfits</Text>
+            <Text style={T.small}>Con esto te vistes {dias} días sin repetir{m.combos < dias ? ' (repetirás algunos: agrega más ropa a tu armario)' : ''}.</Text>
+            {Object.entries(m.sel).filter(([, l]) => l.length).map(([k, l]) => (
+              <View key={k} style={{ marginTop: 12 }}>
+                <Text style={T.label}>{k} ({l.length})</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+                  {l.map((p) => <View key={p.id} style={{ width: 64 }}><Foto it={p} w={64} h={74} r={8} /><Text numberOfLines={1} style={{ fontSize: 10, color: C.muted }}>{p.nombre || p.color}</Text></View>)}
+                </View>
+              </View>
+            ))}
+            <Text style={[T.small, { marginTop: 12 }]}>💡 Lleva puestos los zapatos más pesados y el pantalón más grueso en el viaje: ahorras espacio.</Text>
+          </FadeIn>
+        ) : null}
+      </ScrollView>
+    </Modal>
   );
 }
 
@@ -301,10 +452,21 @@ export default function Armario() {
   const [filtro, setFiltro] = useState('Todo');
   const [hoja, setHoja] = useState(false);
   const [ver, setVer] = useState(null);
+  const [combos, setCombos] = useState(null);
+  const [diario, setDiario] = useState([]);
+  const [semana, setSemana] = useState(false);
+  const [maletaV, setMaletaV] = useState(false);
 
-  useEffect(() => { leerArmario().then(setItems); }, []);
+  useEffect(() => { leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); }, []);
 
-  const guardarLista = async (lista) => { setItems(lista); await guardarArmario(lista); };
+  const guardarLista = async (lista) => { setItems(lista); await guardarArmario(lista); anotar({ prendas: { set: lista.length } }); };
+  const usar = async (ids) => {
+    const r = await registrarUso(ids);
+    setDiario(r.lista);
+    anotar({ usos: 1, racha: { max: r.racha } });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Alert.alert('✅ Anotado', r.racha > 1 ? `¡Llevas ${r.racha} días seguidos! 🔥` : 'Anoté tu outfit de hoy en el diario.');
+  };
   const agregar = (it) => guardarLista([it, ...items]);
   const borrar = (it) => Alert.alert('Borrar prenda', '¿Quieres quitar esta prenda de tu armario?', [
     { text: 'Cancelar', style: 'cancel' },
@@ -332,8 +494,13 @@ export default function Armario() {
           </Press>
         </FadeIn>
 
-        <FadeIn delay={60}><Hoy items={items} /></FadeIn>
-        <FadeIn delay={120}><Tallas /></FadeIn>
+        <FadeIn delay={60}><Hoy items={items} onUso={usar} /></FadeIn>
+        <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
+          <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
+        </FadeIn>
+        <FadeIn delay={130}><Diario items={items} lista={diario} /></FadeIn>
+        <FadeIn delay={160}><Tallas /></FadeIn>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 18 }}>
           {['Todo', ...CATS].map((c) => <Chip key={c} label={c} active={filtro === c} onPress={() => setFiltro(c)} />)}
@@ -375,16 +542,42 @@ export default function Armario() {
               <Text style={[T.h2, { marginTop: 12 }]}>{ver.nombre || ver.cat}</Text>
               <Text style={T.body}>{ver.cat} · {ver.color}</Text>
               <Text style={[T.body, { color: ver.other ? C.bad : C.good, fontWeight: '700', marginTop: 4 }]}>{ver.other ? 'No es de tu paleta: mejor lejos de la cara.' : '¡Es de tu paleta!'}</Text>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14, alignSelf: 'stretch' }}>
+              {['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(ver.cat) ? (
+                <Button title="👔 Outfits con esta prenda" onPress={() => { setCombos({ it: ver, l: outfitsCon(ver, items) }); setVer(null); }} style={{ marginTop: 14, alignSelf: 'stretch' }} />
+              ) : null}
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
+                <Button title="✅ La usé hoy" kind="light" onPress={() => { usar([ver.id]); setVer(null); }} style={{ flex: 1 }} />
                 <Button title="🗑️ Borrar" kind="light" onPress={() => borrar(ver)} style={{ flex: 1 }} />
-                <Button title="Cerrar" onPress={() => setVer(null)} style={{ flex: 1 }} />
               </View>
+              <Button title="Cerrar" onPress={() => setVer(null)} style={{ marginTop: 10, alignSelf: 'stretch' }} />
             </Pressable>
           ) : null}
         </Pressable>
       </Modal>
 
       <Hoja visible={hoja} onClose={() => setHoja(false)} onSave={agregar} />
+      <Semana visible={semana} onClose={() => setSemana(false)} items={items} />
+      <Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} />
+      <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>
+        {combos ? (
+          <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+            <Button title="← Volver" kind="light" onPress={() => setCombos(null)} style={{ alignSelf: 'flex-start' }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
+              <Foto it={combos.it} w={64} h={74} r={10} />
+              <View style={{ flex: 1 }}>
+                <Text style={T.label}>Outfits con</Text>
+                <Text style={T.h2}>{combos.it.nombre || combos.it.cat}</Text>
+              </View>
+            </View>
+            {combos.l.length ? (
+              <>
+                <Text style={[T.body, { marginVertical: 10 }]}>Encontré {combos.l.length} combinaciones con tu ropa, de la mejor a la peor:</Text>
+                {combos.l.map((o, i) => <FadeIn key={i} delay={i * 70}><MiniOutfit o={o} /></FadeIn>)}
+              </>
+            ) : <Text style={[T.body, { marginTop: 12 }]}>Todavía no tienes con qué combinarla. Agrega más ropa de Arriba, Abajo y Zapatos.</Text>}
+          </ScrollView>
+        ) : null}
+      </Modal>
     </View>
   );
 }

@@ -62,7 +62,7 @@ export function Press({ onPress, onLongPress, style, children, disabled }) {
 export function Button({ title, onPress, kind = 'dark', style, disabled }) {
   const dark = kind === 'dark';
   return (
-    <Press onPress={onPress} disabled={disabled} style={[styles.btn, dark ? styles.btnDark : styles.btnLight, style]}>
+    <Press onPress={onPress} disabled={disabled} style={[styles.btn, { backgroundColor: dark ? C.ink : C.chip }, style]}>
       <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{title}</RNText>
     </Press>
   );
@@ -70,9 +70,9 @@ export function Button({ title, onPress, kind = 'dark', style, disabled }) {
 
 export function Chip({ label, active, onPress, dot }) {
   return (
-    <Press onPress={onPress} style={[styles.chip, active && styles.chipOn]}>
-      {dot ? <View style={[styles.dot, { backgroundColor: dot }]} /> : null}
-      <RNText style={[styles.chipText, active && { color: C.bg }]}>{label}</RNText>
+    <Press onPress={onPress} style={[styles.chip, { backgroundColor: active ? C.ink : C.chip }]}>
+      {dot ? <View style={[styles.dot, { backgroundColor: dot, borderColor: C.line }]} /> : null}
+      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{label}</RNText>
     </Press>
   );
 }

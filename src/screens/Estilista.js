@@ -1,0 +1,302 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, Image, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { C, T, card } from '../theme';
+import { FadeIn, Press, Muneco, ColorBar, Text } from '../ui';
+import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
+import { tomarFoto, achicar } from '../fotos';
+import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS } from '../armario';
+import { anotar } from '../logros';
+import ClaveIA from '../ClaveIA';
+
+const KEY_CHAT = 'chat:mensajes';
+const SUGERENCIAS = [
+  '👔 Arma un outfit con mi ropa para una cita',
+  '🏖️ ¿Qué me pongo para una boda en la playa?',
+  '💼 ¿Qué me pongo para una entrevista de trabajo?',
+  '🛍️ ¿Qué me falta comprar en mi armario?',
+  '🎩 ¿Cómo me visto más Old Money con poco dinero?',
+  '🧥 ¿Cómo me debe quedar un blazer?',
+  '👟 ¿Qué tenis combinan con todo?',
+  '⌚ ¿Qué reloj y cadena me quedan mejor?',
+  '🌧️ ¿Qué me pongo cuando llueve?',
+  '🎉 Outfit para una fiesta de noche',
+];
+
+// ---------- Leer los bloques especiales de la respuesta ----------
+function partes(texto) {
+  const out = [];
+  const re = /\[\[(OUTFIT|ROPA)\s*([^\]]*)\]\]/g;
+  let last = 0, m;
+  while ((m = re.exec(texto))) {
+    if (m.index > last) out.push({ k: 'texto', v: texto.slice(last, m.index) });
+    out.push({ k: m[1], v: m[2] });
+    last = re.lastIndex;
+  }
+  if (last < texto.length) out.push({ k: 'texto', v: texto.slice(last) });
+  return out.filter((p) => p.k !== 'texto' || p.v.trim());
+}
+
+function leerOutfit(v) {
+  const r = { nombre: '' };
+  v.split(';').forEach((kv) => {
+    const [k, ...rest] = kv.split('=');
+    const key = (k || '').trim().toLowerCase();
+    const val = rest.join('=').trim();
+    if (!key || !val) return;
+    if (key === 'nombre') r.nombre = val;
+    else if (key === 'cinturon') { const h = val.match(/#[0-9a-f]{6}/i); if (h) r.cinturon = h[0]; }
+    else {
+      const [tipo, hex] = val.split(':').map((x) => x.trim());
+      const h = (hex || '').match(/#[0-9a-f]{6}/i);
+      if (h) r[key] = { tipo: (tipo || '').toLowerCase(), hex: h[0] };
+    }
+  });
+  const okArriba = ['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip'];
+  if (!r.arriba || !r.abajo || !r.zapatos) return null;
+  if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
+  if (!['chino', 'jeans', 'shorts', 'pantalon'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
+  if (!['tenis', 'mocasines', 'botas'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
+  if (r.encima && !['overshirt', 'blazer'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
+  return r;
+}
+
+// Texto con **negritas** y listas
+function TextoRico({ t, color }) {
+  const lineas = t.replace(/^\s+|\s+$/g, '').split('\n');
+  return (
+    <View style={{ gap: 4 }}>
+      {lineas.map((l, i) => {
+        const vineta = /^\s*([-•*]|\d+[.)])\s+/.test(l);
+        const limpio = l.replace(/^\s*[-•*]\s+/, '').replace(/^#+\s*/, '');
+        const trozos = limpio.split(/(\*\*[^*]+\*\*)/g);
+        if (!l.trim()) return <View key={i} style={{ height: 4 }} />;
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 6 }}>
+            {vineta && /^\s*[-•*]/.test(l) ? <Text style={{ color, fontSize: 15, lineHeight: 22 }}>•</Text> : null}
+            <Text style={{ color, fontSize: 15, lineHeight: 22, flex: 1 }}>
+              {trozos.map((x, j) => (x.startsWith('**') ? <Text key={j} style={{ fontWeight: '700' }}>{x.slice(2, -2)}</Text> : x))}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function TarjetaOutfit({ v }) {
+  const r = leerOutfit(v);
+  if (!r) return null;
+  const rev = revisar(r);
+  const ropa = { ...r, dentro: ['polo', 'oxford', 'lino'].includes(r.arriba.tipo) };
+  return (
+    <View style={{ backgroundColor: C.bg, borderRadius: 16, padding: 10, marginTop: 8, flexDirection: 'row', gap: 10 }}>
+      <Muneco ropa={ropa} height={190} />
+      <View style={{ flex: 1 }}>
+        {r.nombre ? <Text style={[T.h3, { fontSize: 16 }]}>{r.nombre}</Text> : null}
+        <View style={{ marginVertical: 6 }}><ColorBar colors={[r.encima?.hex, r.arriba.hex, r.abajo.hex, r.zapatos.hex].filter(Boolean)} /></View>
+        <Text style={{ fontWeight: '700', color: rev.nota >= 8 ? C.good : C.warn }}>Nota: {rev.nota}/10</Text>
+        {rev.reglas.filter((x) => !x.ok).map((x, i) => <Text key={i} style={{ fontSize: 12, color: C.bad }}>✕ {x.mal}</Text>)}
+        {rev.reglas.every((x) => x.ok) ? <Text style={{ fontSize: 12, color: C.good }}>✓ Cumple todas las reglas</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+function FotosRopa({ v, armario }) {
+  const ids = v.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean);
+  const its = ids.map((id) => armario.find((x) => x.id === id)).filter(Boolean);
+  if (!its.length) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+      {its.map((it) => (
+        <View key={it.id} style={{ width: 70 }}>
+          {it.uri ? <Image source={{ uri: it.uri }} style={{ width: 70, height: 84, borderRadius: 10 }} /> : <View style={{ width: 70, height: 84, borderRadius: 10, backgroundColor: it.hex }} />}
+          <Text numberOfLines={1} style={{ fontSize: 10, color: C.muted }}>{it.nombre || it.cat}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Burbuja({ m, armario, delay }) {
+  const yo = m.rol === 'yo';
+  return (
+    <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
+      {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>🧑‍🎨 Leo · tu estilista</Text> : null}
+      <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4 } : [card, { borderBottomLeftRadius: 4 }], { padding: 12, maxWidth: '88%' }]}>
+        {m.foto ? <Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /> : null}
+        {yo ? (m.texto ? <Text style={{ color: C.bg, fontSize: 15, lineHeight: 22 }}>{m.texto}</Text> : null) :
+          partes(m.texto).map((p, i) =>
+            p.k === 'OUTFIT' ? <TarjetaOutfit key={i} v={p.v} /> :
+            p.k === 'ROPA' ? <FotosRopa key={i} v={p.v} armario={armario} /> :
+            <TextoRico key={i} t={p.v} color={C.ink} />)}
+      </View>
+    </FadeIn>
+  );
+}
+
+function Escribiendo() {
+  const v = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
+  useEffect(() => {
+    const a = v.map((d, i) => Animated.loop(Animated.sequence([
+      Animated.delay(i * 150),
+      Animated.timing(d, { toValue: 1, duration: 300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(d, { toValue: 0, duration: 300, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+      Animated.delay((2 - i) * 150),
+    ])));
+    a.forEach((x) => x.start());
+    return () => a.forEach((x) => x.stop());
+  }, []);
+  return (
+    <View style={[card, { flexDirection: 'row', gap: 6, padding: 14, alignSelf: 'flex-start', borderBottomLeftRadius: 4, marginBottom: 10 }]}>
+      {v.map((d, i) => <Animated.View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: ['#6B6B2E', '#6D1A2A', '#B5835A'][i], transform: [{ translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }} />)}
+      <Text style={[T.small, { marginLeft: 6 }]}>Leo está pensando…</Text>
+    </View>
+  );
+}
+
+async function contexto() {
+  const armario = await leerArmario();
+  const tallas = await leer(KEY_TALLAS, {});
+  const looks = await leer(KEY_LOOKS, []);
+  const clima = await leer('clima:ultimo', null);
+  const d = new Date();
+  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  return {
+    armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
+    tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
+    looks: looks.slice(0, 5).map((l) => `${l.titulo}${isNaN(l.nota) ? '' : ' (nota ' + l.nota + '/10)'}`).join('; '),
+    hoy: `${dias[d.getDay()]} ${d.toLocaleDateString()}` + (clima && clima.max != null ? `, máxima de ${clima.max}°C en su zona` : ''),
+  };
+}
+
+export default function Estilista({ cabecera }) {
+  const [msgs, setMsgs] = useState([]);
+  const [txt, setTxt] = useState('');
+  const [foto, setFoto] = useState(null);
+  const [pensando, setPensando] = useState(false);
+  const [err, setErr] = useState('');
+  const [sinClave, setSinClave] = useState(false);
+  const [armario, setArmario] = useState([]);
+  const scroll = useRef(null);
+
+  useEffect(() => {
+    leer(KEY_CHAT, []).then(setMsgs);
+    leerArmario().then(setArmario);
+    leerClave().then((c) => setSinClave(!c));
+  }, []);
+  useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 120); }, [msgs.length, pensando]);
+
+  const guardarMsgs = (l) => AsyncStorage.setItem(KEY_CHAT, JSON.stringify(l.slice(-60).map(({ foto64, ...x }) => x))).catch(() => {});
+
+  const enviar = async (texto) => {
+    const t = (texto ?? txt).trim();
+    if ((!t && !foto) || pensando) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setErr('');
+    let foto64 = null;
+    if (foto) { try { foto64 = (await achicar(foto, 640, true)).base64; } catch (e) {} }
+    const mio = { id: Date.now(), rol: 'yo', texto: t, foto: foto || undefined, tieneFoto: !!foto, foto64 };
+    const lista = [...msgs, mio];
+    setMsgs(lista); setTxt(''); setFoto(null); setPensando(true);
+    guardarMsgs(lista);
+    try {
+      const resp = await preguntarEstilista(lista, await contexto());
+      const n = [...lista.map(({ foto64: _, ...x }) => x), { id: Date.now() + 1, rol: 'ia', texto: resp }];
+      setMsgs(n); guardarMsgs(n);
+      anotar({ preguntas: 1 });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) {
+      if (e.message === SIN_CLAVE) setSinClave(true);
+      else setErr(e.message || 'Algo salió mal.');
+    } finally {
+      setPensando(false);
+    }
+  };
+
+  const adjuntar = () => Alert.alert('Mandar una foto', 'Leo puede mirar tu ropa o tu outfit.', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: '🖼️ Galería', onPress: async () => { const u = await tomarFoto('galeria'); if (u) setFoto(u); } },
+    { text: '📷 Cámara', onPress: async () => { const u = await tomarFoto('camara'); if (u) setFoto(u); } },
+  ]);
+
+  const nueva = () => Alert.alert('Nueva conversación', '¿Borrar esta conversación y empezar de nuevo?', [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: 'Borrar', style: 'destructive', onPress: () => { setMsgs([]); AsyncStorage.removeItem(KEY_CHAT).catch(() => {}); } },
+  ]);
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+        {cabecera}
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 12 }}>
+          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 26 }}>🧑‍🎨</Text>
+          </View>
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={T.h3}>Leo, tu estilista</Text>
+            <Text style={T.small}>Conoce tu paleta, tu armario y tus tallas.</Text>
+          </View>
+          {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false}>🗑️</Text></Press> : null}
+        </View>
+
+        {sinClave ? <ClaveIA onListo={() => setSinClave(false)} /> : null}
+
+        {!msgs.length ? (
+          <FadeIn style={[card, { padding: 14, borderBottomLeftRadius: 4 }]}>
+            <Text style={{ color: C.ink, fontSize: 15, lineHeight: 22 }}>
+              ¡Hola! Soy <Text style={{ fontWeight: '700' }}>Leo</Text> 👋. Pregúntame lo que quieras sobre ropa: qué ponerte para un evento, si algo combina, qué comprar o cómo te debe quedar una prenda. También puedes mandarme una foto 📷.
+            </Text>
+            <Text style={[T.label, { marginTop: 12, marginBottom: 6 }]}>Prueba con:</Text>
+            {SUGERENCIAS.map((s, i) => (
+              <FadeIn key={s} delay={i * 50}>
+                <Press onPress={() => enviar(s.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.bg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 6, borderWidth: 1, borderColor: C.line }}>
+                  <Text selectable={false} style={{ color: C.ink, fontSize: 14 }}>{s}</Text>
+                </Press>
+              </FadeIn>
+            ))}
+          </FadeIn>
+        ) : msgs.map((m, i) => <Burbuja key={m.id} m={m} armario={armario} delay={i >= msgs.length - 2 ? 0 : 0} />)}
+        {pensando ? <Escribiendo /> : null}
+        {err ? <Text style={{ color: C.bad, fontWeight: '600', marginBottom: 8 }}>{err}</Text> : null}
+        {msgs.length && !pensando ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
+            {SUGERENCIAS.slice(0, 6).map((s) => (
+              <Press key={s} onPress={() => enviar(s.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.chip, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, marginRight: 8 }}>
+                <Text selectable={false} style={{ fontSize: 13, color: C.ink }}>{s}</Text>
+              </Press>
+            ))}
+          </ScrollView>
+        ) : null}
+      </ScrollView>
+
+      <View style={{ borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.card, padding: 10 }}>
+        {foto ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+            <Image source={{ uri: foto }} style={{ width: 48, height: 56, borderRadius: 8 }} />
+            <Text style={[T.small, { flex: 1 }]}>Foto lista para enviar</Text>
+            <Press onPress={() => setFoto(null)} style={{ padding: 8 }}><Text selectable={false} style={{ fontSize: 18 }}>✕</Text></Press>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+          <Press onPress={adjuntar} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
+            <Text selectable={false} style={{ fontSize: 20 }}>📷</Text>
+          </Press>
+          <TextInput
+            value={txt}
+            onChangeText={setTxt}
+            placeholder="Escríbele a Leo…"
+            placeholderTextColor="#A8998A"
+            multiline
+            style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: C.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.line }}
+          />
+          <Press onPress={() => enviar()} disabled={pensando || (!txt.trim() && !foto)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Text selectable={false} style={{ color: C.white, fontSize: 20, fontWeight: '700' }}>↑</Text>
+          </Press>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}

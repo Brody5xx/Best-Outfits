@@ -5,6 +5,7 @@ import { C, T, card } from './theme';
 import { Press, Chip, Muneco, Prenda, Text } from './ui';
 import { COL, AVOID } from './data';
 import { TIPOS, revisar } from './armario';
+import { anotar } from './logros';
 
 const COLORES = [
   COL.crema, COL.hueso, COL.khaki, COL.camel, COL.choco, COL.marino, COL.jean, COL.oliva, COL.bosque,
@@ -33,6 +34,7 @@ export default function Vestidor() {
   const [n, setN] = useState(rev.nota);
 
   useEffect(() => {
+    if (rev.nota >= 10 && (r.arriba.tipo !== 'polo' || r.arriba.hex !== COL.crema.hex)) anotar({ vestidor10: 1 });
     Animated.timing(nota, { toValue: rev.nota, duration: 400, useNativeDriver: false }).start();
     const id = nota.addListener(({ value }) => setN(Math.round(value)));
     return () => nota.removeListener(id);
@@ -54,7 +56,7 @@ export default function Vestidor() {
     else setR({ ...r, [parte]: { ...actual, hex } });
   };
 
-  const colorNota = n >= 8 ? C.good : n >= 5 ? '#9A6B14' : C.bad;
+  const colorNota = n >= 8 ? C.good : n >= 5 ? C.warn : C.bad;
   const ropa = { ...r, cinturon: r.cinturon, dentro: ['polo', 'oxford', 'lino'].includes(r.arriba.tipo) };
 
   return (

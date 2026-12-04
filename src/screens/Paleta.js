@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { leerArmario, guardarArmario, catDe, luz } from '../armario';
+import { anotar } from '../logros';
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Section, Button, Prenda, Text } from '../ui';
@@ -45,7 +46,9 @@ export default function Paleta() {
       n = [{ id, cat: catDe(x.tipo), tipo: x.tipo, hex: x.hex, L: luz(x.hex), color: color ? color.name : '', nombre: x.item, other: false }, ...l];
     }
     await guardarArmario(n);
-    setTengo({ ...tengo, [i]: !tengo[i] });
+    const nt = { ...tengo, [i]: !tengo[i] };
+    setTengo(nt);
+    anotar({ compras: { set: Object.values(nt).filter(Boolean).length }, prendas: { set: n.length } });
   };
   const cuantos = Object.values(tengo).filter(Boolean).length;
   const pop = useRef(new Animated.Value(0)).current;
@@ -150,7 +153,7 @@ export default function Paleta() {
               <Text style={T.label}>Paso {i + 1}</Text>
               <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15 }}>{x.item}</Text>
               <Text style={[T.small, { marginTop: 3 }]}>{x.que}</Text>
-              <Press onPress={() => marcar(i, x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', backgroundColor: tengo[i] ? '#E8F0E4' : C.chip, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
+              <Press onPress={() => marcar(i, x)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'flex-start', backgroundColor: tengo[i] ? C.okBg : C.chip, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}>
                 <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 2, borderColor: tengo[i] ? C.good : C.muted, backgroundColor: tengo[i] ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {tengo[i] ? <Text selectable={false} style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
                 </View>

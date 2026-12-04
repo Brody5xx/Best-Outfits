@@ -9,6 +9,8 @@ import { leer, guardar, leerArmario, resumenArmario, KEY_LOOKS } from '../armari
 import { Alert, Pressable } from 'react-native';
 import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
+import Estilista from './Estilista';
+import { anotar } from '../logros';
 
 function Pensando() {
   const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
@@ -51,7 +53,7 @@ function Resultado({ texto }) {
                 <Text style={T.label}>{(et === 'ZAPATOS' ? '👟 ' : et === 'ACCESORIOS' ? '⌚ ' : '') + et}</Text>
                 {!isNaN(nota) ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-                    <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? '#9A6B14' : C.bad }}>{nota}/10</Text>
+                    <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? C.warn : C.bad }}>{nota}/10</Text>
                     <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: C.chip, overflow: 'hidden' }}>
                       <View style={{ width: Math.max(0, Math.min(10, nota)) * 10 + '%', height: 10, backgroundColor: nota >= 7 ? C.good : nota >= 5 ? '#C9A24A' : C.bad }} />
                     </View>
@@ -96,18 +98,19 @@ function dibujoDe(prenda, parte) {
   if (p.includes('chaqueta')) return 'overshirt';
   return 'camiseta';
 }
-const ESTADO = {
-  bien: { t: '✓ Bien', c: C.good, bg: '#E8F0E4' },
-  regular: { t: '~ Regular', c: '#8A5E0F', bg: '#F6ECD6' },
-  cambiar: { t: '✕ Cambiar', c: C.bad, bg: '#F6E1DD' },
-};
+const ESTADOS = ['bien', 'regular', 'cambiar'];
+const estadoDe = (k) => ({
+  bien: { t: '✓ Bien', c: C.good, bg: C.okBg },
+  regular: { t: '~ Regular', c: C.warn, bg: C.warnBg },
+  cambiar: { t: '✕ Cambiar', c: C.bad, bg: C.badBg },
+})[k];
 const ICONO = (p) => { const x = (p || '').toLowerCase(); return x.includes('pantal') ? '👖' : x.includes('zapat') ? '👟' : x.includes('joya') || x.includes('acces') ? '⌚' : x.includes('chaqueta') ? '🧥' : '👕'; };
 
 function ResultadoOutfit({ d }) {
   const piezas = d.piezas.map((p) => {
     const hex = hexDe(p.hex, p.color);
     const altHex = hexDe(p.alternativa_hex, p.alternativa);
-    const estado = ESTADO[(p.estado || '').toLowerCase()] ? (p.estado || '').toLowerCase() : 'regular';
+    const estado = ESTADOS.includes((p.estado || '').toLowerCase()) ? (p.estado || '').toLowerCase() : 'regular';
     return { ...p, hex, altHex, estado, dib: dibujoDe(p.prenda, p.parte), altDib: dibujoDe(p.alternativa_prenda || p.prenda, p.parte) };
   });
   const parte = (k) => piezas.find((p) => (p.parte || '').toLowerCase().includes(k));
@@ -132,7 +135,7 @@ function ResultadoOutfit({ d }) {
         <FadeIn>
           <Text style={T.label}>Nota</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 }}>
-            <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? '#9A6B14' : C.bad }}>{nota}/10</Text>
+            <Text style={{ fontSize: 30, fontWeight: '700', color: nota >= 7 ? C.good : nota >= 5 ? C.warn : C.bad }}>{nota}/10</Text>
             <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: C.chip, overflow: 'hidden' }}>
               <View style={{ width: Math.max(0, Math.min(10, nota)) * 10 + '%', height: 10, backgroundColor: nota >= 7 ? C.good : nota >= 5 ? '#C9A24A' : C.bad }} />
             </View>
@@ -142,7 +145,7 @@ function ResultadoOutfit({ d }) {
       ) : null}
 
       {piezas.map((p, i) => {
-        const e = ESTADO[p.estado];
+        const e = estadoDe(p.estado);
         return (
           <FadeIn key={i} delay={120 + i * 110} style={[card, { padding: 14, backgroundColor: C.bg }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -177,27 +180,27 @@ function ResultadoOutfit({ d }) {
         );
       })}
 
-      <FadeIn delay={200 + piezas.length * 110} style={[card, { padding: 16, backgroundColor: C.ink, borderColor: C.ink }]}>
-        <Text style={[T.label, { color: '#CBBBA4' }]}>Outfit completo recomendado</Text>
+      <FadeIn delay={200 + piezas.length * 110} style={[card, { padding: 16, backgroundColor: C.panel, borderColor: C.panel }]}>
+        <Text style={[T.label, { color: C.panelMuted }]}>Outfit completo recomendado</Text>
         <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
           <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6, alignSelf: 'flex-start' }}>
             <Muneco ropa={ropaIdeal} height={210} />
           </View>
-          <Text style={{ flex: 1, color: C.bg, fontSize: 15, lineHeight: 22 }}>{d.outfit_ideal}</Text>
+          <Text style={{ flex: 1, color: C.panelText, fontSize: 15, lineHeight: 22 }}>{d.outfit_ideal}</Text>
         </View>
         {Array.isArray(d.pasos) && d.pasos.length ? (
           <View style={{ marginTop: 12, gap: 8 }}>
             {d.pasos.map((x, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text selectable={false} style={{ color: C.ink, fontWeight: '700', fontSize: 12 }}>{i + 1}</Text>
+                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: C.panelText, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text selectable={false} style={{ color: C.panel, fontWeight: '700', fontSize: 12 }}>{i + 1}</Text>
                 </View>
-                <Text style={{ flex: 1, color: C.bg, fontSize: 14, lineHeight: 20 }}>{String(x).replace(/^\d+[.)]\s*/, '')}</Text>
+                <Text style={{ flex: 1, color: C.panelText, fontSize: 14, lineHeight: 20 }}>{String(x).replace(/^\d+[.)]\s*/, '')}</Text>
               </View>
             ))}
           </View>
         ) : null}
-        {d.estilo ? <Text style={{ color: '#CBBBA4', marginTop: 10, fontSize: 13 }}>Estilo: {d.estilo}</Text> : null}
+        {d.estilo ? <Text style={{ color: C.panelMuted, marginTop: 10, fontSize: 13 }}>Estilo: {d.estilo}</Text> : null}
       </FadeIn>
     </View>
   );
@@ -244,7 +247,7 @@ function MisLooks({ looks, onBorrar }) {
               <Text selectable={false} style={T.label}>{new Date(l.fecha).toLocaleDateString()} · {MODOS[l.modo]?.label || ''}</Text>
               <Text selectable={false} numberOfLines={2} style={{ color: C.ink, marginTop: 2 }}>{l.titulo}</Text>
             </View>
-            {!isNaN(l.nota) ? <Text selectable={false} style={{ fontSize: 22, fontWeight: '700', color: l.nota >= 7 ? C.good : l.nota >= 5 ? '#9A6B14' : C.bad }}>{l.nota}</Text> : null}
+            {!isNaN(l.nota) ? <Text selectable={false} style={{ fontSize: 22, fontWeight: '700', color: l.nota >= 7 ? C.good : l.nota >= 5 ? C.warn : C.bad }}>{l.nota}</Text> : null}
           </Press>
         </FadeIn>
       ))}
@@ -263,14 +266,13 @@ function MisLooks({ looks, onBorrar }) {
   );
 }
 
-export default function Analizar() {
+function AnalizarVista({ vista, setVista, chips }) {
   const [modo, setModo] = useState('prenda');
   const [foto, setFoto] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [res, setRes] = useState('');
   const [err, setErr] = useState('');
   const [k, setK] = useState(0);
-  const [vista, setVista] = useState('analizar');
   const [looks, setLooks] = useState([]);
   const [guardado, setGuardado] = useState(false);
   useEffect(() => { leer(KEY_LOOKS, []).then(setLooks); }, []);
@@ -284,6 +286,7 @@ export default function Analizar() {
       const n = [{ id, fecha: Date.now(), modo, uri, nota: notaDe(res), titulo, res }, ...looks];
       setLooks(n); setGuardado(true);
       await guardar(KEY_LOOKS, n);
+      anotar({ looks: 1, mejorNota: { max: isNaN(notaDe(res)) ? 0 : notaDe(res) } });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) { Alert.alert('Ups', 'No pude guardar el look.'); }
   };
@@ -322,10 +325,7 @@ export default function Analizar() {
         <Text style={[T.body, { marginTop: 8 }]}>Toma una foto de una prenda o de tu outfit y la IA te dice si va con tu paleta y cómo combinarlo.</Text>
       </FadeIn>
 
-      <View style={{ flexDirection: 'row', marginTop: 14 }}>
-        <Chip label="✨ Analizar" active={vista === 'analizar'} onPress={() => setVista('analizar')} />
-        <Chip label={`📸 Mis looks (${looks.length})`} active={vista === 'looks'} onPress={() => setVista('looks')} />
-      </View>
+      {chips}
 
       {vista === 'looks' ? <MisLooks looks={looks} onBorrar={borrarLook} /> : (<>
       <ClaveIA key={'c' + k} compacto={k === 0} />
@@ -368,4 +368,17 @@ export default function Analizar() {
       </>)}
     </ScrollView>
   );
+}
+
+export default function Analizar() {
+  const [vista, setVista] = useState('chat');
+  const chips = (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+      <Chip label="💬 Estilista" active={vista === 'chat'} onPress={() => setVista('chat')} />
+      <Chip label="✨ Analizar foto" active={vista === 'analizar'} onPress={() => setVista('analizar')} />
+      <Chip label="📸 Mis looks" active={vista === 'looks'} onPress={() => setVista('looks')} />
+    </View>
+  );
+  if (vista === 'chat') return <Estilista cabecera={chips} />;
+  return <AnalizarVista vista={vista} setVista={setVista} chips={chips} />;
 }

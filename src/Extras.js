@@ -1,0 +1,175 @@
+// Ajustes (modo oscuro, aviso de la mañana, IA), pantalla de logros y aviso animado de logro ganado
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, Platform, ScrollView, Switch, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import * as Haptics from 'expo-haptics';
+import { C, T, card } from './theme';
+import { FadeIn, Press, Chip, Button, Text } from './ui';
+import { LOGROS, estado, alGanar } from './logros';
+import ClaveIA from './ClaveIA';
+
+const K_AJ = 'ajustes';
+export async function leerAjustes() {
+  try { return JSON.parse((await AsyncStorage.getItem(K_AJ)) || '{}'); } catch (e) { return {}; }
+}
+async function guardarAjustes(a) { await AsyncStorage.setItem(K_AJ, JSON.stringify(a)); }
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+});
+
+const HORAS = [null, 6, 6.5, 7, 7.5, 8, 9];
+const horaTxt = (h) => (h == null ? 'Apagado' : `${Math.floor(h)}:${h % 1 ? '30' : '00'} a. m.`);
+
+async function programarAviso(h) {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  if (h == null) return true;
+  const p = await Notifications.requestPermissionsAsync();
+  if (!p.granted) return false;
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('manana', { name: 'Outfit de la mañana', importance: Notifications.AndroidImportance.DEFAULT });
+  }
+  await Notifications.scheduleNotificationAsync({
+    content: { title: '☀️ ¿Qué me pongo hoy?', body: 'Toca para ver el outfit de hoy según el clima y tu armario.', data: { ir: 'armario' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Math.floor(h), minute: h % 1 ? 30 : 0, channelId: 'manana' },
+  });
+  return true;
+}
+
+export function Ajustes({ visible, onClose, onTema }) {
+  const [a, setA] = useState({});
+  const [msg, setMsg] = useState('');
+  useEffect(() => { if (visible) { leerAjustes().then(setA); setMsg(''); } }, [visible]);
+
+  const cambiar = async (k, v) => {
+    const n = { ...a, [k]: v };
+    setA(n);
+    await guardarAjustes(n);
+    Haptics.selectionAsync().catch(() => {});
+    if (k === 'oscuro') onTema(v);
+    if (k === 'aviso') {
+      const ok = await programarAviso(v).catch(() => false);
+      setMsg(ok ? (v == null ? 'Aviso apagado.' : `Listo: te aviso todos los días a las ${horaTxt(v)}`) : 'Necesito permiso para mandarte notificaciones.');
+    }
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>⚙️ Ajustes</Text>
+
+        <View style={[card, { padding: 16, marginTop: 16, flexDirection: 'row', alignItems: 'center' }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={T.h3}>🌙 Modo oscuro</Text>
+            <Text style={T.small}>Colores oscuros para usarla de noche.</Text>
+          </View>
+          <Switch value={!!a.oscuro} onValueChange={(v) => cambiar('oscuro', v)} trackColor={{ true: C.accent }} />
+        </View>
+
+        <View style={[card, { padding: 16, marginTop: 14 }]}>
+          <Text style={T.h3}>⏰ Aviso cada mañana</Text>
+          <Text style={[T.small, { marginBottom: 10 }]}>Te mando una notificación para que veas el outfit del día.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {HORAS.map((h) => <Chip key={String(h)} label={horaTxt(h)} active={(a.aviso ?? null) === h} onPress={() => cambiar('aviso', h)} />)}
+          </View>
+          {msg ? <Text style={[T.body, { color: C.good, fontWeight: '600' }]}>{msg}</Text> : null}
+        </View>
+
+        <View style={[card, { padding: 16, marginTop: 14 }]}>
+          <Text style={T.h3}>✨ Inteligencia artificial</Text>
+          <ClaveIA compacto />
+        </View>
+      </ScrollView>
+    </Modal>
+  );
+}
+
+export function Logros({ visible, onClose }) {
+  const [e, setE] = useState(null);
+  const barra = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible) return;
+    estado().then((x) => {
+      setE(x);
+      const n = x.nivel;
+      const pct = n.sig ? (x.puntos - n.min) / (n.sig.min - n.min) : 1;
+      barra.setValue(0);
+      Animated.timing(barra, { toValue: pct, duration: 900, useNativeDriver: false }).start();
+    });
+  }, [visible]);
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        {e ? (
+          <>
+            <FadeIn style={[card, { padding: 20, marginTop: 16, alignItems: 'center', backgroundColor: C.panel, borderColor: C.panel }]}>
+              <Text style={{ fontSize: 56 }}>{e.nivel.i}</Text>
+              <Text style={{ color: C.panelMuted, fontSize: 12, letterSpacing: 1.4, fontWeight: '700' }}>TU NIVEL</Text>
+              <Text style={{ color: C.panelText, fontSize: 30, fontWeight: '700', fontFamily: T.h1.fontFamily }}>{e.nivel.t}</Text>
+              <Text style={{ color: C.panelMuted, marginTop: 4 }}>{e.puntos} puntos · {e.ganados.length} de {LOGROS.length} logros</Text>
+              <View style={{ alignSelf: 'stretch', height: 12, borderRadius: 6, backgroundColor: C.line, marginTop: 14, overflow: 'hidden' }}>
+                <Animated.View style={{ height: 12, backgroundColor: '#C9A24A', width: barra.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+              </View>
+              <Text style={{ color: C.panelMuted, fontSize: 12, marginTop: 6 }}>{e.nivel.sig ? `Te faltan ${e.nivel.sig.min - e.puntos} puntos para ${e.nivel.sig.i} ${e.nivel.sig.t}` : '¡Llegaste al nivel más alto!'}</Text>
+            </FadeIn>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 16 }}>
+              {LOGROS.map((l, i) => {
+                const ok = e.ganados.includes(l.id);
+                return (
+                  <FadeIn key={l.id} delay={i * 40} style={[card, { width: '48.5%', padding: 12, marginBottom: 10, alignItems: 'center', opacity: ok ? 1 : 0.55, borderColor: ok ? '#C9A24A' : C.line }]}>
+                    <Text style={{ fontSize: 32 }}>{ok ? l.i : '🔒'}</Text>
+                    <Text style={{ fontWeight: '700', color: C.ink, textAlign: 'center', marginTop: 4 }}>{l.t}</Text>
+                    <Text style={[T.small, { textAlign: 'center' }]}>{l.d}</Text>
+                    <Text style={{ fontSize: 12, color: ok ? C.good : C.muted, fontWeight: '700', marginTop: 4 }}>+{l.p} pts</Text>
+                  </FadeIn>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+      </ScrollView>
+    </Modal>
+  );
+}
+
+// Aviso que baja desde arriba cuando ganas un logro
+export function AvisoLogro({ top }) {
+  const [l, setL] = useState(null);
+  const y = useRef(new Animated.Value(-160)).current;
+  const cola = useRef([]);
+  const mostrando = useRef(false);
+  useEffect(() => alGanar((x) => { cola.current.push(x); siguiente(); }), []);
+  const siguiente = () => {
+    if (mostrando.current || !cola.current.length) return;
+    mostrando.current = true;
+    setL(cola.current.shift());
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Animated.sequence([
+      Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 12, bounciness: 10 }),
+      Animated.delay(2600),
+      Animated.timing(y, { toValue: -160, duration: 260, useNativeDriver: true }),
+    ]).start(() => { mostrando.current = false; siguiente(); });
+  };
+  if (!l) return null;
+  return (
+    <Animated.View pointerEvents="none" style={{ position: 'absolute', top: top + 8, left: 16, right: 16, transform: [{ translateY: y }], zIndex: 99, elevation: 12 }}>
+      <View style={{ backgroundColor: C.panel, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: '#C9A24A' }}>
+        <Text style={{ fontSize: 34 }}>{l.i}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: '#C9A24A', fontWeight: '700', fontSize: 12, letterSpacing: 1.2 }}>🏆 ¡LOGRO DESBLOQUEADO!</Text>
+          <Text style={{ color: C.panelText, fontWeight: '700', fontSize: 16 }}>{l.t}</Text>
+          <Text style={{ color: C.panelMuted, fontSize: 12 }}>+{l.p} puntos</Text>
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
+export function alAbrirAviso(fn) {
+  Notifications.getLastNotificationResponseAsync().then((r) => { if (r?.notification?.request?.content?.data?.ir) fn(r.notification.request.content.data.ir); }).catch(() => {});
+  const s = Notifications.addNotificationResponseReceivedListener((r) => { const ir = r?.notification?.request?.content?.data?.ir; if (ir) fn(ir); });
+  return () => s.remove();
+}

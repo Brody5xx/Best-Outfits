@@ -33,7 +33,7 @@ export default function ClaveIA({ onListo, compacto }) {
   }
 
   return (
-    <FadeIn style={[card, { padding: 16, marginTop: 14, backgroundColor: '#FFF7E6', borderColor: '#EED9B0' }]}>
+    <FadeIn style={[card, { padding: 16, marginTop: 14, backgroundColor: C.tip, borderColor: C.tipLine }]}>
       <Text style={T.h3}>🔑 Conecta la IA gratis</Text>
       <Text style={[T.body, { marginTop: 6 }]}>
         La IA gratis de antes ya no puede ver fotos. Usaremos Groq: es gratis, muy rápida y sí entiende fotos. Solo necesitas una clave (se saca una sola vez):

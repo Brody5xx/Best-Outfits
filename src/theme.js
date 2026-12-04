@@ -12,7 +12,34 @@ export const C = {
   good: '#1F4D2B',
   bad: '#8B1E1E',
   white: '#FFFFFF',
+  panel: '#2B1E16',
+  panelText: '#F7F2E8',
+  panelMuted: '#CBBBA4',
+  tip: '#FFF7E6',
+  tipLine: '#EED9B0',
+  okBg: '#E8F0E4',
+  okLine: '#9FB89F',
+  badBg: '#F6E1DD',
+  badLine: '#D9A3A3',
+  warnBg: '#F6ECD6',
+  warn: '#9A6B14',
 };
+
+const CLARO = { ...C };
+const OSCURO = {
+  bg: '#16110D', card: '#211A15', line: '#3A2F27', chip: '#2F2620', ink: '#F2E9DC', soft: '#D8CBB8', muted: '#A8998A',
+  accent: '#B8485A', good: '#8CC49A', bad: '#E8857A', white: '#FFFFFF', panel: '#2E241D', panelText: '#F2E9DC', panelMuted: '#B8A890',
+  tip: '#2E2618', tipLine: '#5A4A2A', okBg: '#1E2A1F', okLine: '#3F5F45', badBg: '#2E1C1A', badLine: '#6A3A35', warnBg: '#2E2616', warn: '#D9AE5A',
+};
+export let oscuro = false;
+// Cambia todos los colores de la app (después se vuelve a dibujar todo)
+export function aplicarTema(o) {
+  oscuro = !!o;
+  Object.assign(C, o ? OSCURO : CLARO);
+  T.h1.color = C.ink; T.h2.color = C.ink; T.h3.color = C.ink;
+  T.body.color = C.soft; T.small.color = C.muted; T.label.color = C.muted;
+  card.backgroundColor = C.card; card.borderColor = C.line;
+}
 
 export const serif = Platform.select({ android: 'serif', ios: 'Georgia', default: 'serif' });
 
