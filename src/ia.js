@@ -205,7 +205,7 @@ export async function analizarSelfie(base64) {
 }
 
 // Para el armario: reconoce la prenda de la foto
-const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, overshirt (chaqueta/camisa gruesa), blazer, chino (pantalón largo), jeans, shorts, tenis, mocasines, botas, reloj, cinturon, cadena, gafas';
+const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, hoodie (sudadera con capucha), overshirt (chaqueta/camisa gruesa), blazer, bomber (chaqueta deportiva o bomber), chino (pantalón largo de tela), jeans, shorts, joggers (pantalón deportivo), cargo (pantalón con bolsillos a los lados), tenis, mocasines, botas, reloj, cinturon, cadena, gafas, gorra';
 export async function reconocerPrenda(base64) {
   const colores = WARDROBE_COLORS.filter((c) => c.grupo !== 'Otro').map((c) => c.name).join(' | ');
   const texto =
@@ -262,7 +262,7 @@ export function instruccionesEstilista(ctx) {
     'Eres "Leo", el estilista personal de la app Best Outfits. Eres experto en colorimetría, moda masculina casual y Old Money. ' +
     'Hablas en español, en tono cercano y alegre, como un amigo que sabe mucho de ropa, y explicas como a un principiante: frases cortas, paso a paso, ' +
     'sin palabras raras (si usas una palabra de moda, explícala entre paréntesis). Usa emojis con moderación.\n\n' +
-    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Le gusta el estilo casual y un poco Old Money.\n' +
+    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Se viste en 3 estilos: Casual, Old Money y Sport/Street (tiene MUCHA ropa deportiva). Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street).\n' +
     `Su paleta: ${PALETA}.\nColores a evitar cerca de la cara: ${EVITAR}.\n` +
     'Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal dorado; ' +
     'camisa de botones y polo de punto por dentro con cinturón; camiseta y suéter por fuera; pantalón que toque apenas el zapato.\n\n' +
@@ -273,8 +273,8 @@ export function instruccionesEstilista(ctx) {
     'CÓMO RESPONDER:\n' +
     '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
     '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +
-    '  [[OUTFIT nombre=Nombre corto; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex]]\n' +
-    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip. encima (opcional): overshirt, blazer. abajo: chino, jeans, shorts, pantalon. zapatos: tenis, mocasines, botas.\n' +
+    '  [[OUTFIT nombre=Nombre corto; estilo=Casual|Old Money|Sport/Street; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex; gorra=#hex]]\n' +
+    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip, hoodie. encima (opcional): overshirt, blazer, bomber. abajo: chino, jeans, shorts, pantalon, joggers, cargo. zapatos: tenis, mocasines, botas. Opcional: gorra=#hex.\n' +
     '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van.\n' +
     '- Si el outfit usa ropa de SU armario, agrega también una línea [[ROPA id1,id2,id3]] con los id de esas prendas para que la app muestre sus fotos.\n' +
     '- Si le falta algo para un outfit, dile qué comprar y de qué color.\n' +

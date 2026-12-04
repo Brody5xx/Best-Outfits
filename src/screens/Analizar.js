@@ -84,7 +84,7 @@ function hexDe(hex, nombre) {
 function dibujoDe(prenda, parte) {
   const t = ((prenda || '') + ' ').toLowerCase();
   const reglas = [
-    [/polo/, 'polo'], [/lino/, 'lino'], [/camisa|oxford/, 'oxford'], [/quarter|cierre/, 'quarterzip'], [/su[eé]ter|sweater|hoodie|sudadera/, 'sueter'],
+    [/polo/, 'polo'], [/lino/, 'lino'], [/camisa|oxford/, 'oxford'], [/quarter|cierre/, 'quarterzip'], [/hoodie|sudadera|capucha/, 'hoodie'], [/su[eé]ter|sweater/, 'sueter'], [/bomber/, 'bomber'], [/jogger|deportivo|chándal|chandal|sweatpant/, 'joggers'], [/cargo/, 'cargo'], [/gorra|cap/, 'gorra'],
     [/blazer|saco/, 'blazer'], [/chaqueta|overshirt|jacket/, 'overshirt'], [/camiseta|t-shirt|playera|franela/, 'camiseta'],
     [/short|bermuda/, 'shorts'], [/jean/, 'jeans'], [/pantal|chino/, 'chino'],
     [/tenis|sneaker|zapatilla/, 'tenis'], [/mocas|loafer/, 'mocasines'], [/bota/, 'botas'], [/zapato/, 'mocasines'],
@@ -125,8 +125,8 @@ function ResultadoOutfit({ d }) {
     cinturon: COL.choco.hex,
     metal: jo && /plat/i.test(jo.alternativa || jo.recomendacion || '') ? 'plata' : 'oro',
   };
-  if (!['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip'].includes(ropaIdeal.arriba.tipo)) ropaIdeal.arriba.tipo = 'camiseta';
-  if (!['chino', 'jeans', 'shorts', 'pantalon'].includes(ropaIdeal.abajo.tipo)) ropaIdeal.abajo.tipo = 'chino';
+  if (!['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip', 'hoodie'].includes(ropaIdeal.arriba.tipo)) ropaIdeal.arriba.tipo = 'camiseta';
+  if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(ropaIdeal.abajo.tipo)) ropaIdeal.abajo.tipo = 'chino';
   const nota = parseInt(d.nota, 10);
 
   return (

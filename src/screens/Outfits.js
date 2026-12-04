@@ -2,16 +2,17 @@ import React, { useRef, useState } from 'react';
 import { Animated, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
-import { OUTFITS, GEN, COL } from '../data';
+import { FadeIn, Chip, Button, Press, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
+import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, COL } from '../data';
 import Vestidor from '../Vestidor';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Arma un outfit que cumple las reglas: claro + oscuro, máximo 3 colores
-export function makeOutfit() {
+export function makeOutfit(estilo = 'casual') {
+  const G = estilo === 'sport' ? GEN_SPORT : estilo === 'oldmoney' ? GEN_OLDMONEY : GEN;
   for (let i = 0; i < 200; i++) {
-    const top = pick(GEN.arriba), bot = pick(GEN.abajo), shoe = pick(GEN.zapatos);
+    const top = pick(G.arriba), bot = pick(G.abajo), shoe = pick(G.zapatos);
     const colors = new Set([top[1].hex, bot[1].hex, shoe[1].hex]);
     if (colors.size > 3) continue;
     if (top[1].hex === bot[1].hex) continue;
@@ -38,6 +39,7 @@ export function makeOutfit() {
 
 export default function Outfits() {
   const [mode, setMode] = useState('casual');
+  const [genEstilo, setGenEstilo] = useState('casual');
   const [gen, setGen] = useState(() => makeOutfit());
   const [n, setN] = useState(0);
   const spin = useRef(new Animated.Value(1)).current;
@@ -45,7 +47,7 @@ export default function Outfits() {
   const another = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     Animated.timing(spin, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
-      setGen(makeOutfit());
+      setGen(makeOutfit(genEstilo));
       setN((x) => x + 1);
       Animated.spring(spin, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 9 }).start();
     });
@@ -83,14 +85,29 @@ export default function Outfits() {
           </View>
           <Text style={{ color: C.panelMuted, fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
         </Animated.View>
-        <Button title="✨ Otro outfit" kind="light" onPress={another} style={{ marginTop: 14 }} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
+          {[['casual', 'Casual'], ['oldmoney', 'Old Money'], ['sport', 'Sport/Street']].map(([k, t]) => (
+            <Press key={k} onPress={() => setGenEstilo(k)} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, marginRight: 6, marginBottom: 6, backgroundColor: genEstilo === k ? C.panelText : 'transparent', borderWidth: 1, borderColor: C.panelMuted }}>
+              <Text selectable={false} style={{ color: genEstilo === k ? C.panel : C.panelText, fontWeight: '700', fontSize: 13 }}>{t}</Text>
+            </Press>
+          ))}
+        </View>
+        <Button title="✨ Otro outfit" kind="light" onPress={another} style={{ marginTop: 6 }} />
       </FadeIn>
 
-      <View style={{ flexDirection: 'row', marginTop: 24 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 24 }}>
         <Chip label="Casual" active={mode === 'casual'} onPress={() => setMode('casual')} />
         <Chip label="Old Money" active={mode === 'oldmoney'} onPress={() => setMode('oldmoney')} />
+        <Chip label="Sport/Street" active={mode === 'sport'} onPress={() => setMode('sport')} />
       </View>
 
+      {mode === 'sport' ? (
+        <FadeIn key="sp-intro">
+          <Text style={[T.body, { marginBottom: 14 }]}>
+            Sport/Street es usar tu ropa deportiva con estilo fuera del gym: hoodies, joggers, cargo, bombers y tenis limpios, siempre con colores de tu paleta.
+          </Text>
+        </FadeIn>
+      ) : null}
       {mode === 'oldmoney' ? (
         <FadeIn key="om-intro">
           <Text style={[T.body, { marginBottom: 14 }]}>

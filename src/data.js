@@ -95,6 +95,11 @@ export const SHOP = [
   { item: 'Overshirt burgundy', tipo: 'overshirt', hex: COL.vino.hex, que: 'Camisa gruesa para usar abierta encima de una camiseta. Con dos bolsillos al pecho.' },
   { item: 'Blazer azul marino', tipo: 'blazer', hex: COL.marino.hex, que: 'Sin hombreras grandes. Que cierre sin jalar el botón. La manga termina donde empieza tu mano.' },
   { item: 'Reloj con correa de piel', tipo: 'reloj', hex: COL.choco.hex, que: 'Esfera clara y sencilla, caja dorada. Correa café. Nada grande ni deportivo.' },
+  { item: 'Sport: hoodie liso verde oliva o carbón', tipo: 'hoodie', hex: COL.oliva.hex, que: 'Sin letras grandes. Algodón grueso que no se deforme. Te sirve para la calle y el gym.' },
+  { item: 'Sport: joggers negros o carbón', tipo: 'joggers', hex: COL.negro.hex, que: 'Con puño en el tobillo y corte entallado (no ancho). Combinan con todos tus hoodies y camisetas.' },
+  { item: 'Sport: pantalón cargo', tipo: 'cargo', hex: COL.oliva.hex, que: 'Negro, oliva o khaki. Corte recto, sin demasiados bolsillos. Perfecto para el look street.' },
+  { item: 'Sport: bomber verde militar', tipo: 'bomber', hex: '#4B5320', que: 'Chaqueta corta con cierre y puños elásticos. Va encima de camisetas y hoodies.' },
+  { item: 'Sport: tenis negros o carbón', tipo: 'tenis', hex: COL.carbon.hex, que: 'Para el gym y para looks oscuros. Lisos o con logo pequeño.' },
 ];
 
 const p = (part, item, c, tipo) => ({ part, item, hex: c.hex, tipo });
@@ -116,6 +121,23 @@ export const OUTFITS = {
       ropa: r(z('camiseta', COL.terra), z('shorts', COL.crema), z('tenis', COL.camel)),
       pieces: [p('Arriba', 'Camiseta terracota', COL.terra, 'camiseta'), p('Abajo', 'Shorts crema', COL.crema, 'shorts'), p('Zapatos', 'Tenis de piel camel', COL.camel, 'tenis')] },
   ],
+  sport: [
+    { when: 'Día relajado', name: 'Athleisure limpio', tip: 'Ropa deportiva fuera del gym: lisa, de tu paleta y con tenis limpios. Nada de ropa sudada o gastada.',
+      ropa: r(z('hoodie', COL.oliva), z('joggers', COL.carbon), z('tenis', COL.crema)),
+      pieces: [p('Arriba', 'Hoodie verde oliva', COL.oliva, 'hoodie'), p('Abajo', 'Joggers gris carbón', COL.carbon, 'joggers'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
+    { when: 'Salir con amigos', name: 'Street con bomber', tip: 'Camiseta clara + bomber oscuro + cargo: el look street más fácil. La gorra es opcional.',
+      ropa: r(z('camiseta', COL.crema), z('cargo', COL.negro), z('tenis', COL.crema), { encima: z('bomber', { hex: '#4B5320' }), gorra: COL.marino.hex }),
+      pieces: [p('Encima', 'Bomber verde militar', { hex: '#4B5320' }, 'bomber'), p('Debajo', 'Camiseta crema', COL.crema, 'camiseta'), p('Abajo', 'Cargo negro', COL.negro, 'cargo'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
+    { when: 'Hoodie + jeans', name: 'Mezcla sport y casual', tip: 'Lo deportivo arriba y lo casual abajo (o al revés) se ve más pensado que todo deportivo.',
+      ropa: r(z('hoodie', COL.vino), z('jeans', COL.jean), z('tenis', COL.crema)),
+      pieces: [p('Arriba', 'Hoodie burgundy', COL.vino, 'hoodie'), p('Abajo', 'Jeans azul oscuro', COL.jean, 'jeans'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
+    { when: 'Gym', name: 'Para entrenar', tip: 'Para el gym también aplica tu paleta: camiseta de color oscuro o tierra, shorts negros, tenis de correr.',
+      ropa: r(z('camiseta', COL.bosque), z('shorts', COL.negro), z('tenis', COL.carbon)),
+      pieces: [p('Arriba', 'Camiseta verde bosque', COL.bosque, 'camiseta'), p('Abajo', 'Shorts negros', COL.negro, 'shorts'), p('Zapatos', 'Tenis de correr carbón', COL.carbon, 'tenis')] },
+    { when: 'Noche street', name: 'Todo oscuro con detalle', tip: 'Negro y carbón con un solo detalle de color de tu paleta (la gorra o los tenis).',
+      ropa: r(z('hoodie', COL.carbon), z('cargo', COL.negro), z('botas', COL.choco), { gorra: COL.terra.hex }),
+      pieces: [p('Arriba', 'Hoodie gris carbón', COL.carbon, 'hoodie'), p('Abajo', 'Cargo negro', COL.negro, 'cargo'), p('Zapatos', 'Botas chocolate', COL.choco, 'botas'), p('Gorra', 'Terracota', COL.terra, 'gorra')] },
+  ],
   oldmoney: [
     { when: 'Almuerzo o cita', name: 'Polo de punto clásico', tip: 'Polo de punto por dentro del pantalón, con cinturón del mismo café que los mocasines.',
       ropa: r(z('polo', COL.crema), z('chino', COL.marino), z('mocasines', COL.choco), { cinturon: COL.choco.hex }),
@@ -133,6 +155,16 @@ export const OUTFITS = {
 };
 
 // Para el generador de outfits: [nombre, color, dibujo]
+export const GEN_SPORT = {
+  arriba: [['Hoodie', COL.oliva, 'hoodie'], ['Hoodie', COL.carbon, 'hoodie'], ['Hoodie', COL.vino, 'hoodie'], ['Camiseta', COL.crema, 'camiseta'], ['Camiseta', COL.negro, 'camiseta'], ['Camiseta', COL.oliva, 'camiseta'], ['Hoodie', COL.crema, 'hoodie']],
+  abajo: [['Joggers', COL.negro, 'joggers'], ['Joggers', COL.carbon, 'joggers'], ['Cargo', COL.negro, 'cargo'], ['Cargo', COL.oliva, 'cargo'], ['Jeans', COL.jean, 'jeans'], ['Cargo', COL.khaki, 'cargo']],
+  zapatos: [['Tenis', COL.crema, 'tenis'], ['Tenis', COL.negro, 'tenis'], ['Tenis', COL.carbon, 'tenis'], ['Botas', COL.choco, 'botas']],
+};
+export const GEN_OLDMONEY = {
+  arriba: [['Polo de punto', COL.crema, 'polo'], ['Polo de punto', COL.bosque, 'polo'], ['Camisa Oxford', COL.hueso, 'oxford'], ['Quarter-zip', COL.bosque, 'quarterzip'], ['Suéter', COL.camel, 'sueter'], ['Camisa de lino', COL.crema, 'lino'], ['Polo', COL.vino, 'polo']],
+  abajo: [['Chino', COL.marino, 'chino'], ['Chino', COL.camel, 'chino'], ['Chino', COL.khaki, 'chino'], ['Pantalón', COL.carbon, 'pantalon'], ['Pantalón de lino', COL.crema, 'chino']],
+  zapatos: [['Mocasines', COL.choco, 'mocasines'], ['Mocasines', COL.vino, 'mocasines'], ['Mocasines', COL.camel, 'mocasines']],
+};
 export const GEN = {
   arriba: [
     ['Camiseta', COL.oliva, 'camiseta'], ['Camiseta', COL.crema, 'camiseta'], ['Camiseta', COL.terra, 'camiseta'], ['Polo de punto', COL.crema, 'polo'],
@@ -220,6 +252,15 @@ export const LECCIONES = [
       { ok: true, texto: 'Blazer marino abierto sobre camisa crema (Old Money).', ropa: r(z('oxford', COL.crema), z('pantalon', COL.carbon), z('mocasines', COL.vino), { encima: z('blazer', COL.marino), cinturon: COL.vino.hex }) },
     ],
     pasos: ['La capa de encima, más oscura que la camiseta de abajo.', 'Ábrela: no la abotones.', 'El blazer debe tapar tu cinturón y un poquito más.'],
+  },
+  {
+    titulo: 'Sport / Street con estilo',
+    nino: 'La ropa deportiva es como el uniforme de un equipo: en la cancha está perfecta, pero en la calle hay que mezclarla bien para que no parezca que vas saliendo del gym.',
+    ejemplos: [
+      { ok: true, texto: 'Hoodie oliva + joggers carbón + tenis crema limpios.', ropa: r(z('hoodie', COL.oliva), z('joggers', COL.carbon), z('tenis', COL.crema)) },
+      { ok: false, texto: 'Hoodie gris ceniza + shorts de gym + chancletas: se ve desarreglado.', ropa: r(z('hoodie', CENIZA), z('shorts', CENIZA), z('tenis', CENIZA)) },
+    ],
+    pasos: ['Usa ropa deportiva lisa o con un logo pequeño. Un solo logo grande por outfit.', 'Colores de tu paleta también en sport: oliva, carbón, negro, crema, vino, verde bosque.', 'Joggers con el puño en el tobillo y los tenis limpios. Nunca joggers con mocasines.', 'Mezcla: hoodie con jeans o cargo; camiseta con joggers y una bomber encima.', 'La ropa del gym (sudada, gastada) se queda en el gym.'],
   },
   {
     titulo: 'Old Money en 4 pasos',

@@ -40,6 +40,8 @@ function partes(texto) {
 
 function leerOutfit(v) {
   const r = { nombre: '' };
+  const g = v.match(/gorra=\s*(#[0-9a-f]{6})/i);
+  if (g) r.gorra = g[1];
   v.split(';').forEach((kv) => {
     const [k, ...rest] = kv.split('=');
     const key = (k || '').trim().toLowerCase();
@@ -53,12 +55,12 @@ function leerOutfit(v) {
       if (h) r[key] = { tipo: (tipo || '').toLowerCase(), hex: h[0] };
     }
   });
-  const okArriba = ['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip'];
+  const okArriba = ['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip', 'hoodie'];
   if (!r.arriba || !r.abajo || !r.zapatos) return null;
   if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
-  if (!['chino', 'jeans', 'shorts', 'pantalon'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
+  if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
   if (!['tenis', 'mocasines', 'botas'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
-  if (r.encima && !['overshirt', 'blazer'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
+  if (r.encima && !['overshirt', 'blazer', 'bomber'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
   return r;
 }
 
