@@ -269,7 +269,8 @@ export function instruccionesEstilista(ctx) {
     `SU ARMARIO (id: prenda): ${ctx.armario}\n` +
     (ctx.tallas ? `SUS TALLAS: ${ctx.tallas}\n` : '') +
     (ctx.looks ? `SUS ÚLTIMOS LOOKS ANALIZADOS: ${ctx.looks}\n` : '') +
-    `HOY: ${ctx.hoy}\n\n` +
+    `HOY: ${ctx.hoy}\n` +
+    (ctx.pantalla ? `LO QUE ESTÁ VIENDO EN LA PANTALLA DE LA APP AHORA MISMO: ${ctx.pantalla}\nSi te pregunta por "esto", "aquí" o "lo que estoy viendo", se refiere a esa pantalla: explícale con detalle.\n` : '') + '\n' +
     'CÓMO RESPONDER:\n' +
     '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
     '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +

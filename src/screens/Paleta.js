@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { leerArmario, guardarArmario, catDe, luz } from '../armario';
 import { anotar } from '../logros';
+import { setPantalla } from '../contexto';
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Section, Button, Prenda, Text } from '../ui';
@@ -51,6 +52,10 @@ export default function Paleta() {
     anotar({ compras: { set: Object.values(nt).filter(Boolean).length }, prendas: { set: n.length } });
   };
   const cuantos = Object.values(tengo).filter(Boolean).length;
+  useEffect(() => {
+    if (sel) setPantalla(`Paleta › color ${sel.name} (${sel.hex})`, `Úsalo en: ${sel.use} ${sel.tip}`);
+    else setPantalla('Paleta de colores (Otoño Profundo)', `Base: ${BASE.map((c) => c.name).join(', ')}. Acentos: ${ACCENTS.map((c) => c.name).join(', ')}. Evitar: ${AVOID.map((c) => c.name).join(', ')}. Lista de compras: tiene ${cuantos} de ${SHOP.length}.`);
+  }, [sel, cuantos]);
   const pop = useRef(new Animated.Value(0)).current;
   const open = (c) => {
     setSel(c);

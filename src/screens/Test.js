@@ -9,6 +9,7 @@ import { tomarFoto, achicar } from '../fotos';
 import { analizarSelfie, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
 import { anotar } from '../logros';
+import { setPantalla } from '../contexto';
 
 const KEY_IA = 'test:selfie';
 
@@ -109,6 +110,11 @@ export default function Test({ goTo }) {
     }
   }, [step]);
 
+  useEffect(() => {
+    if (step >= 0 && step < QUIZ.length) setPantalla(`Test › Pregunta ${step + 1}: ${QUIZ[step].q}`, `Opciones: ${QUIZ[step].a.map((x) => x.t).join(' / ')}. Truco: ${QUIZ[step].truco}`);
+    else if (step === QUIZ.length) setPantalla('Test › Resultado', SEASONS[quizResult(answers)].name);
+    else setPantalla('Test de colorimetría (inicio)', saved ? 'Último resultado: ' + SEASONS[saved].name : '');
+  }, [step]);
   const choose = (a) => {
     Haptics.selectionAsync().catch(() => {});
     const next = [...answers.slice(0, step), a];

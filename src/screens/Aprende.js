@@ -5,6 +5,7 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Button, Chip, Muneco, Prenda, Text } from '../ui';
 import { LECCIONES, COL, AJUSTE, CUIDADO } from '../data';
 import { anotar } from '../logros';
+import { setPantalla } from '../contexto';
 
 function Ejemplo({ e, delay, solo }) {
   return (
@@ -101,6 +102,11 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
   const [i, setI] = useState(0);
   const [seccion, setSeccion] = useState('clases');
   useEffect(() => { anotar({ clases: { add: i } }); }, [i]);
+  useEffect(() => {
+    if (seccion === 'ajuste') setPantalla('Aprende › Cómo te debe quedar la ropa', AJUSTE.map((a) => a.prenda + ': ' + a.puntos.join(' ')).join(' | '));
+    else if (seccion === 'cuidado') setPantalla('Aprende › Cuidado de la ropa', CUIDADO.map((c) => c.t + ': ' + c.pasos.join(' ')).join(' | '));
+    else { const L2 = LECCIONES[i]; setPantalla(`Aprende › Clase ${i + 1}: ${L2.titulo}`, `${L2.nino} Ejemplos: ${L2.ejemplos.map((e) => (e.ok ? 'Así sí: ' : 'Así no: ') + e.texto).join(' ')} Pasos: ${L2.pasos.join(' ')}`); }
+  }, [i, seccion]);
   const anim = useRef(new Animated.Value(1)).current;
   const scroll = useRef(null);
   const L = LECCIONES[i];

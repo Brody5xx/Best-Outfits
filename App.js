@@ -5,6 +5,8 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import * as Haptics from 'expo-haptics';
 import { C, aplicarTema, oscuro } from './src/theme';
 import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso } from './src/Extras';
+import Estilista from './src/screens/Estilista';
+import { setPantalla } from './src/contexto';
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
@@ -27,6 +29,12 @@ function Main({ onTema, ajustesAbiertos }) {
   const [teclado, setTeclado] = useState(false);
   const [ajustes, setAjustes] = useState(!!ajustesAbiertos);
   const [logros, setLogros] = useState(false);
+  const [leo, setLeo] = useState(false);
+  const leoY = useRef(new Animated.Value(900)).current;
+  const abrirLeo = () => { setLeo(true); leoY.setValue(900); Animated.spring(leoY, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };
+  const cerrarLeo = () => { Animated.timing(leoY, { toValue: 900, duration: 220, useNativeDriver: true }).start(() => setLeo(false)); };
+  const pulso = useRef(new Animated.Value(1)).current;
+  useEffect(() => { Animated.loop(Animated.sequence([Animated.timing(pulso, { toValue: 1.08, duration: 900, useNativeDriver: true }), Animated.timing(pulso, { toValue: 1, duration: 900, useNativeDriver: true })])).start(); }, []);
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', () => setTeclado(true));
     const b = Keyboard.addListener('keyboardDidHide', () => setTeclado(false));
@@ -39,6 +47,7 @@ function Main({ onTema, ajustesAbiertos }) {
 
   const go = (i) => {
     if (i === tab) return;
+    setPantalla('Pestaña ' + TABS[i].label);
     Haptics.selectionAsync().catch(() => {});
     Animated.spring(slide, { toValue: i, useNativeDriver: true, speed: 16, bounciness: 6 }).start();
     fade.setValue(0);
@@ -48,11 +57,12 @@ function Main({ onTema, ajustesAbiertos }) {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (leo) { cerrarLeo(); return true; }
       if (tab !== 0) { go(0); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [tab]);
+  }, [tab, leo]);
 
   const Screen = TABS[tab].Screen;
   const tw = w / TABS.length;
@@ -74,6 +84,18 @@ function Main({ onTema, ajustesAbiertos }) {
           </Pressable>
         ))}
       </View>}
+      {!leo && !teclado ? (
+        <Animated.View style={{ position: 'absolute', left: 14, bottom: Math.max(insets.bottom, 8) + 78, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
+          <Pressable onPress={abrirLeo} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#C9A24A' }}>
+            <Text style={{ fontSize: 28 }}>🧑‍🎨</Text>
+          </Pressable>
+        </Animated.View>
+      ) : null}
+      {leo ? (
+        <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: insets.top, bottom: 0, backgroundColor: C.bg, zIndex: 60, elevation: 20, borderTopLeftRadius: 20, borderTopRightRadius: 20, transform: [{ translateY: leoY }] }}>
+          <Estilista enPantalla onCerrar={cerrarLeo} />
+        </Animated.View>
+      ) : null}
       <AvisoLogro top={insets.top} />
       <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} />
       <Logros visible={logros} onClose={() => setLogros(false)} />

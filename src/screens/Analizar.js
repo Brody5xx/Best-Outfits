@@ -11,6 +11,7 @@ import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
 import Estilista from './Estilista';
 import { anotar } from '../logros';
+import { setPantalla } from '../contexto';
 
 function Pensando() {
   const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
@@ -290,6 +291,12 @@ function AnalizarVista({ vista, setVista, chips }) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) { Alert.alert('Ups', 'No pude guardar el look.'); }
   };
+  useEffect(() => {
+    let det = '';
+    if (res && typeof res === 'object') { const d = res.json; det = `Nota ${d.nota}/10. ${d.resumen || ''} ` + (d.piezas || []).map((p) => `${p.parte}: ${p.prenda} ${p.color} (${p.estado}) ${p.recomendacion || ''}`).join(' | ') + ` Outfit recomendado: ${d.outfit_ideal || ''}`; }
+    else if (res) det = String(res);
+    setPantalla(`IA › Analizar foto (modo ${MODOS[modo].label})${vista === 'looks' ? ' › Mis looks' : ''}`, foto ? (det ? 'Resultado del análisis: ' + det : 'Foto elegida, todavía sin analizar.') : 'Todavía no eligió foto.', foto);
+  }, [res, foto, modo, vista]);
   const borrarLook = (l) => Alert.alert('Borrar look', '¿Quieres borrar este look?', [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Borrar', style: 'destructive', onPress: async () => { borrarFoto(l.uri); const n = looks.filter((x) => x.id !== l.id); setLooks(n); await guardar(KEY_LOOKS, n); } },

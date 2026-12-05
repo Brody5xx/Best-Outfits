@@ -7,6 +7,7 @@ import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, COL } from '../data';
 import Vestidor from '../Vestidor';
 import { TENIS, MODELOS, combinarTenis, outfitSportAlAzar } from '../tenis';
 import { leerArmario } from '../armario';
+import { setPantalla, ropaTxt } from '../contexto';
 import { Modal, ScrollView as SV } from 'react-native';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -51,6 +52,7 @@ function CombinaTenis({ visible, onClose }) {
     leerArmario().then((l) => setMios(l.filter((x) => x.cat === 'Zapatos' && (x.tipo || 'tenis') === 'tenis').map((x) => ({ id: x.id, modelo: x.nombre || 'Mis tenis', nombre: x.color || '', hex: x.hex, hex2: x.hex2, alto: x.alto, suela: x.suela }))));
   }, [visible]);
   const res = sel ? combinarTenis(sel) : null;
+  useEffect(() => { if (visible) setPantalla(sel ? `Outfits › Combina tus tenis: ${sel.modelo} ${sel.nombre}` : 'Outfits › Combina tus tenis (eligiendo tenis)', res ? `${res.consejo.titulo}: ${res.consejo.texto} Outfits: ${res.outfits.map((o) => o.name + ' (' + o.pieces.map((p) => p.item).join(', ') + ', nota ' + o.rev.nota + ')').join(' | ')}` : ''); }, [visible, sel]);
   const Tarjeta = ({ tn }) => (
     <Press onPress={() => setSel(tn)} style={{ width: 104, alignItems: 'center', padding: 6, marginRight: 8, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line }}>
       <Prenda tipo="tenis" hex={tn.hex} hex2={tn.hex2} alto={tn.alto} suela={tn.suela} size={80} />
@@ -107,6 +109,7 @@ export default function Outfits() {
   const [mode, setMode] = useState('casual');
   const [genEstilo, setGenEstilo] = useState('casual');
   const [tenisV, setTenisV] = useState(false);
+  useEffect(() => { setPantalla(`Outfits › Generador (${genEstilo})`, `Outfit generado: ${gen.name}. ${gen.pieces.map((p) => p.part + ': ' + p.item).join(', ')}. ${gen.tip}. Lista de ejemplos visible: ${mode}.`); }, [gen, mode]);
   const [gen, setGen] = useState(() => makeOutfit());
   const [n, setN] = useState(0);
   const spin = useRef(new Animated.Value(1)).current;

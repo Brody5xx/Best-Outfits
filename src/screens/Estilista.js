@@ -9,6 +9,7 @@ import { tomarFoto, achicar } from '../fotos';
 import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS } from '../armario';
 import { anotar } from '../logros';
 import ClaveIA from '../ClaveIA';
+import { getPantalla, setPantalla } from '../contexto';
 
 const KEY_CHAT = 'chat:mensajes';
 const SUGERENCIAS = [
@@ -177,7 +178,9 @@ async function contexto() {
   };
 }
 
-export default function Estilista({ cabecera }) {
+export default function Estilista({ cabecera, enPantalla, onCerrar }) {
+  const pant = enPantalla ? getPantalla() : null;
+  const [conFotoPantalla, setConFotoPantalla] = useState(!!(pant && pant.foto));
   const [msgs, setMsgs] = useState([]);
   const [txt, setTxt] = useState('');
   const [foto, setFoto] = useState(null);
@@ -194,6 +197,7 @@ export default function Estilista({ cabecera }) {
   }, []);
 
   useEffect(() => {
+    if (!enPantalla) setPantalla('IA › Chat con Leo');
     leer(KEY_CHAT, []).then(setMsgs);
     leerArmario().then(setArmario);
     leerClave().then((c) => setSinClave(!c));
@@ -208,13 +212,18 @@ export default function Estilista({ cabecera }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setErr('');
     let foto64 = null;
-    if (foto) { try { foto64 = (await achicar(foto, 640, true)).base64; } catch (e) {} }
-    const mio = { id: Date.now(), rol: 'yo', texto: t, foto: foto || undefined, tieneFoto: !!foto, foto64 };
+    const fotoUsar = foto || (pant && pant.foto && conFotoPantalla ? pant.foto : null);
+    if (fotoUsar) { try { foto64 = (await achicar(fotoUsar, 640, true)).base64; } catch (e) {} }
+    if (!foto && fotoUsar) setConFotoPantalla(false);
+    const mio = { id: Date.now(), rol: 'yo', texto: t, foto: fotoUsar || undefined, tieneFoto: !!fotoUsar, foto64 };
     const lista = [...msgs, mio];
     setMsgs(lista); setTxt(''); setFoto(null); setPensando(true);
     guardarMsgs(lista);
     try {
-      const resp = await preguntarEstilista(lista, await contexto());
+      const ctx = await contexto();
+      const pa = getPantalla();
+      if (pa.pantalla) ctx.pantalla = `${pa.pantalla}${pa.detalle ? ': ' + pa.detalle : ''}`;
+      const resp = await preguntarEstilista(lista, ctx);
       const n = [...lista.map(({ foto64: _, ...x }) => x), { id: Date.now() + 1, rol: 'ia', texto: resp }];
       setMsgs(n); guardarMsgs(n);
       anotar({ preguntas: 1 });
@@ -242,6 +251,22 @@ export default function Estilista({ cabecera }) {
     <View style={{ flex: 1, paddingBottom: teclado }}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
         {cabecera}
+        {enPantalla ? (
+          <View style={[card, { padding: 12, marginBottom: 4, backgroundColor: C.tip, borderColor: C.tipLine }]}>
+            <Text style={T.label}>👀 Leo está viendo</Text>
+            <Text style={{ color: C.ink, fontWeight: '700' }}>{pant.pantalla || 'La app'}</Text>
+            {pant.detalle ? <Text numberOfLines={3} style={T.small}>{pant.detalle}</Text> : null}
+            {pant.foto ? (
+              <Press onPress={() => setConFotoPantalla(!conFotoPantalla)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <Image source={{ uri: pant.foto }} style={{ width: 40, height: 48, borderRadius: 6 }} />
+                <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: conFotoPantalla ? C.good : C.muted, backgroundColor: conFotoPantalla ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                  {conFotoPantalla ? <Text selectable={false} style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
+                </View>
+                <Text selectable={false} style={{ color: C.ink, flex: 1 }}>Mandarle también la foto de la pantalla</Text>
+              </Press>
+            ) : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 12 }}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 26 }}>🧑‍🎨</Text>
@@ -251,6 +276,7 @@ export default function Estilista({ cabecera }) {
             <Text style={T.small}>Conoce tu paleta, tu armario y tus tallas.</Text>
           </View>
           {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false}>🗑️</Text></Press> : null}
+          {onCerrar ? <Press onPress={onCerrar} style={{ backgroundColor: C.ink, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, marginLeft: 8 }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700' }}>✕ Cerrar</Text></Press> : null}
         </View>
 
         {sinClave ? <ClaveIA onListo={() => setSinClave(false)} /> : null}
@@ -270,6 +296,15 @@ export default function Estilista({ cabecera }) {
             ))}
           </FadeIn>
         ) : msgs.map((m, i) => <Burbuja key={m.id} m={m} armario={armario} delay={i >= msgs.length - 2 ? 0 : 0} />)}
+        {enPantalla && !pensando ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+            {['👀 Explícame lo que estoy viendo', '🤔 ¿Por qué me recomiendas esto?', '✨ ¿Cómo lo mejoro?', '👟 ¿Qué tenis me quedan con esto?'].map((s2) => (
+              <Press key={s2} onPress={() => enviar(s2.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, marginRight: 6, marginBottom: 6 }}>
+                <Text selectable={false} style={{ fontSize: 13, color: C.ink }}>{s2}</Text>
+              </Press>
+            ))}
+          </View>
+        ) : null}
         {pensando ? <Escribiendo /> : null}
         {err ? <Text style={{ color: C.bad, fontWeight: '600', marginBottom: 8 }}>{err}</Text> : null}
         {msgs.length && !pensando ? (

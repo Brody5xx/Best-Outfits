@@ -7,6 +7,7 @@ import { COL, colorPorHex } from './data';
 import { SelectorColor, NombreColor } from './SelectorColor';
 import { TIPOS, revisar } from './armario';
 import { anotar } from './logros';
+import { setPantalla, ropaTxt } from './contexto';
 
 const PARTES = [
   { k: 'arriba', t: 'Arriba', tipos: TIPOS.Arriba },
@@ -31,11 +32,12 @@ export default function Vestidor() {
   const [n, setN] = useState(rev.nota);
 
   useEffect(() => {
+    setPantalla('Outfits › Vestidor virtual', `Muñeco vestido con: ${ropaTxt(r)}. Nota ${rev.nota}/10. ${rev.reglas.map((x) => (x.ok ? '✓ ' + x.t : '✕ ' + x.mal)).join(' ')}`);
     if (rev.nota >= 10 && (r.arriba.tipo !== 'polo' || r.arriba.hex !== COL.crema.hex)) anotar({ vestidor10: 1 });
     Animated.timing(nota, { toValue: rev.nota, duration: 400, useNativeDriver: false }).start();
     const id = nota.addListener(({ value }) => setN(Math.round(value)));
     return () => nota.removeListener(id);
-  }, [rev.nota]);
+  }, [rev.nota, JSON.stringify(r)]);
 
   const P = PARTES.find((p) => p.k === parte);
   const actual = parte === 'cinturon' ? (r.cinturon ? { tipo: 'cinturon', hex: r.cinturon } : null) : r[parte];

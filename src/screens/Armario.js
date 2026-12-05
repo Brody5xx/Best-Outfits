@@ -15,6 +15,7 @@ import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
 import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta } from '../armario';
 import { anotar } from '../logros';
+import { setPantalla, ropaTxt } from '../contexto';
 
 const W = Dimensions.get('window').width;
 const CELL = (W - 40 - 20) / 3;
@@ -189,6 +190,7 @@ function Hoy({ items, onUso }) {
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
+    setPantalla(`Armario › ¿Qué me pongo hoy? (${oc})`, `Outfit con su ropa: ${o.piezas.map((p) => p.cat + ': ' + (p.nombre || p.color)).join(', ')}. Nota ${o.rev.nota}/10. ${o.rev.reglas.filter((x) => !x.ok).map((x) => x.mal).join(' ')}`);
     pop.setValue(0);
     Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 9 }).start();
   };
@@ -492,6 +494,11 @@ export default function Armario() {
   ]);
 
   const lista = filtro === 'Todo' ? items : items.filter((i) => i.cat === filtro);
+  useEffect(() => {
+    if (ver) setPantalla(`Armario › prenda: ${ver.nombre || ver.cat}`, `${ver.cat}, ${ver.color}${ver.other ? ', fuera de su paleta' : ', de su paleta'}`, ver.uri || null);
+    else if (combos) setPantalla(`Armario › Outfits con ${combos.it.nombre || combos.it.cat}`, combos.l.map((o) => o.piezas.map((p) => p.nombre || p.color).join(' + ') + ' (nota ' + o.rev.nota + ')').join(' | '));
+    else setPantalla('Armario', `${items.length} prendas. Filtro: ${filtro}.`);
+  }, [ver, combos, filtro, items.length]);
 
   return (
     <View style={{ flex: 1 }}>
