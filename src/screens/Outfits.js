@@ -1,15 +1,19 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
 import { FadeIn, Chip, Button, Press, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
 import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, COL } from '../data';
 import Vestidor from '../Vestidor';
+import { TENIS, MODELOS, combinarTenis, outfitSportAlAzar } from '../tenis';
+import { leerArmario } from '../armario';
+import { Modal, ScrollView as SV } from 'react-native';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Arma un outfit que cumple las reglas: claro + oscuro, máximo 3 colores
 export function makeOutfit(estilo = 'casual') {
+  if (estilo === 'sport') return outfitSportAlAzar();
   const G = estilo === 'sport' ? GEN_SPORT : estilo === 'oldmoney' ? GEN_OLDMONEY : GEN;
   for (let i = 0; i < 200; i++) {
     const top = pick(G.arriba), bot = pick(G.abajo), shoe = pick(G.zapatos);
@@ -37,9 +41,72 @@ export function makeOutfit(estilo = 'casual') {
   return OUTFITS.casual[0];
 }
 
+// ---------- 👟 Combina tus tenis ----------
+function CombinaTenis({ visible, onClose }) {
+  const [sel, setSel] = useState(null);
+  const [mios, setMios] = useState([]);
+  useEffect(() => {
+    if (!visible) return;
+    setSel(null);
+    leerArmario().then((l) => setMios(l.filter((x) => x.cat === 'Zapatos' && (x.tipo || 'tenis') === 'tenis').map((x) => ({ id: x.id, modelo: x.nombre || 'Mis tenis', nombre: x.color || '', hex: x.hex, hex2: x.hex2, alto: x.alto, suela: x.suela }))));
+  }, [visible]);
+  const res = sel ? combinarTenis(sel) : null;
+  const Tarjeta = ({ tn }) => (
+    <Press onPress={() => setSel(tn)} style={{ width: 104, alignItems: 'center', padding: 6, marginRight: 8, borderRadius: 14, backgroundColor: C.card, borderWidth: 1, borderColor: C.line }}>
+      <Prenda tipo="tenis" hex={tn.hex} hex2={tn.hex2} alto={tn.alto} suela={tn.suela} size={80} />
+      <Text selectable={false} numberOfLines={2} style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{tn.nombre || tn.modelo}</Text>
+    </Press>
+  );
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={() => (sel ? setSel(null) : onClose())}>
+      <SV style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title={sel ? '← Elegir otros tenis' : '← Volver'} kind="light" onPress={() => (sel ? setSel(null) : onClose())} style={{ alignSelf: 'flex-start' }} />
+        {!sel ? (
+          <>
+            <Text style={[T.h1, { marginTop: 14 }]}>👟 Combina tus tenis</Text>
+            <Text style={T.body}>Elige tus tenis y te armo 5 outfits alrededor de ellos.</Text>
+            {mios.length ? (
+              <View style={{ marginTop: 16 }}>
+                <Text style={T.h3}>Mis tenis (de tu armario)</Text>
+                <SV horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>{mios.map((tn) => <Tarjeta key={tn.id} tn={tn} />)}</SV>
+              </View>
+            ) : null}
+            {MODELOS.map((m, i) => (
+              <FadeIn key={m} delay={i * 50} style={{ marginTop: 16 }}>
+                <Text style={T.h3}>{m}</Text>
+                <SV horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>{TENIS.filter((x) => x.modelo === m).map((tn) => <Tarjeta key={tn.id} tn={tn} />)}</SV>
+              </FadeIn>
+            ))}
+          </>
+        ) : (
+          <>
+            <FadeIn style={{ alignItems: 'center', marginTop: 10 }}>
+              <Prenda tipo="tenis" hex={sel.hex} hex2={sel.hex2} alto={sel.alto} suela={sel.suela} size={150} />
+              <Text style={[T.h2, { textAlign: 'center' }]}>{sel.modelo}</Text>
+              {sel.nombre ? <Text style={[T.body, { textAlign: 'center' }]}>{sel.nombre}</Text> : null}
+            </FadeIn>
+            <FadeIn delay={100} style={[card, { padding: 14, marginTop: 14, backgroundColor: C.tip, borderColor: C.tipLine }]}>
+              <Text style={T.h3}>💡 {res.consejo.titulo}</Text>
+              <Text style={[T.body, { marginTop: 6, color: C.ink }]}>{res.consejo.texto}</Text>
+            </FadeIn>
+            <Text style={[T.h2, { marginTop: 20, marginBottom: 10 }]}>5 outfits con estos tenis</Text>
+            {res.outfits.map((o, i) => (
+              <View key={sel.id + i}>
+                <OutfitCard o={o} delay={i * 90} />
+                <Text style={[T.small, { marginTop: -8, marginBottom: 14, color: o.rev.nota >= 8 ? C.good : C.warn, fontWeight: '700' }]}>Nota con las reglas: {o.rev.nota}/10</Text>
+              </View>
+            ))}
+          </>
+        )}
+      </SV>
+    </Modal>
+  );
+}
+
 export default function Outfits() {
   const [mode, setMode] = useState('casual');
   const [genEstilo, setGenEstilo] = useState('casual');
+  const [tenisV, setTenisV] = useState(false);
   const [gen, setGen] = useState(() => makeOutfit());
   const [n, setN] = useState(0);
   const spin = useRef(new Animated.Value(1)).current;
@@ -60,6 +127,16 @@ export default function Outfits() {
         <Text style={T.h1}>Outfits</Text>
       </FadeIn>
 
+      <FadeIn delay={40} style={{ marginTop: 16 }}>
+        <Press onPress={() => setTenisV(true)} style={[card, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <Prenda tipo="tenis" hex="#FFFFFF" hex2="#2E9E4F" suela="#F4EFE6" size={70} />
+          <View style={{ flex: 1 }}>
+            <Text selectable={false} style={T.h3}>👟 Combina tus tenis</Text>
+            <Text selectable={false} style={T.small}>Jordan, Dunk, AF1, Samba, Campus, Amiri… elige los tuyos y te armo 5 outfits.</Text>
+          </View>
+          <Text selectable={false} style={{ fontSize: 22, color: C.muted }}>›</Text>
+        </Press>
+      </FadeIn>
       <FadeIn delay={60} style={{ marginTop: 16 }}><Vestidor /></FadeIn>
 
       <FadeIn delay={80} style={[card, { padding: 16, marginTop: 16, backgroundColor: C.panel, borderColor: C.panel }]}>
@@ -74,7 +151,7 @@ export default function Outfits() {
             <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
               {gen.pieces.map((p, i) => (
                 <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ backgroundColor: C.bg, borderRadius: 10 }}><Prenda tipo={p.tipo} hex={p.hex} size={40} /></View>
+                  <View style={{ backgroundColor: C.bg, borderRadius: 10 }}><Prenda tipo={p.tipo} hex={p.hex} hex2={p.hex2} alto={p.alto} suela={p.suela} size={40} /></View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.panelMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' }}>{p.part}</Text>
                     <Text style={{ color: C.panelText, fontSize: 14 }}>{p.item}</Text>
@@ -119,6 +196,7 @@ export default function Outfits() {
       <View key={mode + n * 0}>
         {OUTFITS[mode].map((o, i) => <OutfitCard key={mode + i} o={o} delay={i * 80} />)}
       </View>
+      <CombinaTenis visible={tenisV} onClose={() => setTenisV(false)} />
     </ScrollView>
   );
 }

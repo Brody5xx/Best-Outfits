@@ -52,7 +52,8 @@ function leerOutfit(v) {
     else {
       const [tipo, hex] = val.split(':').map((x) => x.trim());
       const h = (hex || '').match(/#[0-9a-f]{6}/i);
-      if (h) r[key] = { tipo: (tipo || '').toLowerCase(), hex: h[0] };
+      const h2 = (hex || '').match(/#[0-9a-f]{6}/gi);
+      if (h) r[key] = { tipo: (tipo || '').toLowerCase(), hex: h[0], hex2: h2 && h2[1] ? h2[1] : undefined };
     }
   });
   const okArriba = ['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip', 'hoodie'];
@@ -60,7 +61,7 @@ function leerOutfit(v) {
   if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
   if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
   if (!['tenis', 'mocasines', 'botas'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
-  if (r.encima && !['overshirt', 'blazer', 'bomber'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
+  if (r.encima && !['overshirt', 'blazer', 'bomber', 'track'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
   return r;
 }
 

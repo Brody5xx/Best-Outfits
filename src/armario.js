@@ -18,7 +18,7 @@ export const guardarArmario = (l) => guardar(KEY, l);
 // Qué dibujos hay en cada categoría
 export const TIPOS = {
   Arriba: [['camiseta', 'Camiseta'], ['polo', 'Polo'], ['oxford', 'Camisa'], ['lino', 'Camisa de lino'], ['sueter', 'Suéter'], ['quarterzip', 'Quarter-zip'], ['hoodie', 'Hoodie / sudadera']],
-  Encima: [['overshirt', 'Overshirt / chaqueta'], ['blazer', 'Blazer'], ['bomber', 'Bomber / chaqueta deportiva']],
+  Encima: [['overshirt', 'Overshirt / chaqueta'], ['blazer', 'Blazer'], ['bomber', 'Bomber'], ['track', 'Chaqueta deportiva']],
   Abajo: [['chino', 'Chino / pantalón'], ['jeans', 'Jeans'], ['shorts', 'Shorts'], ['joggers', 'Joggers / deportivo'], ['cargo', 'Cargo']],
   Zapatos: [['tenis', 'Tenis'], ['mocasines', 'Mocasines'], ['botas', 'Botas']],
   Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['gafas', 'Gafas'], ['gorra', 'Gorra']],
@@ -47,9 +47,9 @@ export function revisar(r) {
     { ok: Math.abs(luz(top?.hex) - luz(r.abajo?.hex)) >= 22, pts: 2, t: 'Claro con oscuro', mal: 'Arriba y abajo se parecen mucho en lo claro u oscuro.' },
     { ok: colores.size <= 3, pts: 2, t: `Máximo 3 colores (llevas ${colores.size})`, mal: `Llevas ${colores.size} colores: quita uno.` },
     {
-      ok: dentro ? !!r.cinturon && r.cinturon.toLowerCase() === (r.zapatos?.hex || '').toLowerCase() || (!!r.cinturon && Math.abs(luz(r.cinturon) - luz(r.zapatos?.hex)) < 12) : true,
+      ok: dentro && r.zapatos?.tipo === 'tenis' ? true : dentro ? !!r.cinturon && r.cinturon.toLowerCase() === (r.zapatos?.hex || '').toLowerCase() || (!!r.cinturon && Math.abs(luz(r.cinturon) - luz(r.zapatos?.hex)) < 12) : true,
       pts: 2,
-      t: dentro ? 'Cinturón igual a los zapatos' : 'Zapatos (sin cinturón a la vista)',
+      t: dentro && r.zapatos?.tipo === 'tenis' ? 'Con tenis, cinturón sencillo (negro o café)' : dentro ? 'Cinturón igual a los zapatos' : 'Zapatos (sin cinturón a la vista)',
       mal: r.cinturon ? 'El cinturón y los zapatos no son del mismo color.' : 'Con la camisa por dentro, ponte un cinturón del color de los zapatos.',
     },
     { ok: !(r.abajo?.tipo === 'shorts' && r.zapatos?.tipo === 'botas'), pts: 1, t: 'Zapatos que van con el pantalón', mal: 'Botas con shorts no combinan.' },
@@ -100,7 +100,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}) {
     if (ocasionK === 'gym' && z.tipo !== 'tenis') s -= 8;
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
     const c = ['polo', 'oxford', 'lino'].includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;

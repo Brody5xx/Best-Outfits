@@ -18,10 +18,10 @@ function Figuras({ list }) {
 }
 
 // Dibujo de una prenda suelta
-export function Prenda({ tipo, hex, size = 64 }) {
+export function Prenda({ tipo, hex, hex2, alto, suela, size = 64 }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Figuras list={prenda(tipo, hex)} />
+      <Figuras list={prenda(tipo, hex, hex2, { alto, suela })} />
     </Svg>
   );
 }
@@ -111,7 +111,7 @@ export function OutfitCard({ o, delay = 0 }) {
         <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
           {o.pieces.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {x.tipo ? <Prenda tipo={x.tipo} hex={x.hex} size={40} /> : <View style={{ width: 40, height: 28, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />}
+              {x.tipo ? <Prenda tipo={x.tipo} hex={x.hex} hex2={x.hex2} alto={x.alto} suela={x.suela} size={40} /> : <View style={{ width: 40, height: 28, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />}
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 11, color: C.muted, fontWeight: '700', textTransform: 'uppercase' }}>{x.part}</Text>
                 <Text style={{ fontSize: 14, color: C.ink }}>{x.item}</Text>

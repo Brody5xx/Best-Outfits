@@ -24,7 +24,7 @@ const PELO = '#1E1611';
 const SUELA = '#F2EEE6';
 
 // ------------------------------------------------------------ Prendas sueltas (caja 100 x 100)
-export function prenda(tipo, hex) {
+export function prenda(tipo, hex, hex2, extra = {}) {
   const s = borde(hex);
   switch (tipo) {
     case 'camiseta':
@@ -107,11 +107,25 @@ export function prenda(tipo, hex) {
         R(10, 70, 80, 6, sombra(hex, 0.35), { rx: 3 }),
         L('M48 52 Q62 52 72 58', borde(hex), 2), R(52, 54, 12, 4, sombra(hex, 0.15), { rx: 2, stroke: borde(hex), strokeWidth: 1 }),
       ];
-    case 'tenis':
+    case 'tenis': {
+      const suela = extra.suela || SUELA;
+      const out = [
+        extra.alto ? P('M14 64 L14 22 Q14 18 20 18 L40 20 L44 44 Q76 50 88 60 L88 68 L12 68 Z', hex) : P('M12 60 Q12 42 30 42 L52 46 Q76 50 88 60 L88 68 L12 68 Z', hex),
+      ];
+      if (hex2) {
+        out.push(['path', { d: extra.alto ? 'M14 64 L14 30 L30 32 L28 66 Z' : 'M12 64 Q12 46 24 44 L26 66 Z', fill: hex2, stroke: borde(hex2), strokeWidth: 1 }]);
+        out.push(['path', { d: 'M30 63 Q52 50 80 55 Q60 59 32 67 Z', fill: hex2, stroke: borde(hex2), strokeWidth: 1 }]);
+        out.push(['path', { d: 'M72 52 Q84 54 88 60 L88 66 L74 66 Z', fill: hex2, stroke: borde(hex2), strokeWidth: 1 }]);
+      }
+      out.push(R(10, 66, 80, 10, suela, { rx: 4, stroke: borde(suela), strokeWidth: 1.2 }));
+      out.push(L('M40 48 L46 56 M46 47 L52 55 M52 48 L58 56', hex2 && claro(hex) ? sombra(hex, 0.35) : borde(hex), 1.6));
+      return out;
+    }
+    case 'track':
       return [
-        P('M12 60 Q12 42 30 42 L52 46 Q76 50 88 60 L88 68 L12 68 Z', hex),
-        R(10, 66, 80, 10, SUELA, { rx: 4, stroke: '#CFC6B6', strokeWidth: 1.2 }),
-        L('M40 48 L46 56 M46 47 L52 55 M52 48 L58 56', borde(hex), 1.6),
+        P('M28 16 L42 10 L58 10 L72 16 L87 28 L91 84 L80 86 L74 42 L74 90 L26 90 L26 42 L20 86 L9 84 L13 28 Z', hex),
+        P('M42 6 L58 6 L58 14 L42 14 Z', hex), L('M50 6 L50 90', '#D9D9D9', 1.6),
+        L('M14 32 L10 80 M17 32 L13 80 M86 32 L90 80 M83 32 L87 80', hex2 || '#EFE6D2', 2),
       ];
     case 'botas':
       return [
@@ -208,14 +222,21 @@ export function muneco(ropa) {
 
   // zapatos
   const zs = borde(z.hex);
-  if (z.tipo === 'botas') {
+  if (z.tipo === 'tenis' && z.alto) {
+    out.push(['path', { d: 'M40 222 L57 222 L58 242 L30 242 Q30 234 40 230 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
+    out.push(['path', { d: 'M63 222 L80 222 L80 230 Q90 234 90 242 L62 242 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
+  } else if (z.tipo === 'botas') {
     out.push(['path', { d: 'M40 224 L57 224 L58 240 L33 240 Q31 232 40 224 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
     out.push(['path', { d: 'M63 224 L80 224 Q89 232 87 240 L62 240 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
   } else {
     out.push(['path', { d: 'M41 232 L57 232 L58 242 L30 242 Q30 234 41 232 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
     out.push(['path', { d: 'M63 232 L79 232 Q90 234 90 242 L62 242 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
   }
-  if (z.tipo === 'tenis') out.push(R(29, 241, 30, 5, SUELA, { rx: 2, stroke: '#CFC6B6', strokeWidth: 1 }), R(61, 241, 30, 5, SUELA, { rx: 2, stroke: '#CFC6B6', strokeWidth: 1 }));
+  if (z.tipo === 'tenis' && z.hex2) {
+    out.push(L('M33 239 Q44 234 56 236 M64 236 Q76 234 87 239', z.hex2, 2.6));
+    out.push(R(53, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }), R(62, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }));
+  }
+  if (z.tipo === 'tenis') { const su = z.suela || SUELA; out.push(R(29, 241, 30, 5, su, { rx: 2, stroke: borde(su), strokeWidth: 1 }), R(61, 241, 30, 5, su, { rx: 2, stroke: borde(su), strokeWidth: 1 })); }
   else out.push(R(29, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }), R(61, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }));
 
   // pantalón
@@ -272,10 +293,11 @@ export function muneco(ropa) {
   // chaqueta abierta encima
   if (ropa.encima) {
     const e = ropa.encima, es = borde(e.hex);
-    const largo = e.tipo === 'blazer' ? 156 : e.tipo === 'bomber' ? 140 : 152;
+    const largo = e.tipo === 'blazer' ? 156 : e.tipo === 'bomber' || e.tipo === 'track' ? 142 : 152;
     out.push(['path', { d: `M40 51 L56 58 L54 ${largo} L36 ${largo} L36 140 L22 140 L24 60 Z`, fill: e.hex, stroke: es, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
     out.push(['path', { d: `M80 51 L64 58 L66 ${largo} L84 ${largo} L84 140 L98 140 L96 60 Z`, fill: e.hex, stroke: es, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
     if (e.tipo === 'blazer') out.push(L('M46 54 L52 78 L56 70 M74 54 L68 78 L64 70', es, 1.4), O(55, 110, 1.8, es));
+    else if (e.tipo === 'track') out.push(L('M25 66 L24 136 M28 66 L27 136 M95 66 L96 136 M92 66 L93 136', e.hex2 || '#EFE6D2', 1.6), L('M54 58 L54 150', '#D9D9D9', 1.2));
     else if (e.tipo === 'bomber') out.push(R(36, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(66, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(22, 134, 14, 6, sombra(e.hex, 0.25)), R(84, 134, 14, 6, sombra(e.hex, 0.25)), L('M54 60 L54 150', ORO, 1.2));
     else out.push(R(41, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }), R(69, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }));
   }

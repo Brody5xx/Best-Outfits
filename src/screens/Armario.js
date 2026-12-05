@@ -9,6 +9,8 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
 import { SelectorColor, NombreColor } from '../SelectorColor';
+import { TENIS } from '../tenis';
+import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
 import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta } from '../armario';
@@ -21,7 +23,7 @@ function Foto({ it, w, h, r = 12 }) {
   if (it.uri) return <Image source={{ uri: it.uri }} style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip }} />;
   return (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
-      <Prenda tipo={tipoDe(it)} hex={it.hex} size={Math.min(w, h) * 0.85} />
+      <Prenda tipo={tipoDe(it)} hex={it.hex} hex2={it.hex2} alto={it.alto} suela={it.suela} size={Math.min(w, h) * 0.85} />
     </View>
   );
 }
@@ -35,11 +37,12 @@ function Hoja({ visible, onClose, onSave }) {
   const [nombre, setNombre] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [ia, setIa] = useState('');
+  const [modelo, setModelo] = useState(null);
   const y = useRef(new Animated.Value(700)).current;
 
   useEffect(() => {
     if (visible) {
-      setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa('');
+      setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null);
       y.setValue(700);
       Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
     }
@@ -76,7 +79,8 @@ function Hoja({ visible, onClose, onSave }) {
     try {
       const id = Date.now().toString(36);
       const saved = await guardarFoto(uri, id);
-      await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim() });
+      const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
+      await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), ...extra });
       onClose();
     } catch (e) {
       Alert.alert('Ups', 'No se pudo guardar la foto.');
@@ -117,6 +121,21 @@ function Hoja({ visible, onClose, onSave }) {
               </Press>
             ))}
           </View>
+
+          {cat === 'Zapatos' && tipo === 'tenis' ? (
+            <View style={{ marginTop: 14 }}>
+              <Text style={[T.label, { marginBottom: 8 }]}>¿Qué modelo es? (opcional)</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {TENIS.map((tn) => (
+                  <Press key={tn.id} onPress={() => { setModelo(tn); setNombre(`${tn.modelo} ${tn.nombre}`); setCol(colorPorHex(tn.hex) || { name: tn.nombre, hex: tn.hex, L: 90 }); }}
+                    style={{ width: 92, alignItems: 'center', padding: 4, marginRight: 6, borderRadius: 12, borderWidth: 2, borderColor: modelo?.id === tn.id ? C.ink : C.line, backgroundColor: C.card }}>
+                    <Prenda tipo="tenis" hex={tn.hex} hex2={tn.hex2} alto={tn.alto} suela={tn.suela} size={64} />
+                    <Text selectable={false} numberOfLines={2} style={{ fontSize: 9, textAlign: 'center', color: C.ink }}>{tn.modelo}{'\n'}{tn.nombre}</Text>
+                  </Press>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           <Text style={[T.label, { marginTop: 14, marginBottom: 8 }]}>¿De qué color es?</Text>
           <NombreColor color={col} />
