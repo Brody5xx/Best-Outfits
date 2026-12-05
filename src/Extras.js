@@ -1,6 +1,6 @@
 // Ajustes (modo oscuro, aviso de la mañana, IA), pantalla de logros y aviso animado de logro ganado
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, ScrollView, Switch, View } from 'react-native';
+import { Animated, Modal, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
@@ -10,6 +10,7 @@ import { LOGROS, estado, alGanar } from './logros';
 import ClaveIA from './ClaveIA';
 import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
+import { leerYo, guardarYo, OPCIONES_YO } from './yo';
 
 const K_AJ = 'ajustes';
 export async function leerAjustes() {
@@ -59,7 +60,7 @@ export function Ajustes({ visible, onClose, onTema }) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+      <ScrollView style={{ backgroundColor: C.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 320 }}>
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
         <Text style={[T.h1, { marginTop: 14 }]}>⚙️ Ajustes</Text>
 
@@ -70,6 +71,8 @@ export function Ajustes({ visible, onClose, onTema }) {
           </View>
           <Switch value={!!a.oscuro} onValueChange={(v) => cambiar('oscuro', v)} trackColor={{ true: C.accent }} />
         </View>
+
+        <SobreTi visible={visible} />
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>
           <Text style={T.h3}>🧍 Tu muñeco</Text>
@@ -201,4 +204,65 @@ export function alAbrirAviso(fn) {
   Notifications.getLastNotificationResponseAsync().then((r) => { if (r?.notification?.request?.content?.data?.ir) fn(r.notification.request.content.data.ir); }).catch(() => {});
   const s = Notifications.addNotificationResponseReceivedListener((r) => { const ir = r?.notification?.request?.content?.data?.ir; if (ir) fn(ir); });
   return () => s.remove();
+}
+
+// 🙋 Sobre ti: para que la estilista te conozca
+function Campo({ t, v, on, ph, num, multi }) {
+  return (
+    <View style={{ marginTop: 10, flex: 1 }}>
+      <Text style={[T.label, { marginBottom: 4 }]}>{t}</Text>
+      <TextInput value={v || ''} onChangeText={on} placeholder={ph} placeholderTextColor={C.muted} keyboardType={num ? 'numeric' : 'default'} multiline={multi}
+        style={{ backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingVertical: 9, color: C.ink, fontSize: 15, minHeight: multi ? 64 : undefined, textAlignVertical: multi ? 'top' : 'center' }} />
+    </View>
+  );
+}
+function SobreTi({ visible }) {
+  const [y, setY] = useState({});
+  const [ok, setOk] = useState(false);
+  const t = useRef(null);
+  useEffect(() => { if (visible) leerYo().then(setY); }, [visible]);
+  const cambiar = (k, v) => {
+    const n = { ...y, [k]: v };
+    setY(n); setOk(false);
+    clearTimeout(t.current);
+    t.current = setTimeout(() => { guardarYo(n).then(() => setOk(true)); }, 500);
+  };
+  const toggle = (k, v) => { const l = y[k] || []; cambiar(k, l.includes(v) ? l.filter((x) => x !== v) : [...l, v]); Haptics.selectionAsync().catch(() => {}); };
+  const chips = (k, multi) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+      {OPCIONES_YO[k].map((v) => <Chip key={v} label={v} active={multi ? (y[k] || []).includes(v) : y[k] === v} onPress={() => (multi ? toggle(k, v) : cambiar(k, y[k] === v ? '' : v))} />)}
+    </View>
+  );
+  const est = (y.estilista || '').trim() || 'Valeria';
+  return (
+    <View style={[card, { padding: 16, marginTop: 14 }]}>
+      <Text style={T.h3}>🙋 Sobre ti</Text>
+      <Text style={T.small}>Así {est}, tu estilista, te conoce mejor y te da consejos hechos para ti. Se guarda solo en tu teléfono.</Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Campo t="Tu nombre" v={y.nombre} on={(v) => cambiar('nombre', v)} ph="Ej. Carlos" />
+        <View style={{ width: 90 }}><Campo t="Edad" v={y.edad} on={(v) => cambiar('edad', v.replace(/[^0-9]/g, ''))} ph="25" num /></View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Campo t="Estatura" v={y.altura} on={(v) => cambiar('altura', v)} ph={"5'9\" o 1.75 m"} />
+        <Campo t="Peso (opcional)" v={y.peso} on={(v) => cambiar('peso', v)} ph="170 lb" />
+      </View>
+      <Campo t="¿A qué te dedicas?" v={y.dedica} on={(v) => cambiar('dedica', v)} ph="Ej. técnico, estudiante…" />
+      <Text style={[T.label, { marginTop: 12 }]}>¿Para qué te vistes más?</Text>
+      {chips('ocasiones', true)}
+      <Text style={[T.label, { marginTop: 8 }]}>Estilos que más te gustan</Text>
+      {chips('estilos', true)}
+      <Text style={[T.label, { marginTop: 8 }]}>Clima donde vives</Text>
+      {chips('clima')}
+      <Text style={[T.label, { marginTop: 8 }]}>¿Cómo te gusta que te quede la ropa?</Text>
+      {chips('ajuste')}
+      <Text style={[T.label, { marginTop: 8 }]}>Presupuesto para comprar ropa</Text>
+      {chips('presupuesto')}
+      <Campo t="Colores o prendas favoritas" v={y.favoritos} on={(v) => cambiar('favoritos', v)} ph="Ej. lino, verde oliva, mis tenis Jordan" />
+      <Campo t="Lo que NO te gusta" v={y.noGusta} on={(v) => cambiar('noGusta', v)} ph="Ej. ropa muy apretada, el color rosado" />
+      <Campo t="¿Qué quieres lograr con tu estilo?" v={y.metas} on={(v) => cambiar('metas', v)} ph="Ej. verme más elegante en citas" multi />
+      <Campo t="Algo más que deba saber" v={y.notas} on={(v) => cambiar('notas', v)} ph="Lo que quieras contarle" multi />
+      <Campo t="Nombre de tu estilista" v={y.estilista} on={(v) => cambiar('estilista', v)} ph="Valeria" />
+      {ok ? <Text style={{ color: C.good, fontWeight: '600', marginTop: 8 }}>✓ Guardado</Text> : null}
+    </View>
+  );
 }

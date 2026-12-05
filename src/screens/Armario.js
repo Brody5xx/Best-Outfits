@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Directory, Paths } from 'expo-file-system';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text } from '../ui';
+import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text, Reglas, MediasLinea } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
 import { SelectorColor, NombreColor } from '../SelectorColor';
 import { TENIS } from '../tenis';
@@ -271,9 +271,8 @@ function Hoy({ items, onUso, diario }) {
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
           <Text style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]}>Nota: {res.rev.nota}/10</Text>
-          {res.rev.reglas.map((r, i) => (
-            <Text key={i} style={[T.small, { color: r.ok ? C.good : C.bad }]}>{r.ok ? '✓ ' + r.t : '✕ ' + r.mal}</Text>
-          ))}
+          <Reglas rev={res.rev} />
+          <MediasLinea m={res.rev.medias} />
           {(() => {
             const principales = res.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
             const u = usoDe(principales, diario);
@@ -300,18 +299,37 @@ function Hoy({ items, onUso, diario }) {
 
 
 // ---------- Mini outfit (muñeco + nota) ----------
-function MiniOutfit({ o, titulo }) {
+function MiniOutfit({ o, titulo, diario, onUso }) {
+  const [abierto, setAbierto] = useState(false);
+  const principales = o.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
+  const u = diario ? usoDe(principales, diario) : null;
+  const hoy = u && u.dias === 0;
+  const ponerme = () => {
+    if (!u) { onUso(o.piezas.map((p) => p.id)); return; }
+    Alert.alert(hoy ? 'Ya lo anotaste hoy' : '¿Repetir este outfit?', hoy ? 'Este outfit ya está anotado como el de hoy.' : `Ya te lo pusiste ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'}, la última ${u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'}. ¿Quieres volver a usarlo?`, hoy ? [{ text: 'OK' }] : [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: '✅ Sí, me lo pongo', onPress: () => onUso(o.piezas.map((p) => p.id)) },
+    ]);
+  };
+  const nota = o.rev.nota;
   return (
-    <View style={[card, { padding: 10, marginBottom: 10, flexDirection: 'row', gap: 10, backgroundColor: C.bg }]}>
-      <Muneco ropa={{ ...o.ropa, dentro: POR_DENTRO.includes(o.ropa.arriba.tipo) }} height={150} />
-      <View style={{ flex: 1 }}>
-        {titulo ? <Text style={T.h3}>{titulo}</Text> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-          {o.piezas.map((p) => <Foto key={p.id} it={p} w={40} h={46} r={6} />)}
+    <View style={[card, { padding: 10, marginBottom: 10, backgroundColor: C.bg }]}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Muneco ropa={{ ...o.ropa, dentro: POR_DENTRO.includes(o.ropa.arriba.tipo) }} height={150} />
+        <View style={{ flex: 1 }}>
+          {titulo ? <Text style={T.h3}>{titulo}</Text> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+            {o.piezas.map((p) => <Foto key={p.id} it={p} w={40} h={46} r={6} />)}
+          </View>
+          <Text style={{ fontWeight: '700', marginTop: 6, color: nota >= 8.5 ? C.good : nota >= 7 ? C.warn : C.bad }}>Nota {nota}/10</Text>
+          <Reglas rev={o.rev} max={abierto ? 99 : 2} soloMal={!abierto} />
+          {!abierto && o.rev.reglas.every((r) => r.ok) ? <Text style={{ fontSize: 12, color: C.good }}>✓ {o.rev.reglas.find((r) => r.t.includes('zapatos') || r.t.includes('protagonista'))?.t || 'Todo combina'}</Text> : null}
+          <Press onPress={() => setAbierto(!abierto)}><Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700', marginTop: 4 }}>{abierto ? 'Ver menos ▲' : 'Ver revisión completa ▼'}</Text></Press>
         </View>
-        <Text style={{ fontWeight: '700', marginTop: 6, color: o.rev.nota >= 8 ? C.good : C.warn }}>Nota {o.rev.nota}/10</Text>
-        {o.rev.reglas.filter((r) => !r.ok).slice(0, 2).map((r, i) => <Text key={i} style={{ fontSize: 11, color: C.bad }}>✕ {r.mal}</Text>)}
       </View>
+      <MediasLinea m={o.rev.medias} corto={!abierto} />
+      {diario ? <Text style={{ fontSize: 12, marginTop: 6, fontWeight: '600', color: u ? C.warn : C.good }}>{u ? `🔁 Lo usaste ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'} (${u.dias === 0 ? 'hoy' : u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'})` : '🆕 Nunca lo has usado'}</Text> : null}
+      {onUso ? <Button title={hoy ? '✅ Anotado hoy' : '✅ Me lo pongo hoy'} kind="light" style={{ marginTop: 8 }} onPress={ponerme} /> : null}
     </View>
   );
 }
@@ -698,7 +716,7 @@ export default function Armario() {
             {combos.l.length ? (
               <>
                 <Text style={[T.body, { marginVertical: 10 }]}>Encontré {combos.l.length} combinaciones con tu ropa, de la mejor a la peor:</Text>
-                {combos.l.map((o, i) => <FadeIn key={i} delay={i * 70}><MiniOutfit o={o} /></FadeIn>)}
+                {combos.l.map((o, i) => <FadeIn key={i} delay={i * 70}><MiniOutfit o={o} diario={diario} onUso={usar} /></FadeIn>)}
               </>
             ) : <Text style={[T.body, { marginTop: 12 }]}>Todavía no tienes con qué combinarla. Agrega más ropa de Arriba, Abajo y Zapatos.</Text>}
           </ScrollView>

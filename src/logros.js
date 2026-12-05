@@ -13,7 +13,7 @@ export const LOGROS = [
   { id: 'clases-3', i: '📚', t: 'Buen alumno', d: 'Mira 3 clases de Aprende.', p: 10, ok: (c) => (c.clases || []).length >= 3 },
   { id: 'clases-todas', i: '🎓', t: 'Graduado', d: 'Mira todas las clases de Aprende.', p: 30, ok: (c) => (c.clases || []).length >= 10 },
   { id: 'test', i: '🧪', t: 'Me conozco', d: 'Termina el test de colorimetría.', p: 15, ok: (c) => c.test >= 1 },
-  { id: 'pregunta-1', i: '💬', t: 'Hola, Leo', d: 'Hazle tu primera pregunta al estilista.', p: 10, ok: (c) => c.preguntas >= 1 },
+  { id: 'pregunta-1', i: '💬', t: 'Hola, estilista', d: 'Hazle tu primera pregunta al estilista.', p: 10, ok: (c) => c.preguntas >= 1 },
   { id: 'pregunta-20', i: '🗣️', t: 'Cliente frecuente', d: 'Hazle 20 preguntas al estilista.', p: 25, ok: (c) => c.preguntas >= 20 },
   { id: 'look-1', i: '📸', t: 'Primer look', d: 'Guarda un look analizado por la IA.', p: 10, ok: (c) => c.looks >= 1 },
   { id: 'look-10', i: '🖼️', t: 'Coleccionista', d: 'Guarda 10 looks.', p: 30, ok: (c) => c.looks >= 10 },

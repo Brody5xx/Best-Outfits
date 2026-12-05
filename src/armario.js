@@ -1,6 +1,8 @@
 // Datos del armario, tallas, looks y reglas para armar outfits (compartido entre pantallas)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AVOID, COLORES } from './data';
+import { revisarDetalle, mediasPara } from './estiloReglas';
+export { mediasPara };
 
 export const KEY = 'armario:items';
 export const KEY_TALLAS = 'armario:tallas';
@@ -55,24 +57,8 @@ export const esEvitar = (hex) => EVITAR.includes((hex || '').toLowerCase());
 
 // ---------- Revisión de reglas (para el vestidor y "qué me pongo hoy") ----------
 export function revisar(r) {
-  const top = r.encima || r.arriba;
-  const colores = new Set([r.arriba?.hex, r.encima?.hex, r.abajo?.hex, r.zapatos?.hex, ...(r.arriba?.extras || []), ...(r.abajo?.extras || [])].filter(Boolean).map((h) => h.toLowerCase()));
-  const detalleMalo = (r.arriba?.extras || []).find((h) => esEvitar(h));
-  const dentro = POR_DENTRO.includes(r.arriba?.tipo);
-  const reglas = [
-    { ok: !esEvitar(r.arriba?.hex) && !r.arriba?.otro && !detalleMalo, pts: 3, t: 'Arriba, un color de tu paleta', mal: detalleMalo && !esEvitar(r.arriba?.hex) ? 'La prenda de arriba tiene mucho de un color que debes evitar cerca de la cara.' : 'El color de arriba no es de tu paleta: te apaga la cara.' },
-    { ok: Math.abs(luz(top?.hex) - luz(r.abajo?.hex)) >= 22, pts: 2, t: 'Claro con oscuro', mal: 'Arriba y abajo se parecen mucho en lo claro u oscuro.' },
-    { ok: colores.size <= 3, pts: 2, t: `Máximo 3 colores (llevas ${colores.size})`, mal: `Llevas ${colores.size} colores: quita uno.` },
-    {
-      ok: dentro && r.zapatos?.tipo === 'tenis' ? true : dentro ? !!r.cinturon && r.cinturon.toLowerCase() === (r.zapatos?.hex || '').toLowerCase() || (!!r.cinturon && Math.abs(luz(r.cinturon) - luz(r.zapatos?.hex)) < 12) : true,
-      pts: 2,
-      t: dentro && r.zapatos?.tipo === 'tenis' ? 'Con tenis, cinturón sencillo (negro o café)' : dentro ? 'Cinturón igual a los zapatos' : 'Zapatos (sin cinturón a la vista)',
-      mal: r.cinturon ? 'El cinturón y los zapatos no son del mismo color.' : 'Con la camisa por dentro, ponte un cinturón del color de los zapatos.',
-    },
-    { ok: !(r.abajo?.tipo === 'shorts' && r.zapatos?.tipo === 'botas'), pts: 1, t: 'Zapatos que van con el pantalón', mal: 'Botas con shorts no combinan.' },
-  ];
-  const nota = reglas.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
-  return { reglas, nota };
+  const dentro = r.dentro ?? POR_DENTRO.includes(r.arriba?.tipo);
+  return revisarDetalle({ ...r, dentro }, { esEvitar });
 }
 
 // ---------- ¿Qué me pongo hoy? ----------
@@ -95,6 +81,8 @@ export function climaDe(t) {
 }
 
 export const extrasDe = (it) => (it.colores || []).slice(1).filter((c) => (c.pct || 30) >= 20).map((c) => c.hex);
+// Zapatos con su segundo color (ej. tenis verde y blanco)
+export const zapRopa = (z) => ({ tipo: z.tipo, hex: z.hex, hex2: z.hex2 || extrasDe(z)[0], alto: z.alto, suela: z.suela, extras: extrasDe(z) });
 export function claveCombo(ids) { return [...ids].sort().join(','); }
 // Cuántas veces y cuándo se usó cada combinación (arriba+abajo+zapatos)
 export function memoriaCombos(diario = []) {
@@ -148,7 +136,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
     const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
     const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;
@@ -164,7 +152,9 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     if (encima) { piezas.unshift(encima); o.r.encima = { tipo: encima.tipo, hex: encima.hex }; }
   }
   if (o.c) piezas.push(o.c);
-  return { piezas, ropa: o.r, rev: revisar(o.r) };
+  const rev = revisar(o.r);
+  o.r.medias = rev.medias;
+  return { piezas, ropa: o.r, rev };
 }
 
 export function resumenArmario(items) {
@@ -212,15 +202,18 @@ export function outfitsCon(item, items) {
   const abs = el.cat === 'Abajo' ? [el] : it.filter((x) => x.cat === 'Abajo');
   const zps = el.cat === 'Zapatos' ? [el] : it.filter((x) => x.cat === 'Zapatos');
   const enc = el.cat === 'Encima' ? el : null;
+  const cintos = it.filter((x) => x.tipo === 'cinturon');
   const out = [];
   arr.forEach((a) => abs.forEach((b) => zps.forEach((z) => {
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
     if (enc) r.encima = { tipo: enc.tipo, hex: enc.hex };
-    if (POR_DENTRO.includes(a.tipo)) r.cinturon = z.hex;
+    const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 14) : null;
+    if (c) r.cinturon = c.hex;
     const rev = revisar(r);
-    out.push({ piezas: [enc, a, b, z].filter(Boolean), ropa: r, rev });
+    r.medias = rev.medias;
+    out.push({ piezas: [enc, a, b, z, c].filter(Boolean), ropa: r, rev });
   })));
-  return out.sort((x, y) => y.rev.nota - x.rev.nota).slice(0, 8);
+  return out.sort((x, y) => y.rev.nota - x.rev.nota).slice(0, 10);
 }
 
 // ---------- Semana ----------

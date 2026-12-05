@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Chip, Button, Press, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
+import { FadeIn, Chip, Button, Press, OutfitCard, ColorBar, Muneco, Prenda, Text, MediasLinea } from '../ui';
+import { mediasPara } from '../estiloReglas';
 import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, GEN_VERANO, GEN_ELEGANTE, GEN_INVIERNO, COL } from '../data';
 import Vestidor from '../Vestidor';
 import { TENIS, MODELOS, combinarTenis, outfitSportAlAzar } from '../tenis';
@@ -149,7 +150,7 @@ export default function Outfits() {
           <ColorBar colors={gen.pieces.map((p) => p.hex)} height={16} />
           <View style={{ flexDirection: 'row', marginTop: 12, gap: 10 }}>
             <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6 }}>
-              <Muneco ropa={gen.ropa} height={200} />
+              <Muneco ropa={{ ...gen.ropa, medias: mediasPara(gen.ropa) }} height={200} />
             </View>
             <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
               {gen.pieces.map((p, i) => (
@@ -163,6 +164,7 @@ export default function Outfits() {
               ))}
             </View>
           </View>
+          <MediasLinea m={mediasPara(gen.ropa)} />
           <Text style={{ color: C.panelMuted, fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
         </Animated.View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>

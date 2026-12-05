@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'r
 import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { prenda, muneco } from './dibujos';
 import { verImagen } from './Visor';
+import { mediasPara } from './estiloReglas';
 import { C, T, card } from './theme';
 
 // Todo el texto se puede seleccionar y copiar (mantén presionado)
@@ -123,6 +124,7 @@ export function ColorBar({ colors, height = 12 }) {
 }
 
 export function OutfitCard({ o, delay = 0 }) {
+  const md = o.ropa ? o.ropa.medias || mediasPara(o.ropa) : null;
   return (
     <FadeIn delay={delay} style={[card, { padding: 16, marginBottom: 14 }]}>
       <Text style={T.label}>{o.when}</Text>
@@ -131,7 +133,7 @@ export function OutfitCard({ o, delay = 0 }) {
       <View style={{ flexDirection: 'row', marginTop: 12, gap: 10 }}>
         {o.ropa ? (
           <View style={{ backgroundColor: C.bg, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' }}>
-            <Muneco ropa={o.ropa} height={210} />
+            <Muneco ropa={{ ...o.ropa, medias: md }} height={210} />
           </View>
         ) : null}
         <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
@@ -146,6 +148,7 @@ export function OutfitCard({ o, delay = 0 }) {
           ))}
         </View>
       </View>
+      <MediasLinea m={md} />
       {o.tip ? <Text style={[T.small, { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.chip }]}>{o.tip}</Text> : null}
     </FadeIn>
   );
@@ -161,3 +164,32 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 14, color: C.ink, fontWeight: '600' },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: C.line },
 });
+
+// Lista detallada de lo que está bien (✓), regular (~) y mal (✕) en un outfit
+export function Reglas({ rev, max = 99, soloMal = false }) {
+  if (!rev) return null;
+  const l = rev.reglas.filter((r) => !soloMal || !r.ok).slice(0, max);
+  return (
+    <View style={{ marginTop: 4 }}>
+      {l.map((r, i) => (
+        <Text key={i} style={{ fontSize: 12, lineHeight: 17, marginBottom: 2, color: r.ok ? C.good : r.medio ? C.warn : C.bad }}>
+          {r.ok ? '✓ ' + r.t : (r.medio ? '~ ' : '✕ ') + r.mal}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+// 🧦 Qué medias ponerse
+export function MediasLinea({ m, corto = false }) {
+  if (!m) return null;
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 6, backgroundColor: C.chip, borderRadius: 10, padding: 6 }}>
+      {m.largo === 'sin' ? <Text style={{ fontSize: 22 }}>🦶</Text> : <Prenda tipo="calcetines" hex={m.hex} size={30} />}
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>🧦 {m.titulo}</Text>
+        {!corto ? <Text style={{ fontSize: 11, color: C.muted, lineHeight: 15 }}>{m.porque}</Text> : null}
+      </View>
+    </View>
+  );
+}

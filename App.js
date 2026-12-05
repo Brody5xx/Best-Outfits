@@ -10,6 +10,7 @@ import { setPantalla, setCaptura } from './src/contexto';
 import { captureRef } from 'react-native-view-shot';
 import { Visor } from './src/Visor';
 import { setPerfilMuneco } from './src/dibujos';
+import { leerYo } from './src/yo';
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
@@ -94,7 +95,7 @@ function Main({ onTema, ajustesAbiertos }) {
       {!leo && !teclado ? (
         <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 70, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
           <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#C9A24A', opacity: 0.92 }}>
-            <Text style={{ fontSize: 19 }}>🧑‍🎨</Text>
+            <Text style={{ fontSize: 19 }}>👩‍🎨</Text>
           </Pressable>
         </Animated.View>
       ) : null}
@@ -114,7 +115,7 @@ function Main({ onTema, ajustesAbiertos }) {
 export default function App() {
   const [listo, setListo] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { leerAjustes().then((a) => { aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
+  useEffect(() => { leerYo(); leerAjustes().then((a) => { aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (

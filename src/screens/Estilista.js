@@ -3,7 +3,9 @@ import { Alert, Animated, Dimensions, Easing, Image, Keyboard, ScrollView, TextI
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Muneco, ColorBar, Text } from '../ui';
+import { FadeIn, Press, Muneco, ColorBar, Text, Reglas, MediasLinea } from '../ui';
+import { nombreColor } from '../estiloReglas';
+import { nombreEstilista, getYo, leerYo, textoYo } from '../yo';
 import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
 import { tomarFoto, achicar } from '../fotos';
 import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, POR_DENTRO, TIPOS } from '../armario';
@@ -51,6 +53,13 @@ function leerOutfit(v) {
     if (!key || !val) return;
     if (key === 'nombre') r.nombre = val;
     else if (key === 'cinturon') { const h = val.match(/#[0-9a-f]{6}/i); if (h) r.cinturon = h[0]; }
+    else if (key === 'medias') {
+      const [lg, hx] = val.split(':').map((x) => x.trim().toLowerCase());
+      const largo = /sin|no/.test(lg) ? 'sin' : /invis|piel/.test(lg) ? 'invisible' : /cort|tobill/.test(lg) ? 'corta' : /larg|vestir/.test(lg) ? 'larga' : 'media';
+      const h = (hx || '').match(/#[0-9a-f]{6}/i);
+      const nombres = { sin: 'Sin medias', invisible: 'Medias invisibles', corta: 'Medias tobilleras', media: 'Medias de media caña', larga: 'Medias largas' };
+      r.medias = { largo, hex: h ? h[0] : '#D9C7A7', titulo: nombres[largo] + (h && largo !== 'invisible' ? ' ' + nombreColor(h[0]) : ''), porque: largo === 'invisible' ? 'Que se vea la piel del tobillo 🦶.' : '' };
+    }
     else {
       const [tipo, hex] = val.split(':').map((x) => x.trim());
       const h = (hex || '').match(/#[0-9a-f]{6}/i);
@@ -97,7 +106,7 @@ function TarjetaOutfit({ v }) {
   const r = leerOutfit(v);
   if (!r) return null;
   const rev = revisar(r);
-  const ropa = { ...r, dentro: POR_DENTRO.includes(r.arriba.tipo) };
+  const ropa = { ...r, dentro: POR_DENTRO.includes(r.arriba.tipo), medias: r.medias || rev.medias };
   return (
     <View style={{ backgroundColor: C.bg, borderRadius: 16, padding: 10, marginVertical: 8, flexDirection: 'row', gap: 10, alignSelf: 'stretch', alignItems: 'flex-start' }}>
       <Muneco ropa={ropa} height={190} />
@@ -105,8 +114,9 @@ function TarjetaOutfit({ v }) {
         {r.nombre ? <Text style={[T.h3, { fontSize: 16 }]}>{r.nombre}</Text> : null}
         <View style={{ marginVertical: 6 }}><ColorBar colors={[r.encima?.hex, r.arriba.hex, r.abajo.hex, r.zapatos.hex].filter(Boolean)} /></View>
         <Text style={{ fontWeight: '700', color: rev.nota >= 8 ? C.good : C.warn }}>Nota: {rev.nota}/10</Text>
-        {rev.reglas.filter((x) => !x.ok).map((x, i) => <Text key={i} style={{ fontSize: 12, color: C.bad }}>✕ {x.mal}</Text>)}
+        <Reglas rev={rev} soloMal />
         {rev.reglas.every((x) => x.ok) ? <Text style={{ fontSize: 12, color: C.good }}>✓ Cumple todas las reglas</Text> : null}
+        <MediasLinea m={r.medias || rev.medias} corto />
       </View>
     </View>
   );
@@ -132,7 +142,7 @@ function Burbuja({ m, armario, delay }) {
   const yo = m.rol === 'yo';
   return (
     <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
-      {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>🧑‍🎨 Leo · tu estilista</Text> : null}
+      {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>👩‍🎨 {nombreEstilista()} · tu estilista</Text> : null}
       <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4, maxWidth: '85%' } : [card, { borderBottomLeftRadius: 4, width: '100%' }], { padding: 12 }]}>
         {m.foto ? <Press onPress={() => verImagen({ uri: m.foto }, 'Tu foto')}><Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /></Press> : null}
         {yo ? (m.texto ? <Text style={{ color: C.bg, fontSize: 15, lineHeight: 22 }}>{m.texto}</Text> : null) :
@@ -160,13 +170,14 @@ function Escribiendo() {
   return (
     <View style={[card, { flexDirection: 'row', gap: 6, padding: 14, alignSelf: 'flex-start', borderBottomLeftRadius: 4, marginBottom: 10 }]}>
       {v.map((d, i) => <Animated.View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: ['#6B6B2E', '#6D1A2A', '#B5835A'][i], transform: [{ translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }} />)}
-      <Text style={[T.small, { marginLeft: 6 }]}>Leo está pensando…</Text>
+      <Text style={[T.small, { marginLeft: 6 }]}>{nombreEstilista()} está pensando…</Text>
     </View>
   );
 }
 
 async function contexto() {
   const armario = await leerArmario();
+  const yo = await leerYo();
   const tallas = await leer(KEY_TALLAS, {});
   const looks = await leer(KEY_LOOKS, []);
   const clima = await leer('clima:ultimo', null);
@@ -175,6 +186,8 @@ async function contexto() {
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   return {
     armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
+    yo: textoYo(yo),
+    estilista: nombreEstilista(),
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
     diario: diario.slice(0, 14).map((d) => `${d.fecha}: ${d.ids.map((id) => { const x = armario.find((y) => y.id === id); return x ? x.nombre || x.color : '?'; }).join(' + ')}`).join('; '),
     looks: looks.slice(0, 5).map((l) => `${l.titulo}${isNaN(l.nota) ? '' : ' (nota ' + l.nota + '/10)'}`).join('; '),
@@ -203,7 +216,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
   }, []);
 
   useEffect(() => {
-    if (!enPantalla) setPantalla('IA › Chat con Leo');
+    if (!enPantalla) setPantalla('IA › Chat con tu estilista');
     leer(KEY_CHAT, []).then(setMsgs);
     leerArmario().then(setArmario);
     leerClave().then((c) => setSinClave(!c));
@@ -242,7 +255,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
     }
   };
 
-  const adjuntar = () => Alert.alert('Mandar una foto', 'Leo puede mirar tu ropa o tu outfit.', [
+  const adjuntar = () => Alert.alert('Mandar una foto', `${nombreEstilista()} puede mirar tu ropa o tu outfit.`, [
     { text: 'Cancelar', style: 'cancel' },
     { text: '🖼️ Galería', onPress: async () => { const u = await tomarFoto('galeria'); if (u) setFoto(u); } },
     { text: '📷 Cámara', onPress: async () => { const u = await tomarFoto('camara'); if (u) setFoto(u); } },
@@ -259,7 +272,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
         {cabecera}
         {enPantalla ? (
           <View style={[card, { padding: 12, marginBottom: 4, backgroundColor: C.tip, borderColor: C.tipLine }]}>
-            <Text style={T.label}>👀 Leo está viendo</Text>
+            <Text style={T.label}>👀 {nombreEstilista()} está viendo</Text>
             <Text style={{ color: C.ink, fontWeight: '700' }}>{pant.pantalla || 'La app'}</Text>
             {pant.detalle ? <Text numberOfLines={3} style={T.small}>{pant.detalle}</Text> : null}
             {fotoPantalla ? (
@@ -268,17 +281,17 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: conFotoPantalla ? C.good : C.muted, backgroundColor: conFotoPantalla ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {conFotoPantalla ? <Text selectable={false} style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
                 </View>
-                <Text selectable={false} style={{ color: C.ink, flex: 1 }}>{captura ? '📸 Que Leo vea una captura de tu pantalla (se manda con tu próximo mensaje)' : 'Mandarle también la foto de la pantalla'}</Text>
+                <Text selectable={false} style={{ color: C.ink, flex: 1 }}>{captura ? '📸 Que tu estilista vea una captura de tu pantalla (se manda con tu próximo mensaje)' : 'Mandarle también la foto de la pantalla'}</Text>
               </Press>
             ) : null}
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, marginBottom: 12 }}>
           <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 26 }}>🧑‍🎨</Text>
+            <Text style={{ fontSize: 26 }}>👩‍🎨</Text>
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={T.h3}>Leo, tu estilista</Text>
+            <Text style={T.h3}>{nombreEstilista()}, tu estilista</Text>
             <Text style={T.small}>Conoce tu paleta, tu armario y tus tallas.</Text>
           </View>
           {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false}>🗑️</Text></Press> : null}
@@ -290,7 +303,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
         {!msgs.length ? (
           <FadeIn style={[card, { padding: 14, borderBottomLeftRadius: 4 }]}>
             <Text style={{ color: C.ink, fontSize: 15, lineHeight: 22 }}>
-              ¡Hola! Soy <Text style={{ fontWeight: '700' }}>Leo</Text> 👋. Pregúntame lo que quieras sobre ropa: qué ponerte para un evento, si algo combina, qué comprar o cómo te debe quedar una prenda. También puedes mandarme una foto 📷.
+              ¡Hola{getYo().nombre ? ', ' + getYo().nombre : ''}! Soy <Text style={{ fontWeight: '700' }}>{nombreEstilista()}</Text>, tu estilista 👋. Pregúntame lo que quieras sobre ropa: qué ponerte para un evento, si algo combina, qué comprar o cómo te debe quedar una prenda. También puedes mandarme una foto 📷.
             </Text>
             <Text style={[T.label, { marginTop: 12, marginBottom: 6 }]}>Prueba con:</Text>
             {SUGERENCIAS.map((s, i) => (
@@ -339,7 +352,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
           <TextInput
             value={txt}
             onChangeText={setTxt}
-            placeholder="Escríbele a Leo…"
+            placeholder={`Escríbele a ${nombreEstilista()}…`}
             placeholderTextColor="#A8998A"
             multiline
             style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: C.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.line }}

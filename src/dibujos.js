@@ -413,6 +413,15 @@ function munecoBase(ropa0) {
   out.push(R(23, 58, 14, 84, piel, { rx: 7 }), R(83, 58, 14, 84, piel, { rx: 7 }));
   out.push(O(30, 146, 7, piel), O(90, 146, 7, piel));
 
+  // 🧦 medias (se ven con shorts; con pantalón largo las tapa)
+  const md = ropa.medias;
+  if (md && ['corta', 'media', 'larga'].includes(md.largo) && z.tipo !== 'sandalias') {
+    const alto = md.largo === 'corta' ? 7 : md.largo === 'media' ? 18 : 26;
+    const top = 233 - alto;
+    out.push(R(41.5, top, 15, alto + 1, md.hex, { rx: 3, stroke: borde(md.hex), strokeWidth: 0.8 }), R(63.5, top, 15, alto + 1, md.hex, { rx: 3, stroke: borde(md.hex), strokeWidth: 0.8 }));
+    if (md.largo !== 'corta') out.push(L(`M42 ${top + 3} L56 ${top + 3} M64 ${top + 3} L78 ${top + 3}`, sombra(md.hex, 0.25), 1.2));
+  }
+
   // zapatos
   const zs = borde(z.hex);
   if (z.tipo === 'sandalias') {

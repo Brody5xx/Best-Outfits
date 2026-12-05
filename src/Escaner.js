@@ -210,7 +210,7 @@ export default function Escaner({ visible, onClose }) {
               </FadeIn>
               <Button title="🛍️ La compré: guardarla en mi armario" onPress={laCompre} style={{ marginTop: 16 }} />
               <Button title="⭐ Guardar en mi lista de deseos" kind="light" onPress={desear} style={{ marginTop: 10 }} />
-              <Text style={[T.small, { marginTop: 10, textAlign: 'center' }]}>¿Dudas? Toca 🧑‍🎨 y pregúntale a Leo: ya sabe lo que escaneaste.</Text>
+              <Text style={[T.small, { marginTop: 10, textAlign: 'center' }]}>¿Dudas? Toca 👩‍🎨 y pregúntale a tu estilista: ya sabe lo que escaneaste.</Text>
             </>
           ) : null}
           {deseos.length ? (

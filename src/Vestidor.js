@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
-import { Press, Chip, Muneco, Prenda, Text } from './ui';
+import { Press, Chip, Muneco, Prenda, Text, Reglas, MediasLinea } from './ui';
 import { COL, colorPorHex } from './data';
 import { SelectorColor, NombreColor } from './SelectorColor';
 import { TIPOS, revisar , POR_DENTRO } from './armario';
@@ -33,9 +33,9 @@ export default function Vestidor() {
 
   useEffect(() => {
     setPantalla('Outfits › Vestidor virtual', `Muñeco vestido con: ${ropaTxt(r)}. Nota ${rev.nota}/10. ${rev.reglas.map((x) => (x.ok ? '✓ ' + x.t : '✕ ' + x.mal)).join(' ')}`);
-    if (rev.nota >= 10 && (r.arriba.tipo !== 'polo' || r.arriba.hex !== COL.crema.hex)) anotar({ vestidor10: 1 });
+    if (rev.nota >= 9.5 && (r.arriba.tipo !== 'polo' || r.arriba.hex !== COL.crema.hex)) anotar({ vestidor10: 1 });
     Animated.timing(nota, { toValue: rev.nota, duration: 400, useNativeDriver: false }).start();
-    const id = nota.addListener(({ value }) => setN(Math.round(value)));
+    const id = nota.addListener(({ value }) => setN(Math.round(value * 10) / 10));
     return () => nota.removeListener(id);
   }, [rev.nota, JSON.stringify(r)]);
 
@@ -58,7 +58,7 @@ export default function Vestidor() {
   };
 
   const colorNota = n >= 8 ? C.good : n >= 5 ? C.warn : C.bad;
-  const ropa = { ...r, cinturon: r.cinturon, dentro: POR_DENTRO.includes(r.arriba.tipo) };
+  const ropa = { ...r, cinturon: r.cinturon, dentro: POR_DENTRO.includes(r.arriba.tipo), medias: rev.medias };
 
   return (
     <View style={[card, { padding: 16 }]}>
@@ -74,11 +74,10 @@ export default function Vestidor() {
           <View style={{ height: 8, borderRadius: 4, backgroundColor: C.chip, overflow: 'hidden', marginBottom: 8 }}>
             <Animated.View style={{ height: 8, backgroundColor: colorNota, width: nota.interpolate({ inputRange: [0, 10], outputRange: ['0%', '100%'] }) }} />
           </View>
-          {rev.reglas.map((x, i) => (
-            <Text key={i} style={{ fontSize: 12, lineHeight: 17, color: x.ok ? C.good : C.bad, marginBottom: 3 }}>{x.ok ? '✓ ' + x.t : '✕ ' + x.mal}</Text>
-          ))}
+          <Reglas rev={rev} />
         </View>
       </View>
+      <MediasLinea m={rev.medias} />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
         {PARTES.map((p) => <Chip key={p.k} label={p.t} active={parte === p.k} onPress={() => setParte(p.k)} />)}

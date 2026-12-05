@@ -1,4 +1,4 @@
-// Lo que el usuario está viendo en la pantalla ahora mismo (para que Leo lo sepa)
+// Lo que el usuario está viendo en la pantalla ahora mismo (para que la estilista lo sepa)
 let actual = { pantalla: '', detalle: '', foto: null };
 const oyentes = new Set();
 export function setPantalla(pantalla, detalle = '', foto = null) {

@@ -137,7 +137,7 @@ export default function Probador({ visible, onClose }) {
               <Button title="🤳 Otra selfie" kind="light" onPress={() => nuevaFoto('selfie')} style={{ flex: 1 }} />
               <Button title="🖼️ Galería" kind="light" onPress={() => nuevaFoto('galeria')} style={{ flex: 1 }} />
             </View>
-            <Text style={[T.small, { marginTop: 10 }]}>💡 Fíjate en: ojeras, manchas y brillo de la piel. Con tu color ideal la piel se ve más pareja y con luz. Toca 🧑‍🎨 y Leo te dice cuál te queda mejor.</Text>
+            <Text style={[T.small, { marginTop: 10 }]}>💡 Fíjate en: ojeras, manchas y brillo de la piel. Con tu color ideal la piel se ve más pareja y con luz. Toca 👩‍🎨 y tu estilista te dice cuál te queda mejor.</Text>
           </>
         )}
       </ScrollView>
