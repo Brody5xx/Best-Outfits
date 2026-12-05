@@ -10,6 +10,7 @@ import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS } from '../ar
 import { anotar } from '../logros';
 import ClaveIA from '../ClaveIA';
 import { getPantalla, setPantalla } from '../contexto';
+import { verImagen } from '../Visor';
 
 const KEY_CHAT = 'chat:mensajes';
 const SUGERENCIAS = [
@@ -118,7 +119,7 @@ function FotosRopa({ v, armario }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
       {its.map((it) => (
         <View key={it.id} style={{ width: 70 }}>
-          {it.uri ? <Image source={{ uri: it.uri }} style={{ width: 70, height: 84, borderRadius: 10 }} /> : <View style={{ width: 70, height: 84, borderRadius: 10, backgroundColor: it.hex }} />}
+          {it.uri ? <Press onPress={() => verImagen({ uri: it.uri }, it.nombre || it.cat, it.color)}><Image source={{ uri: it.uri }} style={{ width: 70, height: 84, borderRadius: 10 }} /></Press> : <View style={{ width: 70, height: 84, borderRadius: 10, backgroundColor: it.hex }} />}
           <Text numberOfLines={1} style={{ fontSize: 10, color: C.muted }}>{it.nombre || it.cat}</Text>
         </View>
       ))}
@@ -132,7 +133,7 @@ function Burbuja({ m, armario, delay }) {
     <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
       {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>🧑‍🎨 Leo · tu estilista</Text> : null}
       <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4, maxWidth: '85%' } : [card, { borderBottomLeftRadius: 4, width: '100%' }], { padding: 12 }]}>
-        {m.foto ? <Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /> : null}
+        {m.foto ? <Press onPress={() => verImagen({ uri: m.foto }, 'Tu foto')}><Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /></Press> : null}
         {yo ? (m.texto ? <Text style={{ color: C.bg, fontSize: 15, lineHeight: 22 }}>{m.texto}</Text> : null) :
           partes(m.texto).map((p, i) =>
             p.k === 'OUTFIT' ? <TarjetaOutfit key={i} v={p.v} /> :

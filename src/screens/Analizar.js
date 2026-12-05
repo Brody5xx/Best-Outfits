@@ -12,6 +12,7 @@ import ClaveIA from '../ClaveIA';
 import Estilista from './Estilista';
 import { anotar } from '../logros';
 import { setPantalla } from '../contexto';
+import { verImagen } from '../Visor';
 
 function Pensando() {
   const dots = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
@@ -257,7 +258,7 @@ function MisLooks({ looks, onBorrar }) {
         {ver ? (
           <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
             <Button title="← Volver" kind="light" onPress={() => setVer(null)} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
-            <Image source={{ uri: ver.uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
+            <Press onPress={() => verImagen({ uri: ver.uri }, ver.titulo)}><Image source={{ uri: ver.uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} /></Press>
             <Text style={[T.label, { marginTop: 12, marginBottom: 8 }]}>{new Date(ver.fecha).toLocaleString()}</Text>
             {typeof ver.res === 'object' ? <ResultadoOutfit d={ver.res.json} /> : <Resultado texto={ver.res} />}
           </ScrollView>
@@ -348,7 +349,7 @@ function AnalizarVista({ vista, setVista, chips }) {
 
       {foto ? (
         <FadeIn key={foto} style={[card, { marginTop: 18, overflow: 'hidden' }]}>
-          <Image source={{ uri: foto }} style={{ width: '100%', aspectRatio: 1 }} resizeMode="cover" />
+          <Press onPress={() => verImagen({ uri: foto }, 'Tu foto')}><Image source={{ uri: foto }} style={{ width: '100%', aspectRatio: 1 }} resizeMode="cover" /></Press>
           <View style={{ padding: 16 }}>
             {cargando ? (
               <View>

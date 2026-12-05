@@ -10,6 +10,7 @@ import { analizarSelfie, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
 import { anotar } from '../logros';
 import { setPantalla } from '../contexto';
+import { verImagen } from '../Visor';
 
 const KEY_IA = 'test:selfie';
 
@@ -66,7 +67,7 @@ function NoSe({ step, onUsar }) {
 
       <View style={{ height: 1, backgroundColor: C.chip, marginVertical: 14 }} />
       <Text style={T.label}>O deja que la IA mire tu foto</Text>
-      {foto ? <Image source={{ uri: foto }} style={{ width: 96, height: 128, borderRadius: 12, marginTop: 10 }} /> : null}
+      {foto ? <Press onPress={() => verImagen({ uri: foto }, 'Tu selfie')}><Image source={{ uri: foto }} style={{ width: 96, height: 128, borderRadius: 12, marginTop: 10 }} /></Press> : null}
       {cargando ? (
         <Text style={[T.body, { marginTop: 10 }]}>Mirando tu piel, ojos y cabello…</Text>
       ) : rec ? (

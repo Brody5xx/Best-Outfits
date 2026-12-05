@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
 import Svg, { Path, Circle, Rect, Ellipse } from 'react-native-svg';
 import { prenda, muneco } from './dibujos';
+import { verImagen } from './Visor';
 import { C, T, card } from './theme';
 
 // Todo el texto se puede seleccionar y copiar (mantén presionado)
@@ -111,7 +112,7 @@ export function OutfitCard({ o, delay = 0 }) {
         <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
           {o.pieces.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {x.tipo ? <Prenda tipo={x.tipo} hex={x.hex} hex2={x.hex2} alto={x.alto} suela={x.suela} size={40} /> : <View style={{ width: 40, height: 28, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />}
+              {x.tipo ? <Pressable onPress={() => verImagen({ tipo: x.tipo, hex: x.hex, hex2: x.hex2, alto: x.alto, suela: x.suela }, x.item, x.part)}><Prenda tipo={x.tipo} hex={x.hex} hex2={x.hex2} alto={x.alto} suela={x.suela} size={40} /></Pressable> : <View style={{ width: 40, height: 28, borderRadius: 8, backgroundColor: x.hex, borderWidth: 1, borderColor: C.line }} />}
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 11, color: C.muted, fontWeight: '700', textTransform: 'uppercase' }}>{x.part}</Text>
                 <Text style={{ fontSize: 14, color: C.ink }}>{x.item}</Text>

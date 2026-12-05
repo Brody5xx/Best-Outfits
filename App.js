@@ -7,6 +7,7 @@ import { C, aplicarTema, oscuro } from './src/theme';
 import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso } from './src/Extras';
 import Estilista from './src/screens/Estilista';
 import { setPantalla } from './src/contexto';
+import { Visor } from './src/Visor';
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
@@ -97,6 +98,7 @@ function Main({ onTema, ajustesAbiertos }) {
         </Animated.View>
       ) : null}
       <AvisoLogro top={insets.top} />
+      <Visor top={insets.top} />
       <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} />
       <Logros visible={logros} onClose={() => setLogros(false)} />
     </View>

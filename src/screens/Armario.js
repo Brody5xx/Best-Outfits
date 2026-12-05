@@ -10,6 +10,7 @@ import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text } from '../
 import { CATS, WARDROBE_COLORS } from '../data';
 import { SelectorColor, NombreColor } from '../SelectorColor';
 import { TENIS } from '../tenis';
+import { verImagen } from '../Visor';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
@@ -20,12 +21,18 @@ import { setPantalla, ropaTxt } from '../contexto';
 const W = Dimensions.get('window').width;
 const CELL = (W - 40 - 20) / 3;
 
-function Foto({ it, w, h, r = 12 }) {
-  if (it.uri) return <Image source={{ uri: it.uri }} style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip }} />;
-  return (
+function Foto({ it, w, h, r = 12, zoom = true }) {
+  const img = it.uri ? <Image source={{ uri: it.uri }} style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip }} /> : (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
       <Prenda tipo={tipoDe(it)} hex={it.hex} hex2={it.hex2} alto={it.alto} suela={it.suela} size={Math.min(w, h) * 0.85} />
     </View>
+  );
+  if (!zoom) return img;
+  return (
+    <Pressable onPress={() => verImagen(it.uri ? { uri: it.uri } : { tipo: tipoDe(it), hex: it.hex, hex2: it.hex2, alto: it.alto, suela: it.suela }, it.nombre || it.cat, [it.cat, it.color].filter(Boolean).join(' · '))}>
+      {img}
+      {w >= 40 ? <View style={{ position: 'absolute', right: 3, bottom: 3, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 8, paddingHorizontal: 3 }}><Text selectable={false} style={{ fontSize: 9, color: '#FFF' }}>🔍</Text></View> : null}
+    </Pressable>
   );
 }
 
@@ -101,6 +108,7 @@ function Hoja({ visible, onClose, onSave }) {
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
               <Image source={{ uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
+              <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text>
             </Press>
           ) : (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
@@ -537,7 +545,7 @@ export default function Armario() {
             {lista.map((it, i) => (
               <FadeIn key={it.id} delay={Math.min(i, 12) * 40}>
                 <Press onLongPress={() => borrar(it)} onPress={() => setVer(it)} style={{ width: CELL }}>
-                  <Foto it={it} w={CELL} h={CELL * 1.2} />
+                  <Foto it={it} w={CELL} h={CELL * 1.2} zoom={false} />
                   <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: it.hex, borderWidth: 2, borderColor: C.white }} />
                   <Text selectable={false} style={[T.small, { marginTop: 3 }]} numberOfLines={1}>{it.nombre || it.cat}</Text>
                 </Press>
