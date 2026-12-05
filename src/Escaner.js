@@ -7,7 +7,7 @@ import { C, T, card } from './theme';
 import { FadeIn, Press, Button, Prenda, Muneco, Text } from './ui';
 import { tomarFoto, achicar, guardarFoto } from './fotos';
 import { reconocerPrenda, leerClave, SIN_CLAVE } from './ia';
-import { leer, guardar, leerArmario, guardarArmario, catDe, outfitsCon, TIPOS } from './armario';
+import { leer, guardar, leerArmario, guardarArmario, catDe, outfitsCon, TIPOS , POR_DENTRO } from './armario';
 import { TIPO_COLOR } from './data';
 import { setPantalla } from './contexto';
 import { verImagen } from './Visor';
@@ -195,7 +195,7 @@ export default function Escaner({ visible, onClose }) {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
                     {res.buenos.slice(0, 5).map((o, i) => (
                       <View key={i} style={[card, { padding: 8, marginRight: 10, alignItems: 'center', width: 150 }]}>
-                        <Muneco ropa={{ ...o.ropa, dentro: ['polo', 'oxford', 'lino'].includes(o.ropa.arriba.tipo) }} height={180} />
+                        <Muneco ropa={{ ...o.ropa, dentro: POR_DENTRO.includes(o.ropa.arriba.tipo) }} height={180} />
                         <Text numberOfLines={2} style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{o.piezas.map((p) => (p.id === 'nuevo' ? '⭐ ' + (p.nombre || 'Nueva') : p.nombre || p.color)).join(' + ')}</Text>
                         <Text style={{ fontSize: 12, fontWeight: '700', color: C.good }}>{o.rev.nota}/10</Text>
                       </View>

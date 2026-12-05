@@ -1,6 +1,7 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { TIPOS } from './armario';
 import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS, COLORES, colorCercano } from './data';
 
 // ---------- Clave gratis de Groq (IA rápida que sí puede ver fotos) ----------
@@ -205,7 +206,7 @@ export async function analizarSelfie(base64) {
 }
 
 // Para el armario: reconoce la prenda de la foto
-const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, hoodie (sudadera con capucha), overshirt (chaqueta/camisa gruesa), blazer, bomber (chaqueta bomber), track (chaqueta deportiva con cierre), chino (pantalón largo de tela), jeans, shorts, joggers (pantalón deportivo), cargo (pantalón con bolsillos a los lados), tenis, mocasines, botas, sandalias (sandalias o chancletas), reloj, cinturon, cadena, gafas, gorra';
+const TIPOS_IA = () => Object.values(TIPOS).flat().map(([k, n]) => `${k} (${n})`).join(', ');
 export async function reconocerPrenda(base64) {
   const colores = COLORES.map((c) => `${c.name} ${c.hex}`).join(' | ');
   const texto =
@@ -214,7 +215,7 @@ export async function reconocerPrenda(base64) {
     'Detecta TODOS los colores de la prenda (fondo de la tela, rayas, logos, cuadros, costuras de otro color, suela, cordones), del que más ocupa al que menos. ' +
     'Para cada color da su código hex lo más exacto posible y el nombre más parecido de esta lista: ' + colores + '. ' +
     'Responde SOLO con JSON válido: ' +
-    '{"tipo":"uno de: ' + TIPOS_IA + '","nombre":"nombre corto en español, ej. Polo de punto",' +
+    '{"tipo":"uno de: ' + TIPOS_IA() + '","nombre":"nombre corto en español, ej. Polo de punto",' +
     '"estampado":"liso | rayas | cuadros | logo | estampado | dos tonos",' +
     '"colores":[{"nombre":"Verde Kelly","hex":"#2E9E4F","porcentaje":60},{"nombre":"Blanco óptico","hex":"#FFFFFF","porcentaje":40}]}';
   const t = await preguntar([
@@ -277,7 +278,7 @@ export function instruccionesEstilista(ctx) {
     'Eres "Leo", el estilista personal de la app Best Outfits. Eres experto en colorimetría, moda masculina casual y Old Money. ' +
     'Hablas en español, en tono cercano y alegre, como un amigo que sabe mucho de ropa, y explicas como a un principiante: frases cortas, paso a paso, ' +
     'sin palabras raras (si usas una palabra de moda, explícala entre paréntesis). Usa emojis con moderación.\n\n' +
-    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Se viste en 3 estilos: Casual, Old Money y Sport/Street (tiene MUCHA ropa deportiva). Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' +
+    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Quiere aprender a vestir bien con CUALQUIER tipo de ropa y estilo: Casual, Old Money, Sport/Street (tiene MUCHA ropa deportiva), Verano/Lino (usa mucho lino), Elegante e Invierno. Dale variedad y nuevas ideas. Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' +
     `Su paleta: ${PALETA}.\nColores a evitar cerca de la cara: ${EVITAR}.\n` +
     'Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal dorado; ' +
     'camisa de botones y polo de punto por dentro con cinturón; camiseta y suéter por fuera; pantalón que toque apenas el zapato.\n\n' +
@@ -291,7 +292,7 @@ export function instruccionesEstilista(ctx) {
     '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
     '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +
     '  [[OUTFIT nombre=Nombre corto; estilo=Casual|Old Money|Sport/Street; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex; gorra=#hex]]\n' +
-    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip, hoodie. encima (opcional): overshirt, blazer, bomber, track (chaqueta deportiva tipo Off-White/Amiri). abajo: chino, jeans, shorts, pantalon, joggers, cargo. zapatos: tenis, mocasines, botas, sandalias. Opcional: gorra=#hex. Para tenis de dos colores usa zapatos=tenis:#base+#detalle (ej. Amiri verde y blanco: tenis:#FFFFFF+#2E9E4F).\n' +
+    '  tipos de arriba: ' + TIPOS.Arriba.map(([k]) => k).join(', ') + '. encima (opcional): ' + TIPOS.Encima.map(([k]) => k).join(', ') + '. abajo: ' + TIPOS.Abajo.map(([k]) => k).join(', ') + '. zapatos: ' + TIPOS.Zapatos.map(([k]) => k).join(', ') + '. Opcional: gorra=#hex. Para tenis de dos colores usa zapatos=tenis:#base+#detalle (ej. Amiri verde y blanco: tenis:#FFFFFF+#2E9E4F).\n' +
     '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van.\n' +
     '- Si el outfit usa ropa de SU armario, agrega también una línea [[ROPA id1,id2,id3]] con los id de esas prendas para que la app muestre sus fotos.\n' +
     '- Si le falta algo para un outfit, dile qué comprar y de qué color.\n' +

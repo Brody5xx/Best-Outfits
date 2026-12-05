@@ -5,7 +5,7 @@ import { C, T, card } from './theme';
 import { Press, Chip, Muneco, Prenda, Text } from './ui';
 import { COL, colorPorHex } from './data';
 import { SelectorColor, NombreColor } from './SelectorColor';
-import { TIPOS, revisar } from './armario';
+import { TIPOS, revisar , POR_DENTRO } from './armario';
 import { anotar } from './logros';
 import { setPantalla, ropaTxt } from './contexto';
 
@@ -58,7 +58,7 @@ export default function Vestidor() {
   };
 
   const colorNota = n >= 8 ? C.good : n >= 5 ? C.warn : C.bad;
-  const ropa = { ...r, cinturon: r.cinturon, dentro: ['polo', 'oxford', 'lino'].includes(r.arriba.tipo) };
+  const ropa = { ...r, cinturon: r.cinturon, dentro: POR_DENTRO.includes(r.arriba.tipo) };
 
   return (
     <View style={[card, { padding: 16 }]}>

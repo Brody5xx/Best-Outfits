@@ -16,6 +16,11 @@ export const COL = {
   jean: { name: 'Jean oscuro', hex: '#2E3F5C', L: 26 },
   negro: { name: 'Negro', hex: '#1A1A1A', L: 8 },
   hueso: { name: 'Blanco hueso', hex: '#F4EFE6', L: 95 },
+  ladrillo: { name: 'Rojo ladrillo', hex: '#8B3A2B', L: 30 },
+  moka: { name: 'Moka', hex: '#6F4E37', L: 33 },
+  tabaco: { name: 'Tabaco', hex: '#8B5A2B', L: 40 },
+  militar: { name: 'Verde militar', hex: '#4B5320', L: 30 },
+  panama: { name: 'Paja', hex: '#E5DCC5', L: 86 },
 };
 
 export const SEASON = {
@@ -126,8 +131,8 @@ export const OUTFITS = {
       ropa: r(z('hoodie', COL.oliva), z('joggers', COL.carbon), z('tenis', COL.crema)),
       pieces: [p('Arriba', 'Hoodie verde oliva', COL.oliva, 'hoodie'), p('Abajo', 'Joggers gris carbón', COL.carbon, 'joggers'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
     { when: 'Salir con amigos', name: 'Street con bomber', tip: 'Camiseta clara + bomber oscuro + cargo: el look street más fácil. La gorra es opcional.',
-      ropa: r(z('camiseta', COL.crema), z('cargo', COL.negro), z('tenis', COL.crema), { encima: z('bomber', { hex: '#4B5320' }), gorra: COL.marino.hex }),
-      pieces: [p('Encima', 'Bomber verde militar', { hex: '#4B5320' }, 'bomber'), p('Debajo', 'Camiseta crema', COL.crema, 'camiseta'), p('Abajo', 'Cargo negro', COL.negro, 'cargo'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
+      ropa: r(z('camiseta', COL.crema), z('cargo', COL.negro), z('tenis', COL.crema), { encima: z('bomber', COL.militar), gorra: COL.marino.hex }),
+      pieces: [p('Encima', 'Bomber verde militar', COL.militar, 'bomber'), p('Debajo', 'Camiseta crema', COL.crema, 'camiseta'), p('Abajo', 'Cargo negro', COL.negro, 'cargo'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
     { when: 'Hoodie + jeans', name: 'Mezcla sport y casual', tip: 'Lo deportivo arriba y lo casual abajo (o al revés) se ve más pensado que todo deportivo.',
       ropa: r(z('hoodie', COL.vino), z('jeans', COL.jean), z('tenis', COL.crema)),
       pieces: [p('Arriba', 'Hoodie burgundy', COL.vino, 'hoodie'), p('Abajo', 'Jeans azul oscuro', COL.jean, 'jeans'), p('Zapatos', 'Tenis crema', COL.crema, 'tenis')] },
@@ -137,6 +142,48 @@ export const OUTFITS = {
     { when: 'Noche street', name: 'Todo oscuro con detalle', tip: 'Negro y carbón con un solo detalle de color de tu paleta (la gorra o los tenis).',
       ropa: r(z('hoodie', COL.carbon), z('cargo', COL.negro), z('botas', COL.choco), { gorra: COL.terra.hex }),
       pieces: [p('Arriba', 'Hoodie gris carbón', COL.carbon, 'hoodie'), p('Abajo', 'Cargo negro', COL.negro, 'cargo'), p('Zapatos', 'Botas chocolate', COL.choco, 'botas'), p('Gorra', 'Terracota', COL.terra, 'gorra')] },
+  ],
+  verano: [
+    { when: 'Playa o calor', name: 'Lino total', tip: 'Camisa de lino abierta un botón y pantalón de lino con cordón: fresco y elegante. El lino arrugado está bien.',
+      ropa: r(z('lino', COL.crema), z('lino-pantalon', COL.khaki), z('alpargatas', COL.marino), { sombrero: '#E5DCC5' }),
+      pieces: [p('Arriba', 'Camisa de lino crema', COL.crema, 'lino'), p('Abajo', 'Pantalón de lino beige', COL.khaki, 'lino-pantalon'), p('Zapatos', 'Alpargatas azul marino', COL.marino, 'alpargatas'), p('Sombrero', 'Panamá', COL.panama, 'sombrero')] },
+    { when: 'Tarde de verano', name: 'Camisa cubana + shorts', tip: 'La camisa cubana va por fuera. Los shorts arriba de la rodilla.',
+      ropa: r(z('cubana', COL.terra), z('shorts-lino', COL.crema), z('slides', COL.choco)),
+      pieces: [p('Arriba', 'Camisa cubana terracota', COL.terra, 'cubana'), p('Abajo', 'Shorts de lino crema', COL.crema, 'shorts-lino'), p('Zapatos', 'Slides café', COL.choco, 'slides')] },
+    { when: 'Cena con calor', name: 'Guayabera elegante', tip: 'La guayabera es elegante y fresca: perfecta para eventos con calor. Con mocasines sin medias.',
+      ropa: r(z('guayabera', COL.hueso), z('lino-pantalon', COL.marino), z('mocasines', COL.camel)),
+      pieces: [p('Arriba', 'Guayabera blanco hueso', COL.hueso, 'guayabera'), p('Abajo', 'Pantalón de lino marino', COL.marino, 'lino-pantalon'), p('Zapatos', 'Mocasines camel', COL.camel, 'mocasines')] },
+    { when: 'Paseo', name: 'Polo + bermuda', tip: 'Polo de color de tu paleta, bermuda neutra y náuticos: verano clásico.',
+      ropa: r(z('polo', COL.bosque), z('shorts', COL.khaki), z('nauticos', COL.choco), { dentro: false }),
+      pieces: [p('Arriba', 'Polo verde bosque', COL.bosque, 'polo'), p('Abajo', 'Shorts chino khaki', COL.khaki, 'shorts'), p('Zapatos', 'Náuticos café', COL.choco, 'nauticos')] },
+  ],
+  elegante: [
+    { when: 'Boda o evento', name: 'Blazer + pantalón de vestir', tip: 'Camisa de vestir por dentro, cinturón y zapatos del mismo café. Sin corbata para algo moderno.',
+      ropa: r(z('vestir', COL.hueso), z('vestir-pantalon', COL.carbon), z('derby', COL.choco), { encima: z('blazer', COL.marino), cinturon: COL.choco.hex }),
+      pieces: [p('Blazer', 'Azul marino', COL.marino, 'blazer'), p('Camisa', 'De vestir blanco hueso', COL.hueso, 'vestir'), p('Abajo', 'Pantalón de vestir carbón', COL.carbon, 'vestir-pantalon'), p('Zapatos', 'Zapatos de vestir café', COL.choco, 'derby')] },
+    { when: 'Cena elegante', name: 'Cuello alto + blazer', tip: 'El cuello alto con blazer es elegante sin corbata. Muy de película.',
+      ropa: r(z('cuello-alto', COL.choco), z('vestir-pantalon', COL.camel), z('derby', COL.choco), { encima: z('blazer', COL.carbon) }),
+      pieces: [p('Encima', 'Blazer gris carbón', COL.carbon, 'blazer'), p('Arriba', 'Cuello alto chocolate', COL.choco, 'cuello-alto'), p('Abajo', 'Pantalón camel', COL.camel, 'vestir-pantalon'), p('Zapatos', 'Zapatos de vestir', COL.choco, 'derby')] },
+    { when: 'Oficina', name: 'Smart casual', tip: 'Polo manga larga por dentro, pantalón plisado y mocasines: elegante pero cómodo.',
+      ropa: r(z('polo-ml', COL.marino), z('plisado', COL.khaki), z('mocasines', COL.choco), { cinturon: COL.choco.hex }),
+      pieces: [p('Arriba', 'Polo manga larga marino', COL.marino, 'polo-ml'), p('Abajo', 'Pantalón plisado khaki', COL.khaki, 'plisado'), p('Zapatos', 'Mocasines chocolate', COL.choco, 'mocasines')] },
+    { when: 'Evento de día con calor', name: 'Blazer de lino', tip: 'El blazer de lino es más fresco y relajado: perfecto para el Caribe.',
+      ropa: r(z('camiseta', COL.hueso), z('lino-pantalon', COL.crema), z('mocasines', COL.camel), { encima: z('blazer-lino', COL.oliva) }),
+      pieces: [p('Encima', 'Blazer de lino oliva', COL.oliva, 'blazer-lino'), p('Arriba', 'Camiseta blanco hueso', COL.hueso, 'camiseta'), p('Abajo', 'Pantalón de lino crema', COL.crema, 'lino-pantalon'), p('Zapatos', 'Mocasines camel', COL.camel, 'mocasines')] },
+  ],
+  invierno: [
+    { when: 'Frío elegante', name: 'Abrigo camel', tip: 'Un abrigo camel largo es la prenda más elegante de invierno. Debajo, colores oscuros.',
+      ropa: r(z('cuello-alto', COL.negro), z('vestir-pantalon', COL.carbon), z('botas', COL.choco), { encima: z('abrigo', COL.camel) }),
+      pieces: [p('Encima', 'Abrigo largo camel', COL.camel, 'abrigo'), p('Arriba', 'Cuello alto negro', COL.negro, 'cuello-alto'), p('Abajo', 'Pantalón carbón', COL.carbon, 'vestir-pantalon'), p('Zapatos', 'Botas Chelsea chocolate', COL.choco, 'botas')] },
+    { when: 'Fin de semana con frío', name: 'Cuadros y chaleco', tip: 'Camisa de cuadros + chaleco acolchado + pana: look de montaña con tus colores tierra.',
+      ropa: r(z('franela', COL.ladrillo), z('pana', COL.moka), z('chukka', COL.camel), { encima: z('chaleco-puffer', COL.bosque), beanie: COL.oliva.hex }),
+      pieces: [p('Encima', 'Chaleco acolchado verde bosque', COL.bosque, 'chaleco-puffer'), p('Arriba', 'Camisa de cuadros ladrillo', COL.ladrillo, 'franela'), p('Abajo', 'Pantalón de pana moka', COL.moka, 'pana'), p('Zapatos', 'Botines chukka camel', COL.camel, 'chukka')] },
+    { when: 'Noche fría', name: 'Cuero + jeans', tip: 'Chaqueta de cuero café (no negra, por tu paleta) sobre hoodie o camiseta oscura.',
+      ropa: r(z('crewneck', COL.carbon), z('jeans-slim', COL.jean), z('botas', COL.choco), { encima: z('cuero', COL.choco) }),
+      pieces: [p('Encima', 'Chaqueta de cuero café', COL.choco, 'cuero'), p('Arriba', 'Sudadera gris carbón', COL.carbon, 'crewneck'), p('Abajo', 'Jeans slim oscuro', COL.jean, 'jeans-slim'), p('Zapatos', 'Botas chocolate', COL.choco, 'botas')] },
+    { when: 'Universidad o casual', name: 'Cárdigan', tip: 'El cárdigan abierto sobre camiseta es Old Money relajado.',
+      ropa: r(z('cardigan', COL.oliva), z('chino', COL.crema), z('nauticos', COL.choco)),
+      pieces: [p('Arriba', 'Cárdigan verde oliva', COL.oliva, 'cardigan'), p('Abajo', 'Chino crema', COL.crema, 'chino'), p('Zapatos', 'Náuticos café', COL.choco, 'nauticos')] },
   ],
   oldmoney: [
     { when: 'Almuerzo o cita', name: 'Polo de punto clásico', tip: 'Polo de punto por dentro del pantalón, con cinturón del mismo café que los mocasines.',
@@ -164,6 +211,21 @@ export const GEN_OLDMONEY = {
   arriba: [['Polo de punto', COL.crema, 'polo'], ['Polo de punto', COL.bosque, 'polo'], ['Camisa Oxford', COL.hueso, 'oxford'], ['Quarter-zip', COL.bosque, 'quarterzip'], ['Suéter', COL.camel, 'sueter'], ['Camisa de lino', COL.crema, 'lino'], ['Polo', COL.vino, 'polo']],
   abajo: [['Chino', COL.marino, 'chino'], ['Chino', COL.camel, 'chino'], ['Chino', COL.khaki, 'chino'], ['Pantalón', COL.carbon, 'pantalon'], ['Pantalón de lino', COL.crema, 'chino']],
   zapatos: [['Mocasines', COL.choco, 'mocasines'], ['Mocasines', COL.vino, 'mocasines'], ['Mocasines', COL.camel, 'mocasines']],
+};
+export const GEN_VERANO = {
+  arriba: [['Camisa de lino', COL.crema, 'lino'], ['Camisa cubana', COL.terra, 'cubana'], ['Guayabera', COL.hueso, 'guayabera'], ['Camisa estampada', COL.teal, 'estampada'], ['Polo', COL.bosque, 'polo'], ['Camiseta', COL.oliva, 'camiseta'], ['Camisa de lino', COL.oliva, 'lino']],
+  abajo: [['Pantalón de lino', COL.khaki, 'lino-pantalon'], ['Pantalón de lino', COL.crema, 'lino-pantalon'], ['Shorts de lino', COL.crema, 'shorts-lino'], ['Shorts chino', COL.khaki, 'shorts'], ['Shorts de lino', COL.marino, 'shorts-lino']],
+  zapatos: [['Alpargatas', COL.marino, 'alpargatas'], ['Mocasines', COL.camel, 'mocasines'], ['Náuticos', COL.choco, 'nauticos'], ['Slides', COL.choco, 'slides'], ['Sandalias', COL.camel, 'sandalias']],
+};
+export const GEN_ELEGANTE = {
+  arriba: [['Camisa de vestir', COL.hueso, 'vestir'], ['Cuello alto', COL.choco, 'cuello-alto'], ['Polo manga larga', COL.marino, 'polo-ml'], ['Camisa Oxford', COL.crema, 'oxford'], ['Cuello alto', COL.negro, 'cuello-alto']],
+  abajo: [['Pantalón de vestir', COL.carbon, 'vestir-pantalon'], ['Pantalón plisado', COL.khaki, 'plisado'], ['Pantalón de vestir', COL.marino, 'vestir-pantalon'], ['Pantalón plisado', COL.camel, 'plisado']],
+  zapatos: [['Zapatos de vestir', COL.choco, 'derby'], ['Mocasines', COL.vino, 'mocasines'], ['Botines chukka', COL.camel, 'chukka']],
+};
+export const GEN_INVIERNO = {
+  arriba: [['Cuello alto', COL.negro, 'cuello-alto'], ['Suéter', COL.camel, 'sueter'], ['Camisa de cuadros', COL.ladrillo, 'franela'], ['Cárdigan', COL.oliva, 'cardigan'], ['Sudadera', COL.carbon, 'crewneck'], ['Polo rugby', COL.marino, 'rugby']],
+  abajo: [['Pantalón de pana', COL.moka, 'pana'], ['Jeans slim', COL.jean, 'jeans-slim'], ['Pantalón de vestir', COL.carbon, 'vestir-pantalon'], ['Chino', COL.crema, 'chino']],
+  zapatos: [['Botas Chelsea', COL.choco, 'botas'], ['Botines chukka', COL.camel, 'chukka'], ['Botas de trabajo', COL.tabaco, 'botas-trabajo']],
 };
 export const GEN = {
   arriba: [

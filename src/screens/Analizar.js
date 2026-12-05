@@ -5,7 +5,7 @@ import { C, T, card } from '../theme';
 import { FadeIn, Chip, Button, Press, Prenda, Muneco, Text } from '../ui';
 import { BASE, ACCENTS, EXTRAS, AVOID, COL } from '../data';
 import { tomarFoto, achicar, guardarFoto, borrarFoto } from '../fotos';
-import { leer, guardar, leerArmario, resumenArmario, KEY_LOOKS } from '../armario';
+import { leer, guardar, leerArmario, resumenArmario, KEY_LOOKS, TIPOS } from '../armario';
 import { Alert, Pressable } from 'react-native';
 import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
@@ -87,7 +87,12 @@ function hexDe(hex, nombre) {
 function dibujoDe(prenda, parte) {
   const t = ((prenda || '') + ' ').toLowerCase();
   const reglas = [
-    [/polo/, 'polo'], [/lino/, 'lino'], [/camisa|oxford/, 'oxford'], [/quarter|cierre/, 'quarterzip'], [/hoodie|sudadera|capucha/, 'hoodie'], [/su[eé]ter|sweater/, 'sueter'], [/bomber/, 'bomber'], [/track|off.?white|chaqueta deportiva/, 'track'], [/jogger|deportivo|chándal|chandal|sweatpant/, 'joggers'], [/cargo/, 'cargo'], [/gorra|cap/, 'gorra'],
+    [/rugby/, 'rugby'], [/polo.*manga larga/, 'polo-ml'], [/polo/, 'polo'], [/guayabera/, 'guayabera'], [/cubana|resort|cuello abierto/, 'cubana'], [/estampad|floral|hawai/, 'estampada'], [/cuadros|franela/, 'franela'],
+    [/camisa (de )?mezclilla|camisa (de )?jean/, 'camisa-jean'], [/pantal[oó]n (de )?lino/, 'lino-pantalon'], [/short.*lino/, 'shorts-lino'], [/short.*(jean|mezclilla)/, 'shorts-jean'], [/short.*deport/, 'shorts-deporte'], [/bermuda/, 'bermuda-cargo'],
+    [/lino/, 'lino'], [/vestir|formal/, 'vestir'], [/camisa|oxford/, 'oxford'], [/henley/, 'henley'], [/oversize/, 'oversize'], [/sin mangas|tank|musculosa/, 'tank'], [/manga larga/, 'manga-larga'],
+    [/c[aá]rdigan/, 'cardigan'], [/cuello alto|turtleneck/, 'cuello-alto'], [/chaleco.*(puffer|acolchad)/, 'chaleco-puffer'], [/chaleco/, 'chaleco-sueter'], [/puffer|acolchad/, 'puffer'], [/cuero/, 'cuero'], [/varsity|universitaria/, 'varsity'], [/harrington/, 'harrington'],
+    [/chaqueta (de )?(jean|mezclilla)/, 'chaqueta-jean'], [/abrigo|overcoat/, 'abrigo'], [/gabardina|trench/, 'trench'], [/plisad/, 'plisado'], [/pana|corduroy/, 'pana'], [/slim/, 'jeans-slim'], [/baggy|ancho/, 'jeans-ancho'],
+    [/n[aá]utico/, 'nauticos'], [/alpargata|espadrille/, 'alpargatas'], [/chukka|desert/, 'chukka'], [/bota.*trabajo/, 'botas-trabajo'], [/derby|oxford shoe|zapato de vestir/, 'derby'], [/slide|chancleta/, 'slides'], [/quarter|cierre/, 'quarterzip'], [/hoodie|sudadera|capucha/, 'hoodie'], [/su[eé]ter|sweater/, 'sueter'], [/bomber/, 'bomber'], [/track|off.?white|chaqueta deportiva/, 'track'], [/jogger|deportivo|chándal|chandal|sweatpant/, 'joggers'], [/cargo/, 'cargo'], [/gorra|cap/, 'gorra'],
     [/blazer|saco/, 'blazer'], [/chaqueta|overshirt|jacket/, 'overshirt'], [/camiseta|t-shirt|playera|franela/, 'camiseta'],
     [/short|bermuda/, 'shorts'], [/jean/, 'jeans'], [/pantal|chino/, 'chino'],
     [/sandalia|chancleta|chinela/, 'sandalias'], [/tenis|sneaker|zapatilla/, 'tenis'], [/mocas|loafer/, 'mocasines'], [/bota/, 'botas'], [/zapato/, 'mocasines'],
@@ -128,8 +133,9 @@ function ResultadoOutfit({ d }) {
     cinturon: COL.choco.hex,
     metal: jo && /plat/i.test(jo.alternativa || jo.recomendacion || '') ? 'plata' : 'oro',
   };
-  if (!['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip', 'hoodie'].includes(ropaIdeal.arriba.tipo)) ropaIdeal.arriba.tipo = 'camiseta';
-  if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(ropaIdeal.abajo.tipo)) ropaIdeal.abajo.tipo = 'chino';
+  if (!TIPOS.Arriba.some(([k]) => k === ropaIdeal.arriba.tipo)) ropaIdeal.arriba.tipo = 'camiseta';
+  if (!TIPOS.Abajo.some(([k]) => k === ropaIdeal.abajo.tipo)) ropaIdeal.abajo.tipo = 'chino';
+  if (!TIPOS.Zapatos.some(([k]) => k === ropaIdeal.zapatos.tipo)) ropaIdeal.zapatos.tipo = 'tenis';
   const nota = parseInt(d.nota, 10);
 
   return (

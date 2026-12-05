@@ -6,7 +6,7 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Muneco, ColorBar, Text } from '../ui';
 import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
 import { tomarFoto, achicar } from '../fotos';
-import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO } from '../armario';
+import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, POR_DENTRO, TIPOS } from '../armario';
 import { anotar } from '../logros';
 import ClaveIA from '../ClaveIA';
 import { getPantalla, setPantalla, getCaptura } from '../contexto';
@@ -58,12 +58,13 @@ function leerOutfit(v) {
       if (h) r[key] = { tipo: (tipo || '').toLowerCase(), hex: h[0], hex2: h2 && h2[1] ? h2[1] : undefined };
     }
   });
-  const okArriba = ['camiseta', 'polo', 'oxford', 'lino', 'sueter', 'quarterzip', 'hoodie'];
+  const ids = (c) => TIPOS[c].map(([k]) => k);
+  const okArriba = ids('Arriba');
   if (!r.arriba || !r.abajo || !r.zapatos) return null;
   if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
-  if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
-  if (!['tenis', 'mocasines', 'botas', 'sandalias'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
-  if (r.encima && !['overshirt', 'blazer', 'bomber', 'track'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
+  if (!ids('Abajo').includes(r.abajo.tipo) && r.abajo.tipo !== 'pantalon') r.abajo.tipo = 'chino';
+  if (!ids('Zapatos').includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
+  if (r.encima && !ids('Encima').includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
   return r;
 }
 
@@ -96,7 +97,7 @@ function TarjetaOutfit({ v }) {
   const r = leerOutfit(v);
   if (!r) return null;
   const rev = revisar(r);
-  const ropa = { ...r, dentro: ['polo', 'oxford', 'lino'].includes(r.arriba.tipo) };
+  const ropa = { ...r, dentro: POR_DENTRO.includes(r.arriba.tipo) };
   return (
     <View style={{ backgroundColor: C.bg, borderRadius: 16, padding: 10, marginVertical: 8, flexDirection: 'row', gap: 10, alignSelf: 'stretch', alignItems: 'flex-start' }}>
       <Muneco ropa={ropa} height={190} />

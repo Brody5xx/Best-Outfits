@@ -17,12 +17,28 @@ export const guardarArmario = (l) => guardar(KEY, l);
 
 // Qué dibujos hay en cada categoría
 export const TIPOS = {
-  Arriba: [['camiseta', 'Camiseta'], ['polo', 'Polo'], ['oxford', 'Camisa'], ['lino', 'Camisa de lino'], ['sueter', 'Suéter'], ['quarterzip', 'Quarter-zip'], ['hoodie', 'Hoodie / sudadera']],
-  Encima: [['overshirt', 'Overshirt / chaqueta'], ['blazer', 'Blazer'], ['bomber', 'Bomber'], ['track', 'Chaqueta deportiva']],
-  Abajo: [['chino', 'Chino / pantalón'], ['jeans', 'Jeans'], ['shorts', 'Shorts'], ['joggers', 'Joggers / deportivo'], ['cargo', 'Cargo']],
-  Zapatos: [['tenis', 'Tenis'], ['mocasines', 'Mocasines'], ['botas', 'Botas'], ['sandalias', 'Sandalias / chancletas']],
-  Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['gafas', 'Gafas'], ['gorra', 'Gorra']],
+  Arriba: [['camiseta', 'Camiseta'], ['oversize', 'Camiseta oversize'], ['manga-larga', 'Camiseta manga larga'], ['henley', 'Henley (con botones)'], ['tank', 'Camiseta sin mangas'],
+    ['polo', 'Polo / polo de punto'], ['polo-ml', 'Polo manga larga'], ['rugby', 'Polo rugby (rayas)'], ['oxford', 'Camisa Oxford'], ['vestir', 'Camisa de vestir'],
+    ['lino', 'Camisa de lino'], ['cubana', 'Camisa cubana / resort'], ['guayabera', 'Guayabera'], ['estampada', 'Camisa estampada'], ['franela', 'Camisa de cuadros / franela'],
+    ['camisa-jean', 'Camisa de mezclilla'], ['sueter', 'Suéter'], ['crewneck', 'Sudadera sin capucha'], ['cardigan', 'Cárdigan'], ['cuello-alto', 'Cuello alto (turtleneck)'],
+    ['quarterzip', 'Quarter-zip'], ['chaleco-sueter', 'Chaleco de punto'], ['hoodie', 'Hoodie / sudadera']],
+  Encima: [['overshirt', 'Overshirt / sobrecamisa'], ['blazer', 'Blazer'], ['blazer-lino', 'Blazer de lino'], ['bomber', 'Bomber'], ['track', 'Chaqueta deportiva'],
+    ['chaqueta-jean', 'Chaqueta de mezclilla'], ['cuero', 'Chaqueta de cuero'], ['harrington', 'Chaqueta Harrington'], ['varsity', 'Chaqueta varsity'],
+    ['puffer', 'Chaqueta acolchada (puffer)'], ['chaleco-puffer', 'Chaleco acolchado'], ['abrigo', 'Abrigo largo'], ['trench', 'Gabardina (trench)']],
+  Abajo: [['chino', 'Chino'], ['lino-pantalon', 'Pantalón de lino'], ['vestir-pantalon', 'Pantalón de vestir'], ['plisado', 'Pantalón plisado'], ['pana', 'Pantalón de pana'],
+    ['jeans', 'Jeans recto'], ['jeans-slim', 'Jeans slim'], ['jeans-ancho', 'Jeans anchos (baggy)'], ['cargo', 'Cargo'], ['joggers', 'Joggers'], ['track-pantalon', 'Pantalón deportivo con franjas'],
+    ['shorts', 'Shorts chino'], ['shorts-lino', 'Shorts de lino'], ['shorts-jean', 'Shorts de mezclilla'], ['shorts-deporte', 'Shorts deportivos'], ['bermuda-cargo', 'Bermuda cargo']],
+  Zapatos: [['tenis', 'Tenis'], ['tenis-alto', 'Tenis altos'], ['tenis-correr', 'Tenis de correr'], ['mocasines', 'Mocasines'], ['derby', 'Zapatos de vestir'], ['nauticos', 'Náuticos'],
+    ['alpargatas', 'Alpargatas'], ['chukka', 'Botines chukka'], ['botas', 'Botas Chelsea'], ['botas-trabajo', 'Botas de trabajo'], ['sandalias', 'Sandalias'], ['slides', 'Chancletas / slides']],
+  Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['gafas', 'Gafas'], ['gorra', 'Gorra'],
+    ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bufanda', 'Bufanda'], ['mochila', 'Mochila'], ['bolso', 'Bolso cruzado'], ['calcetines', 'Medias']],
 };
+// Camisas que van por dentro del pantalón (con cinturón)
+export const CALIENTE = ['sueter', 'quarterzip', 'hoodie', 'crewneck', 'cardigan', 'cuello-alto', 'manga-larga', 'rugby', 'franela'];
+export const FRESCO = ['lino', 'cubana', 'guayabera', 'estampada', 'tank', 'shorts', 'shorts-lino', 'shorts-jean', 'shorts-deporte', 'bermuda-cargo', 'lino-pantalon'];
+export const POR_DENTRO = ['polo', 'polo-ml', 'oxford', 'vestir', 'lino', 'camisa-jean', 'franela', 'rugby'];
+export const nombreTipo = (t) => { for (const c of Object.keys(TIPOS)) { const x = TIPOS[c].find(([k]) => k === t); if (x) return x[1]; } return t; };
+
 export function catDe(tipo) {
   for (const c of Object.keys(TIPOS)) if (TIPOS[c].some(([t]) => t === tipo)) return c;
   return 'Arriba';
@@ -42,7 +58,7 @@ export function revisar(r) {
   const top = r.encima || r.arriba;
   const colores = new Set([r.arriba?.hex, r.encima?.hex, r.abajo?.hex, r.zapatos?.hex, ...(r.arriba?.extras || []), ...(r.abajo?.extras || [])].filter(Boolean).map((h) => h.toLowerCase()));
   const detalleMalo = (r.arriba?.extras || []).find((h) => esEvitar(h));
-  const dentro = ['polo', 'oxford', 'lino'].includes(r.arriba?.tipo);
+  const dentro = POR_DENTRO.includes(r.arriba?.tipo);
   const reglas = [
     { ok: !esEvitar(r.arriba?.hex) && !r.arriba?.otro && !detalleMalo, pts: 3, t: 'Arriba, un color de tu paleta', mal: detalleMalo && !esEvitar(r.arriba?.hex) ? 'La prenda de arriba tiene mucho de un color que debes evitar cerca de la cara.' : 'El color de arriba no es de tu paleta: te apaga la cara.' },
     { ok: Math.abs(luz(top?.hex) - luz(r.abajo?.hex)) >= 22, pts: 2, t: 'Claro con oscuro', mal: 'Arriba y abajo se parecen mucho en lo claro u oscuro.' },
@@ -116,11 +132,16 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     if (oc.arriba.includes(a.tipo)) s += 4;
     if (oc.abajo.includes(b.tipo)) s += 3;
     if (oc.zapatos.includes(z.tipo)) s += 3;
-    if (climaK === 'calor') { if (['sueter', 'quarterzip', 'hoodie'].includes(a.tipo)) s -= 8; if (b.tipo === 'shorts' || a.tipo === 'lino') s += 2; }
-    if (climaK === 'frio') { if (['sueter', 'quarterzip', 'hoodie'].includes(a.tipo)) s += 3; if (b.tipo === 'shorts') s -= 6; }
-    if (ocasionK === 'trabajo' && ['shorts', 'joggers', 'cargo'].includes(b.tipo)) s -= 8;
+    if (climaK === 'calor') { if (CALIENTE.includes(a.tipo)) s -= 8; if (FRESCO.includes(b.tipo) || FRESCO.includes(a.tipo)) s += 2; if (['pana', 'jeans-ancho'].includes(b.tipo)) s -= 3; }
+    if (climaK === 'frio') { if (CALIENTE.includes(a.tipo)) s += 3; if (b.tipo.startsWith('shorts') || b.tipo === 'bermuda-cargo' || ['tank', 'cubana'].includes(a.tipo)) s -= 6; }
+    if (ocasionK === 'trabajo' && (b.tipo.startsWith('shorts') || ['joggers', 'cargo', 'track-pantalon', 'bermuda-cargo', 'jeans-ancho'].includes(b.tipo) || ['tank', 'oversize', 'estampada'].includes(a.tipo))) s -= 8;
+    if (ocasionK === 'trabajo' && ['vestir', 'oxford', 'polo-ml', 'cuello-alto'].includes(a.tipo)) s += 2;
+    if (ocasionK === 'trabajo' && ['vestir-pantalon', 'plisado', 'lino-pantalon'].includes(b.tipo)) s += 2;
+    if (ocasionK === 'cita' && ['cubana', 'lino', 'cuello-alto', 'polo-ml'].includes(a.tipo)) s += 2;
+    if (ocasionK === 'gym' && !['camiseta', 'tank', 'hoodie', 'oversize'].includes(a.tipo)) s -= 6;
+    if (['street', 'casual'].includes(ocasionK) && ['oversize', 'jeans-ancho', 'cargo'].includes(a.tipo + b.tipo)) s += 1;
     if (['trabajo', 'cita'].includes(ocasionK) && a.tipo === 'hoodie') s -= 6;
-    if (ocasionK === 'gym' && ['jeans', 'chino', 'cargo', 'pantalon'].includes(b.tipo)) s -= 8;
+    if (ocasionK === 'gym' && !['joggers', 'shorts-deporte', 'shorts', 'track-pantalon'].includes(b.tipo)) s -= 8;
     if (ocasionK === 'gym' && z.tipo !== 'tenis') s -= 8;
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
@@ -128,7 +149,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
-    const c = ['polo', 'oxford', 'lino'].includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
+    const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;
     s -= 3 * ((evitar[a.id] || 0) + (evitar[b.id] || 0) * 0.5 + (evitar[z.id] || 0) * 0.3);
@@ -195,7 +216,7 @@ export function outfitsCon(item, items) {
   arr.forEach((a) => abs.forEach((b) => zps.forEach((z) => {
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
     if (enc) r.encima = { tipo: enc.tipo, hex: enc.hex };
-    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    if (POR_DENTRO.includes(a.tipo)) r.cinturon = z.hex;
     const rev = revisar(r);
     out.push({ piezas: [enc, a, b, z].filter(Boolean), ropa: r, rev });
   })));
@@ -225,7 +246,7 @@ export function maleta(items, dias, climaK) {
   const pts = {};
   A.forEach((a) => B.forEach((b) => Z.forEach((z) => {
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
-    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    if (POR_DENTRO.includes(a.tipo)) r.cinturon = z.hex;
     if (revisar(r).nota >= 8) [a, b, z].forEach((x) => { pts[x.id] = (pts[x.id] || 0) + 1; });
   })));
   const top = (l, n) => [...l].sort((x, y) => (pts[y.id] || 0) - (pts[x.id] || 0)).slice(0, n);
@@ -239,7 +260,7 @@ export function maleta(items, dias, climaK) {
   let combos = 0;
   sel.Arriba.forEach((a) => sel.Abajo.forEach((b) => sel.Zapatos.forEach((z) => {
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
-    if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
+    if (POR_DENTRO.includes(a.tipo)) r.cinturon = z.hex;
     if (revisar(r).nota >= 7) combos += 1;
   })));
   const total = Object.values(sel).reduce((s2, l) => s2 + l.length, 0);

@@ -17,7 +17,7 @@ import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos , POR_DENTRO } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla, ropaTxt } from '../contexto';
 
@@ -303,7 +303,7 @@ function Hoy({ items, onUso, diario }) {
 function MiniOutfit({ o, titulo }) {
   return (
     <View style={[card, { padding: 10, marginBottom: 10, flexDirection: 'row', gap: 10, backgroundColor: C.bg }]}>
-      <Muneco ropa={{ ...o.ropa, dentro: ['polo', 'oxford', 'lino'].includes(o.ropa.arriba.tipo) }} height={150} />
+      <Muneco ropa={{ ...o.ropa, dentro: POR_DENTRO.includes(o.ropa.arriba.tipo) }} height={150} />
       <View style={{ flex: 1 }}>
         {titulo ? <Text style={T.h3}>{titulo}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>

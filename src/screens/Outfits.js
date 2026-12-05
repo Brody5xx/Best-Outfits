@@ -3,7 +3,7 @@ import { Animated, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from '../theme';
 import { FadeIn, Chip, Button, Press, OutfitCard, ColorBar, Muneco, Prenda, Text } from '../ui';
-import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, COL } from '../data';
+import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, GEN_VERANO, GEN_ELEGANTE, GEN_INVIERNO, COL } from '../data';
 import Vestidor from '../Vestidor';
 import { TENIS, MODELOS, combinarTenis, outfitSportAlAzar } from '../tenis';
 import { leerArmario } from '../armario';
@@ -15,7 +15,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 // Arma un outfit que cumple las reglas: claro + oscuro, máximo 3 colores
 export function makeOutfit(estilo = 'casual') {
   if (estilo === 'sport') return outfitSportAlAzar();
-  const G = estilo === 'sport' ? GEN_SPORT : estilo === 'oldmoney' ? GEN_OLDMONEY : GEN;
+  const G = { oldmoney: GEN_OLDMONEY, verano: GEN_VERANO, elegante: GEN_ELEGANTE, invierno: GEN_INVIERNO }[estilo] || GEN;
   for (let i = 0; i < 200; i++) {
     const top = pick(G.arriba), bot = pick(G.abajo), shoe = pick(G.zapatos);
     const colors = new Set([top[1].hex, bot[1].hex, shoe[1].hex]);
@@ -166,7 +166,7 @@ export default function Outfits() {
           <Text style={{ color: C.panelMuted, fontSize: 13, marginTop: 10 }}>{gen.tip}</Text>
         </Animated.View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
-          {[['casual', 'Casual'], ['oldmoney', 'Old Money'], ['sport', 'Sport/Street']].map(([k, t]) => (
+          {[['casual', 'Casual'], ['oldmoney', 'Old Money'], ['sport', 'Sport/Street'], ['verano', 'Verano/Lino'], ['elegante', 'Elegante'], ['invierno', 'Invierno']].map(([k, t]) => (
             <Press key={k} onPress={() => setGenEstilo(k)} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, marginRight: 6, marginBottom: 6, backgroundColor: genEstilo === k ? C.panelText : 'transparent', borderWidth: 1, borderColor: C.panelMuted }}>
               <Text selectable={false} style={{ color: genEstilo === k ? C.panel : C.panelText, fontWeight: '700', fontSize: 13 }}>{t}</Text>
             </Press>
@@ -179,6 +179,9 @@ export default function Outfits() {
         <Chip label="Casual" active={mode === 'casual'} onPress={() => setMode('casual')} />
         <Chip label="Old Money" active={mode === 'oldmoney'} onPress={() => setMode('oldmoney')} />
         <Chip label="Sport/Street" active={mode === 'sport'} onPress={() => setMode('sport')} />
+        <Chip label="☀️ Verano/Lino" active={mode === 'verano'} onPress={() => setMode('verano')} />
+        <Chip label="🎩 Elegante" active={mode === 'elegante'} onPress={() => setMode('elegante')} />
+        <Chip label="🧥 Invierno" active={mode === 'invierno'} onPress={() => setMode('invierno')} />
       </View>
 
       {mode === 'sport' ? (

@@ -5,6 +5,7 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Button, Chip, Muneco, Prenda, Text } from '../ui';
 import { LECCIONES, COL, AJUSTE, CUIDADO } from '../data';
 import { anotar } from '../logros';
+import { TIPOS } from '../armario';
 import { setPantalla } from '../contexto';
 
 function Ejemplo({ e, delay, solo }) {
@@ -179,22 +180,31 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
 
       <FadeIn delay={300} style={[card, { padding: 16, marginTop: 24 }]}>
         <Text style={T.h3}>Tu ropa, prenda por prenda</Text>
-        <Text style={[T.small, { marginTop: 4 }]}>Así se llaman y así se ven las prendas de las que hablamos.</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
-          {[
-            ['camiseta', COL.oliva, 'Camiseta'], ['polo', COL.crema, 'Polo de punto'], ['oxford', COL.hueso, 'Camisa Oxford'], ['lino', COL.crema, 'Camisa de lino'],
-            ['sueter', COL.camel, 'Suéter'], ['quarterzip', COL.bosque, 'Quarter-zip'], ['overshirt', COL.vino, 'Overshirt'], ['blazer', COL.marino, 'Blazer'],
-            ['chino', COL.marino, 'Chino'], ['jeans', COL.jean, 'Jeans'], ['shorts', COL.crema, 'Shorts'], ['mocasines', COL.choco, 'Mocasines'],
-            ['tenis', COL.crema, 'Tenis de piel'], ['botas', COL.choco, 'Botas Chelsea'], ['cinturon', COL.choco, 'Cinturón'], ['reloj', COL.choco, 'Reloj'],
-          ].map(([t, c, n]) => (
-            <View key={n} style={{ width: '25%', alignItems: 'center', marginBottom: 10 }}>
-              <Prenda tipo={t} hex={c.hex} size={62} />
-              <Text style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{n}</Text>
-            </View>
-          ))}
-        </View>
+        <Text style={[T.small, { marginTop: 4 }]}>Todas las prendas que la app conoce. Toca una categoría.</Text>
+        <CatalogoPrendas />
       </FadeIn>
       </>)}
     </ScrollView>
+  );
+}
+
+const TONOS = ['oliva', 'crema', 'marino', 'camel', 'choco', 'bosque', 'terra', 'hueso', 'vino', 'khaki', 'teal', 'carbon'];
+function CatalogoPrendas() {
+  const cats = Object.keys(TIPOS);
+  const [cat, setCat] = useState(cats[0]);
+  return (
+    <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        {cats.map((k) => <Chip key={k} label={`${k} (${TIPOS[k].length})`} active={cat === k} onPress={() => { Haptics.selectionAsync(); setCat(k); }} />)}
+      </ScrollView>
+      <FadeIn key={cat} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+        {TIPOS[cat].map(([t, n], i) => (
+          <View key={t} style={{ width: '25%', alignItems: 'center', marginBottom: 10 }}>
+            <Prenda tipo={t} hex={(COL[TONOS[i % TONOS.length]] || COL.crema).hex} size={62} />
+            <Text style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{n}</Text>
+          </View>
+        ))}
+      </FadeIn>
+    </>
   );
 }
