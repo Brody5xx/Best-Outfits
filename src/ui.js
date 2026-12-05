@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
-import Svg, { Path, Circle, Rect, Ellipse } from 'react-native-svg';
+import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { prenda, muneco } from './dibujos';
 import { verImagen } from './Visor';
 import { C, T, card } from './theme';
@@ -12,10 +12,28 @@ export function Text(props) {
 
 const FIG = { path: Path, circle: Circle, rect: Rect, ellipse: Ellipse };
 function Figuras({ list }) {
-  return list.map(([t, p], i) => {
-    const F = FIG[t];
-    return F ? <F key={i} {...p} /> : null;
-  });
+  const defs = list.filter(([t]) => t === 'lg');
+  return (
+    <>
+      {defs.length ? (
+        <Defs>
+          {defs.map(([, g]) => (
+            <LinearGradient key={g.id} id={g.id} x1="0" y1="0" x2="1" y2="0.35">
+              <Stop offset="0" stopColor={g.c1} />
+              <Stop offset="0.45" stopColor={g.c2} />
+              <Stop offset="1" stopColor={g.c3} />
+            </LinearGradient>
+          ))}
+        </Defs>
+      ) : null}
+      {list.map(([t, p], i) => {
+        const F = FIG[t];
+        if (!F) return null;
+        const { plano, ...q } = p;
+        return <F key={i} {...q} />;
+      })}
+    </>
+  );
 }
 
 // Dibujo de una prenda suelta

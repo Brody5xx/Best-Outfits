@@ -18,6 +18,28 @@ const L = (d, color, w = 1.4, extra = {}) => ['path', { d, fill: 'none', stroke:
 const O = (cx, cy, r, fill, extra = {}) => ['circle', { cx, cy, r, fill, ...extra }];
 const R = (x, y, width, height, fill, extra = {}) => ['rect', { x, y, width, height, fill, ...extra }];
 
+// Aclara un color (para los brillos)
+export function luzColor(hex, k = 0.18) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.round(v + (255 - v) * k);
+  return '#' + ((1 << 24) + (f((n >> 16) & 255) << 16) + (f((n >> 8) & 255) << 8) + f(n & 255)).toString(16).slice(1);
+}
+
+// ✨ Realismo: cada pieza de color se pinta con un degradado (luz a la izquierda, sombra a la derecha)
+// como si la tela tuviera volumen, y se agrega una sombra suave debajo.
+function realismo(lista, sombraAbajo) {
+  const usados = new Map();
+  const out = lista.map(([t, p]) => {
+    if (!p || typeof p.fill !== 'string' || !/^#[0-9a-f]{6}$/i.test(p.fill) || p.plano) return [t, p];
+    const id = 'g' + p.fill.slice(1).toLowerCase();
+    usados.set(id, p.fill);
+    return [t, { ...p, fill: `url(#${id})` }];
+  });
+  const defs = [...usados].map(([id, hex]) => ['lg', { id, c1: luzColor(hex, 0.16), c2: hex, c3: sombra(hex, 0.2) }]);
+  const base = sombraAbajo ? [['ellipse', { ...sombraAbajo, fill: '#000000', opacity: 0.13, plano: true }]] : [];
+  return [...defs, ...base, ...out];
+}
+
 const ORO = '#C9A24A';
 const PIEL = '#C68E62';
 const PELO = '#1E1611';
@@ -25,6 +47,9 @@ const SUELA = '#F2EEE6';
 
 // ------------------------------------------------------------ Prendas sueltas (caja 100 x 100)
 export function prenda(tipo, hex, hex2, extra = {}) {
+  return realismo(prendaBase(tipo, hex, hex2, extra), { cx: 50, cy: 95, rx: 34, ry: 3.5 });
+}
+function prendaBase(tipo, hex, hex2, extra = {}) {
   const s = borde(hex);
   switch (tipo) {
     case 'camiseta':
@@ -213,6 +238,9 @@ export function prenda(tipo, hex, hex2, extra = {}) {
 const MANGA_LARGA = ['oxford', 'camisa', 'sueter', 'quarterzip', 'overshirt', 'blazer', 'hoodie'];
 
 export function muneco(ropa) {
+  return realismo(munecoBase(ropa), { cx: 60, cy: 247, rx: 34, ry: 5 });
+}
+function munecoBase(ropa) {
   const piel = ropa.piel || PIEL;
   const a = ropa.arriba || { tipo: 'camiseta', hex: '#EFE6D2' };
   const ab = ropa.abajo || { tipo: 'chino', hex: '#1B2A4A' };

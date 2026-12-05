@@ -31,6 +31,11 @@ function Foto({ it, w, h, r = 12, zoom = true }) {
   return (
     <Pressable onPress={() => verImagen(it.uri ? { uri: it.uri } : { tipo: tipoDe(it), hex: it.hex, hex2: it.hex2, alto: it.alto, suela: it.suela }, it.nombre || it.cat, [it.cat, it.color].filter(Boolean).join(' · '))}>
       {img}
+      {it.colores && it.colores.length > 1 && w >= 40 ? (
+        <View style={{ position: 'absolute', left: 3, bottom: 3, flexDirection: 'row' }}>
+          {it.colores.slice(0, 4).map((c, i) => <View key={i} style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.hex, borderWidth: 1, borderColor: c.tipo === 'evitar' ? '#D32F2F' : '#FFFFFF', marginRight: 2 }} />)}
+        </View>
+      ) : null}
       {w >= 40 ? <View style={{ position: 'absolute', right: 3, bottom: 3, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 8, paddingHorizontal: 3 }}><Text selectable={false} style={{ fontSize: 9, color: '#FFF' }}>🔍</Text></View> : null}
     </Pressable>
   );
@@ -46,6 +51,8 @@ function Hoja({ visible, onClose, onSave, editar }) {
   const [guardando, setGuardando] = useState(false);
   const [ia, setIa] = useState('');
   const [modelo, setModelo] = useState(null);
+  const [otros, setOtros] = useState([]);
+  const [modoColor, setModoColor] = useState('principal');
   const y = useRef(new Animated.Value(700)).current;
 
   useEffect(() => {
@@ -54,6 +61,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
         setUri(editar.uri || null); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
         setCol(WARDROBE_COLORS.find((c) => c.hex.toLowerCase() === (editar.hex || '').toLowerCase()) || { name: editar.color, hex: editar.hex, L: editar.L, other: editar.other });
       } else { setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null); }
+      setOtros(editar?.colores ? editar.colores.slice(1) : []); setModoColor('principal');
       y.setValue(700);
       Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
     }
@@ -63,17 +71,16 @@ function Hoja({ visible, onClose, onSave, editar }) {
     if (!(await leerClave())) { setIa('Conecta la IA en la pestaña ✨ IA para que reconozca la ropa sola.'); return; }
     setIa('✨ La IA está mirando la prenda…');
     try {
-      const img = await achicar(u, 512, true);
+      const img = await achicar(u, 800, true);
       const d = await reconocerPrenda(img.base64);
       const c = catDe(d.tipo);
       const valido = TIPOS[c].some(([t]) => t === d.tipo);
       setCat(c); if (valido) setTipo(d.tipo);
-      const cc = WARDROBE_COLORS.find((x) => x.name.toLowerCase() === d.color.toLowerCase()) ||
-        WARDROBE_COLORS.find((x) => d.color && x.name.toLowerCase().includes(d.color.toLowerCase().split(' ')[0])) ||
-        WARDROBE_COLORS.find((x) => x.grupo === 'Otro');
+      const cc = d.colores[0] ? { ...d.colores[0], other: d.colores[0].tipo === 'evitar' } : WARDROBE_COLORS.find((x) => x.grupo === 'Otro');
       setCol(cc);
+      setOtros(d.colores.slice(1));
       if (d.nombre) setNombre(d.nombre);
-      setIa(`✨ La IA dice: ${d.nombre || d.tipo} · ${cc.name}. Revisa y corrige si hace falta.`);
+      setIa(`✨ La IA dice: ${d.nombre || d.tipo}${d.estampado && d.estampado !== 'liso' ? ' (' + d.estampado + ')' : ''}. Colores: ${d.colores.map((x) => x.name + (x.pct ? ' ' + x.pct + '%' : '')).join(', ') || cc.name}. Revisa y corrige si hace falta.`);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
       setIa('La IA no pudo reconocerla. Elige tú la categoría y el color.');
@@ -90,14 +97,14 @@ function Hoja({ visible, onClose, onSave, editar }) {
     try {
       if (editar) {
         const extraE = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela } : { hex2: undefined, alto: undefined, suela: undefined };
-        await onSave({ ...editar, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), ...extraE }, true);
+        await onSave({ ...editar, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extraE }, true);
         onClose();
         return;
       }
       const id = Date.now().toString(36);
       const saved = await guardarFoto(uri, id);
       const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
-      await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), ...extra });
+      await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extra });
       onClose();
     } catch (e) {
       Alert.alert('Ups', 'No se pudo guardar la foto.');
@@ -156,8 +163,24 @@ function Hoja({ visible, onClose, onSave, editar }) {
           ) : null}
 
           <Text style={[T.label, { marginTop: 14, marginBottom: 8 }]}>¿De qué color es?</Text>
+          <View style={[card, { padding: 12, marginBottom: 6 }]}>
+            <Text style={T.label}>🎨 Colores de la prenda</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+              {[col, ...otros].filter(Boolean).map((c, i) => (
+                <Press key={c.hex + i} onPress={() => { if (i > 0) { setOtros(otros.filter((_, k) => k !== i - 1)); } }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, backgroundColor: C.bg, borderWidth: 2, borderColor: c.tipo === 'evitar' ? '#D32F2F' : C.line }}>
+                  <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c.hex, borderWidth: 1, borderColor: C.line }} />
+                  <Text selectable={false} style={{ fontSize: 12, color: C.ink, fontWeight: i === 0 ? '700' : '400' }}>{i === 0 ? 'Principal: ' : ''}{c.name}{c.pct ? ` ${c.pct}%` : ''}{i > 0 ? '  ✕' : ''}</Text>
+                </Press>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', marginTop: 10 }}>
+              <Chip label="Elegir principal" active={modoColor === 'principal'} onPress={() => setModoColor('principal')} />
+              <Chip label="+ Agregar otro color" active={modoColor === 'otro'} onPress={() => setModoColor('otro')} />
+            </View>
+            <Text style={T.small}>{modoColor === 'otro' ? 'Toca un color abajo para agregarlo (rayas, logos, detalles). Toca ✕ para quitarlo.' : 'Toca un color abajo para cambiar el color principal.'}</Text>
+          </View>
           <NombreColor color={col} />
-          <SelectorColor conOtro valor={col?.hex} onChange={setCol} tam={36} />
+          <SelectorColor conOtro valor={col?.hex} onChange={(c) => (modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c))} tam={34} />
 
           <Text style={[T.label, { marginTop: 16, marginBottom: 8 }]}>Nombre (opcional)</Text>
           <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Polo de punto" placeholderTextColor="#A8998A"
@@ -596,7 +619,11 @@ export default function Armario() {
               <FadeIn key={it.id} delay={Math.min(i, 12) * 40}>
                 <Press onLongPress={() => borrar(it)} onPress={() => setVer(it)} style={{ width: CELL }}>
                   <Foto it={it} w={CELL} h={CELL * 1.2} zoom={false} />
-                  <View style={{ position: 'absolute', top: 6, right: 6, width: 18, height: 18, borderRadius: 9, backgroundColor: it.hex, borderWidth: 2, borderColor: C.white }} />
+                  <View style={{ position: 'absolute', top: 6, right: 6, flexDirection: 'row' }}>
+                    {(it.colores && it.colores.length ? it.colores.slice(0, 3) : [{ hex: it.hex, tipo: it.other ? 'evitar' : 'paleta' }]).map((c, k) => (
+                      <View key={k} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.hex, borderWidth: 2, borderColor: c.tipo === 'evitar' ? '#D32F2F' : C.white, marginLeft: -4 }} />
+                    ))}
+                  </View>
                   <Text selectable={false} style={[T.small, { marginTop: 3 }]} numberOfLines={1}>{it.nombre || it.cat}</Text>
                 </Press>
               </FadeIn>
@@ -617,7 +644,8 @@ export default function Armario() {
             <Pressable style={[card, { padding: 16, alignItems: 'center' }]}>
               <Foto it={ver} w={W - 80} h={W - 80} r={16} />
               <Text style={[T.h2, { marginTop: 12 }]}>{ver.nombre || ver.cat}</Text>
-              <Text style={T.body}>{ver.cat} · {ver.color}</Text>
+              <Text style={T.body}>{ver.cat} · {ver.colores && ver.colores.length > 1 ? ver.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '')).join(', ') : ver.color}</Text>
+              {ver.colores && ver.colores.some((c, i) => i > 0 && c.tipo === 'evitar') ? <Text style={[T.small, { color: C.bad, textAlign: 'center' }]}>⚠️ Tiene detalles en colores que debes evitar cerca de la cara: {ver.colores.filter((c, i) => i > 0 && c.tipo === 'evitar').map((c) => c.name).join(', ')}.</Text> : null}
               <Text style={[T.body, { color: ver.other ? C.bad : C.good, fontWeight: '700', marginTop: 4 }]}>{ver.other ? 'No es de tu paleta: mejor lejos de la cara.' : '¡Es de tu paleta!'}</Text>
               {['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(ver.cat) ? (
                 <Button title="👔 Outfits con esta prenda" onPress={() => { setCombos({ it: ver, l: outfitsCon(ver, items) }); setVer(null); }} style={{ marginTop: 14, alignSelf: 'stretch' }} />

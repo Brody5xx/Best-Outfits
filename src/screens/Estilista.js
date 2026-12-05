@@ -173,7 +173,7 @@ async function contexto() {
   const d = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   return {
-    armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
+    armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
     diario: diario.slice(0, 14).map((d) => `${d.fecha}: ${d.ids.map((id) => { const x = armario.find((y) => y.id === id); return x ? x.nombre || x.color : '?'; }).join(' + ')}`).join('; '),
     looks: looks.slice(0, 5).map((l) => `${l.titulo}${isNaN(l.nota) ? '' : ' (nota ' + l.nota + '/10)'}`).join('; '),

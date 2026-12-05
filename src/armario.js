@@ -40,10 +40,11 @@ export const esEvitar = (hex) => EVITAR.includes((hex || '').toLowerCase());
 // ---------- Revisión de reglas (para el vestidor y "qué me pongo hoy") ----------
 export function revisar(r) {
   const top = r.encima || r.arriba;
-  const colores = new Set([r.arriba?.hex, r.encima?.hex, r.abajo?.hex, r.zapatos?.hex].filter(Boolean).map((h) => h.toLowerCase()));
+  const colores = new Set([r.arriba?.hex, r.encima?.hex, r.abajo?.hex, r.zapatos?.hex, ...(r.arriba?.extras || []), ...(r.abajo?.extras || [])].filter(Boolean).map((h) => h.toLowerCase()));
+  const detalleMalo = (r.arriba?.extras || []).find((h) => esEvitar(h));
   const dentro = ['polo', 'oxford', 'lino'].includes(r.arriba?.tipo);
   const reglas = [
-    { ok: !esEvitar(r.arriba?.hex) && !r.arriba?.otro, pts: 3, t: 'Arriba, un color de tu paleta', mal: 'El color de arriba no es de tu paleta: te apaga la cara.' },
+    { ok: !esEvitar(r.arriba?.hex) && !r.arriba?.otro && !detalleMalo, pts: 3, t: 'Arriba, un color de tu paleta', mal: detalleMalo && !esEvitar(r.arriba?.hex) ? 'La prenda de arriba tiene mucho de un color que debes evitar cerca de la cara.' : 'El color de arriba no es de tu paleta: te apaga la cara.' },
     { ok: Math.abs(luz(top?.hex) - luz(r.abajo?.hex)) >= 22, pts: 2, t: 'Claro con oscuro', mal: 'Arriba y abajo se parecen mucho en lo claro u oscuro.' },
     { ok: colores.size <= 3, pts: 2, t: `Máximo 3 colores (llevas ${colores.size})`, mal: `Llevas ${colores.size} colores: quita uno.` },
     {
@@ -77,6 +78,7 @@ export function climaDe(t) {
   return { k: 'frio', t: 'Hace fresco' };
 }
 
+export const extrasDe = (it) => (it.colores || []).slice(1).filter((c) => (c.pct || 30) >= 20).map((c) => c.hex);
 export function claveCombo(ids) { return [...ids].sort().join(','); }
 // Cuántas veces y cuándo se usó cada combinación (arriba+abajo+zapatos)
 export function memoriaCombos(diario = []) {
@@ -125,7 +127,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
     const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
     const c = ['polo', 'oxford', 'lino'].includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;
@@ -191,7 +193,7 @@ export function outfitsCon(item, items) {
   const enc = el.cat === 'Encima' ? el : null;
   const out = [];
   arr.forEach((a) => abs.forEach((b) => zps.forEach((z) => {
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
     if (enc) r.encima = { tipo: enc.tipo, hex: enc.hex };
     if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
     const rev = revisar(r);
@@ -222,7 +224,7 @@ export function maleta(items, dias, climaK) {
   if (!A.length || !B.length || !Z.length) return null;
   const pts = {};
   A.forEach((a) => B.forEach((b) => Z.forEach((z) => {
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
     if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
     if (revisar(r).nota >= 8) [a, b, z].forEach((x) => { pts[x.id] = (pts[x.id] || 0) + 1; });
   })));
@@ -236,7 +238,7 @@ export function maleta(items, dias, climaK) {
   };
   let combos = 0;
   sel.Arriba.forEach((a) => sel.Abajo.forEach((b) => sel.Zapatos.forEach((z) => {
-    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex } };
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: { tipo: z.tipo, hex: z.hex } };
     if (['polo', 'oxford', 'lino'].includes(a.tipo)) r.cinturon = z.hex;
     if (revisar(r).nota >= 7) combos += 1;
   })));

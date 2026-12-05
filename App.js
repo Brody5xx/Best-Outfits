@@ -91,9 +91,9 @@ function Main({ onTema, ajustesAbiertos }) {
         ))}
       </View>}
       {!leo && !teclado ? (
-        <Animated.View style={{ position: 'absolute', left: 14, bottom: Math.max(insets.bottom, 8) + 78, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
-          <Pressable onPress={abrirLeo} style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#C9A24A' }}>
-            <Text style={{ fontSize: 28 }}>🧑‍🎨</Text>
+        <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 70, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
+          <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#C9A24A', opacity: 0.92 }}>
+            <Text style={{ fontSize: 19 }}>🧑‍🎨</Text>
           </Pressable>
         </Animated.View>
       ) : null}

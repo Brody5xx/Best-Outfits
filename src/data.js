@@ -310,27 +310,40 @@ function luzHex(hex) {
   const n = parseInt(hex.slice(1), 16);
   return Math.round(((0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255) * 100);
 }
-export const COLORES = [
-  ...cc('Claros', 'paleta', [['Crema', '#EFE6D2'], ['Blanco hueso', '#F4EFE6'], ['Marfil', '#F3EBD8'], ['Beige', '#D9C7A7'], ['Khaki', '#C8B38A'], ['Arena', '#C2B280']]),
-  ...cc('Cafés', 'paleta', [['Camel', '#B5835A'], ['Caramelo', '#A8693A'], ['Tabaco', '#8B5A2B'], ['Coñac', '#9A4E1C'], ['Café chocolate', '#4A2C1F'], ['Café espresso', '#3B2418']]),
-  ...cc('Cafés', 'neutro', [['Taupe', '#8B7D6B']]),
-  ...cc('Verdes', 'paleta', [['Verde oliva', '#6B6B2E'], ['Verde musgo', '#5E6B3A'], ['Verde militar', '#4B5320'], ['Verde bosque', '#1F4D2B'], ['Verde botella', '#0F3D2E'], ['Teal profundo', '#1F5A5A'], ['Verde petróleo', '#1E4D5C']]),
-  ...cc('Verdes', 'neutro', [['Verde salvia', '#8A9A6E']]),
-  ...cc('Azules', 'paleta', [['Azul marino', '#1B2A4A'], ['Azul noche', '#141C33'], ['Jean oscuro', '#2E3F5C']]),
-  ...cc('Azules', 'neutro', [['Azul rey', '#1F3FBF'], ['Azul acero', '#4A6A8A'], ['Jean claro', '#7E9CC0']]),
-  ...cc('Rojos y vinos', 'paleta', [['Burgundy', '#6D1A2A'], ['Vino tinto', '#5A1220'], ['Rojo ladrillo', '#8B3A2B'], ['Óxido', '#A0432A'], ['Terracota', '#B5502E'], ['Rojo tomate', '#C1440E']]),
-  ...cc('Amarillos y naranjas', 'paleta', [['Mostaza', '#B8860B'], ['Ocre', '#C08A2E'], ['Calabaza', '#C2621E'], ['Dorado viejo', '#A67C2E']]),
-  ...cc('Morados', 'paleta', [['Berenjena', '#4B2A3A']]),
-  ...cc('Morados', 'neutro', [['Ciruela', '#5B2A4A']]),
-  ...cc('Grises y negro', 'paleta', [['Gris carbón', '#3A3A3A']]),
-  ...cc('Grises y negro', 'neutro', [['Gris medio', '#7A7A7A'], ['Negro', '#1A1A1A']]),
-  ...cc('Evitar cerca de la cara', 'evitar', [
-    ['Rosa bebé', '#F6C9D6'], ['Rosa chicle', '#F06AB0'], ['Lila claro', '#D8C8EC'], ['Lavanda', '#B9A7E0'], ['Gris ceniza', '#C9CCD1'],
-    ['Gris perla', '#DCDCE0'], ['Azul cielo', '#A9CCE8'], ['Menta', '#B8E6D0'], ['Amarillo limón', '#F4E04D'], ['Amarillo neón', '#E6FF2E'],
-    ['Naranja fosforescente', '#FF6A13'], ['Blanco óptico', '#FFFFFF'], ['Plateado', '#C0C0C0'],
-  ]),
+// p = de tu paleta (te favorece), n = sirve, e = evitar cerca de la cara (círculo rojo)
+const FAMILIAS = [
+  ['Blancos y cremas', [['Blanco óptico', '#FFFFFF', 'e'], ['Blanco hueso', '#F4EFE6', 'p'], ['Marfil', '#F3EBD8', 'p'], ['Crema', '#EFE6D2', 'p'], ['Lino natural', '#E5DCC5', 'p'], ['Avena', '#D8CBB0', 'p'], ['Champán', '#E8D8B5', 'n'], ['Beige', '#D9C7A7', 'p'], ['Arena', '#C2B280', 'p'], ['Khaki', '#C8B38A', 'p']]],
+  ['Cafés', [['Camel', '#B5835A', 'p'], ['Caramelo', '#A8693A', 'p'], ['Canela', '#A0522D', 'p'], ['Avellana', '#8E6B4A', 'p'], ['Tabaco', '#8B5A2B', 'p'], ['Coñac', '#9A4E1C', 'p'], ['Moka', '#6F4E37', 'p'], ['Castaño', '#6B3A2A', 'p'], ['Café chocolate', '#4A2C1F', 'p'], ['Café espresso', '#3B2418', 'p'], ['Taupe', '#8B7D6B', 'n'], ['Gris pardo', '#8B8378', 'n']]],
+  ['Grises y negro', [['Gris carbón', '#3A3A3A', 'p'], ['Grafito', '#4A4A4A', 'n'], ['Gris medio', '#7A7A7A', 'n'], ['Negro', '#1A1A1A', 'n'], ['Gris claro', '#BDBDBD', 'e'], ['Gris ceniza', '#C9CCD1', 'e'], ['Gris perla', '#DCDCE0', 'e'], ['Gris azulado', '#8A9BA8', 'e'], ['Plateado', '#C0C0C0', 'e']]],
+  ['Verdes', [['Verde oliva', '#6B6B2E', 'p'], ['Verde caqui', '#8A8A50', 'p'], ['Verde musgo', '#5E6B3A', 'p'], ['Verde militar', '#4B5320', 'p'], ['Verde aceituna oscuro', '#3B3C1E', 'p'], ['Verde bosque', '#1F4D2B', 'p'], ['Verde botella', '#0F3D2E', 'p'], ['Teal profundo', '#1F5A5A', 'p'], ['Verde petróleo', '#1E4D5C', 'p'], ['Verde salvia', '#8A9A6E', 'n'], ['Verde esmeralda', '#009B77', 'n'], ['Verde Kelly', '#2E9E4F', 'e'], ['Verde jade', '#00A86B', 'e'], ['Verde manzana', '#8DB600', 'e'], ['Verde lima', '#9ACD32', 'e'], ['Verde pistacho', '#93C572', 'e'], ['Verde menta', '#B8E6D0', 'e'], ['Verde agua', '#7FD1B9', 'e'], ['Verde neón', '#39FF14', 'e']]],
+  ['Azules', [['Azul marino', '#1B2A4A', 'p'], ['Azul noche', '#141C33', 'p'], ['Jean oscuro', '#2E3F5C', 'p'], ['Azul índigo', '#2E3A6E', 'n'], ['Azul pizarra', '#4A5D73', 'n'], ['Azul rey', '#1F3FBF', 'n'], ['Azul acero', '#4A6A8A', 'n'], ['Jean claro', '#7E9CC0', 'n'], ['Azul cobalto', '#0047AB', 'e'], ['Azul eléctrico', '#1F51FF', 'e'], ['Turquesa', '#30D5C8', 'e'], ['Celeste', '#87CEEB', 'e'], ['Azul cielo', '#A9CCE8', 'e'], ['Azul bebé', '#BFD7ED', 'e'], ['Azul hielo', '#D6E8F5', 'e']]],
+  ['Rojos y vinos', [['Burgundy', '#6D1A2A', 'p'], ['Vino tinto', '#5A1220', 'p'], ['Granate', '#7B1E2B', 'p'], ['Rojo ladrillo', '#8B3A2B', 'p'], ['Óxido', '#A0432A', 'p'], ['Terracota', '#B5502E', 'p'], ['Rojo tomate', '#C1440E', 'p'], ['Carmesí', '#A0001C', 'n'], ['Rojo cereza', '#B2002A', 'n'], ['Coral', '#FF7F50', 'n'], ['Rojo puro', '#D10000', 'e'], ['Rojo escarlata', '#FF2400', 'e'], ['Rojo frambuesa', '#C72C6C', 'e'], ['Salmón', '#FA8072', 'e']]],
+  ['Rosas', [['Rosa viejo', '#C08081', 'n'], ['Rosa palo', '#E8B8B0', 'e'], ['Rosa salmón', '#F4A38C', 'e'], ['Rosa bebé', '#F6C9D6', 'e'], ['Rosa chicle', '#F06AB0', 'e'], ['Fucsia', '#FF00A8', 'e'], ['Magenta', '#C2007A', 'e'], ['Rosa neón', '#FF2E9A', 'e']]],
+  ['Morados', [['Berenjena', '#4B2A3A', 'p'], ['Ciruela', '#5B2A4A', 'n'], ['Uva', '#5D3A6E', 'n'], ['Morado', '#6A2C91', 'e'], ['Violeta', '#8F00FF', 'e'], ['Malva', '#B784A7', 'e'], ['Lavanda', '#B9A7E0', 'e'], ['Lila claro', '#D8C8EC', 'e']]],
+  ['Amarillos, naranjas y dorados', [['Mostaza', '#B8860B', 'p'], ['Ocre', '#C08A2E', 'p'], ['Miel', '#C99A3B', 'p'], ['Ámbar', '#C77B12', 'p'], ['Dorado', '#C9A24A', 'p'], ['Dorado viejo', '#A67C2E', 'p'], ['Bronce', '#8C6A3B', 'p'], ['Calabaza', '#C2621E', 'p'], ['Naranja quemado', '#CC5500', 'p'], ['Mandarina', '#F28500', 'n'], ['Naranja', '#FF8C00', 'n'], ['Durazno', '#FFCBA4', 'e'], ['Amarillo canario', '#FFEF00', 'e'], ['Amarillo limón', '#F4E04D', 'e'], ['Amarillo pastel', '#FFF1A8', 'e'], ['Amarillo neón', '#E6FF2E', 'e'], ['Naranja fosforescente', '#FF6A13', 'e']]],
 ];
-export const GRUPOS_COLOR = [...new Set(COLORES.map((c) => c.grupo))];
+const TIPOS_LETRA = { p: 'paleta', n: 'neutro', e: 'evitar' };
+export const COLORES = FAMILIAS.flatMap(([fam, lista]) => lista.map(([name, hex, t]) => ({
+  name, hex, tipo: TIPOS_LETRA[t], familia: fam, L: luzHex(hex),
+  grupo: t === 'e' ? 'Evitar cerca de la cara · ' + fam : fam,
+})));
+// El color de la lista más parecido a un código (para que la IA sea precisa)
+export function colorCercano(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return null;
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  let mejor = null, dmin = Infinity;
+  COLORES.forEach((c) => {
+    const m = parseInt(c.hex.slice(1), 16);
+    const r2 = (m >> 16) & 255, g2 = (m >> 8) & 255, b2 = m & 255;
+    const rm = (r + r2) / 2;
+    const d = (2 + rm / 256) * (r - r2) ** 2 + 4 * (g - g2) ** 2 + (2 + (255 - rm) / 256) * (b - b2) ** 2;
+    if (d < dmin) { dmin = d; mejor = c; }
+  });
+  return mejor;
+}
+
+export const GRUPOS_COLOR = [...new Set([...COLORES.filter((c) => c.tipo !== 'evitar'), ...COLORES.filter((c) => c.tipo === 'evitar')].map((c) => c.grupo))];
 export const colorPorHex = (hex) => COLORES.find((c) => c.hex.toLowerCase() === (hex || '').toLowerCase());
 export const TIPO_COLOR = {
   paleta: '✓ De tu paleta: te favorece',

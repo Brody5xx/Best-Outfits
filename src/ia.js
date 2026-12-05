@@ -1,7 +1,7 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS } from './data';
+import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS, COLORES, colorCercano } from './data';
 
 // ---------- Clave gratis de Groq (IA rápida que sí puede ver fotos) ----------
 const KEY_CLAVE = 'ia:groq';
@@ -70,7 +70,7 @@ export const MODOS = {
   prenda: {
     label: 'Una prenda',
     pedir: 'Mira la prenda de la foto. Responde con este formato exacto:\n' +
-      'COLOR: (nombre del color que ves)\n' +
+      'COLOR: (TODOS los colores de la prenda, del principal al más pequeño, con su porcentaje aproximado; corrige la luz de la foto)\n' +
       'VEREDICTO: (SÍ es de tu paleta / MÁS O MENOS / NO es de tu paleta)\n' +
       'POR QUÉ: (una o dos frases)\n' +
       'COMBÍNALA CON: (2 ideas cortas usando su paleta)\n' +
@@ -207,17 +207,32 @@ export async function analizarSelfie(base64) {
 // Para el armario: reconoce la prenda de la foto
 const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, hoodie (sudadera con capucha), overshirt (chaqueta/camisa gruesa), blazer, bomber (chaqueta bomber), track (chaqueta deportiva con cierre), chino (pantalón largo de tela), jeans, shorts, joggers (pantalón deportivo), cargo (pantalón con bolsillos a los lados), tenis, mocasines, botas, sandalias (sandalias o chancletas), reloj, cinturon, cadena, gafas, gorra';
 export async function reconocerPrenda(base64) {
-  const colores = WARDROBE_COLORS.filter((c) => c.grupo !== 'Otro').map((c) => c.name).join(' | ');
+  const colores = COLORES.map((c) => `${c.name} ${c.hex}`).join(' | ');
   const texto =
-    'Mira la prenda principal de la foto. Responde SOLO con JSON válido: ' +
-    '{"tipo":"uno de: ' + TIPOS_IA + '","color":"el más parecido de esta lista exacta: ' + colores + ' | Otro","nombre":"nombre corto en español, por ejemplo Polo de punto"}';
+    'Eres un experto en color textil. Mira con MUCHO cuidado la prenda principal de la foto (ignora el fondo, el piso, la pared y la luz). ' +
+    'Corrige mentalmente la luz: si la foto está amarilla, azulada u oscura, di el color REAL de la tela. ' +
+    'Detecta TODOS los colores de la prenda (fondo de la tela, rayas, logos, cuadros, costuras de otro color, suela, cordones), del que más ocupa al que menos. ' +
+    'Para cada color da su código hex lo más exacto posible y el nombre más parecido de esta lista: ' + colores + '. ' +
+    'Responde SOLO con JSON válido: ' +
+    '{"tipo":"uno de: ' + TIPOS_IA + '","nombre":"nombre corto en español, ej. Polo de punto",' +
+    '"estampado":"liso | rayas | cuadros | logo | estampado | dos tonos",' +
+    '"colores":[{"nombre":"Verde Kelly","hex":"#2E9E4F","porcentaje":60},{"nombre":"Blanco óptico","hex":"#FFFFFF","porcentaje":40}]}';
   const t = await preguntar([
     { type: 'text', text: texto },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
   const i = t.indexOf('{'), j = t.lastIndexOf('}');
   const d = JSON.parse(t.slice(i, j + 1));
-  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], color: String(d.color || ''), nombre: String(d.nombre || '') };
+  const lista = (Array.isArray(d.colores) ? d.colores : []).map((c) => {
+    const porNombre = COLORES.find((x) => x.name.toLowerCase() === String(c.nombre || '').toLowerCase());
+    const porHex = colorCercano(c.hex);
+    const elegido = porNombre && porHex && porNombre.hex !== porHex.hex ? (/^#[0-9a-f]{6}$/i.test(c.hex || '') ? porHex : porNombre) : porNombre || porHex;
+    return elegido ? { ...elegido, pct: Math.round(Number(c.porcentaje) || 0) } : null;
+  }).filter(Boolean);
+  // sin repetidos
+  const vistos = new Set();
+  const unicos = lista.filter((c) => (vistos.has(c.hex) ? false : vistos.add(c.hex)));
+  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), colores: unicos };
 }
 
 // ---------- 💬 Estilista: chat con memoria ----------
