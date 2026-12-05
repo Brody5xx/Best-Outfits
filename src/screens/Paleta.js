@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { leerArmario, guardarArmario, catDe, luz } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla } from '../contexto';
+import Probador from '../Probador';
 import { Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Section, Button, Prenda, Text } from '../ui';
@@ -33,6 +34,7 @@ function Grid({ list, onPress }) {
 export default function Paleta() {
   const [sel, setSel] = useState(null);
   const [tengo, setTengo] = useState({});
+  const [probador, setProbador] = useState(false);
   useEffect(() => {
     leerArmario().then((l) => { const m = {}; l.forEach((x) => { if (x.id.startsWith('compra-')) m[x.id.slice(7)] = true; }); setTengo(m); });
   }, []);
@@ -82,6 +84,18 @@ export default function Paleta() {
         {[...BASE, ...ACCENTS].map((c) => <View key={c.hex} style={{ flex: 1, backgroundColor: c.hex }} />)}
       </FadeIn>
       <Text style={[T.small, { marginTop: 6 }]}>Toca cualquier color para ver cómo usarlo.</Text>
+
+      <FadeIn delay={150}>
+        <Press onPress={() => setProbador(true)} style={[card, { padding: 14, marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
+          <Text style={{ fontSize: 34 }}>🪞</Text>
+          <View style={{ flex: 1 }}>
+            <Text selectable={false} style={{ color: C.panelText, fontWeight: '700', fontSize: 17 }}>Pruébate los colores</Text>
+            <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Con tu selfie: pon cada color debajo de tu cara y compáralos.</Text>
+          </View>
+          <Text selectable={false} style={{ color: C.panelText, fontSize: 22 }}>›</Text>
+        </Press>
+      </FadeIn>
+      <Probador visible={probador} onClose={() => setProbador(false)} />
 
       <Section title="Colores base" sub="Combinan con todo. Con estos armas el 60% de tu ropa.">
         <Grid list={BASE} onPress={open} />

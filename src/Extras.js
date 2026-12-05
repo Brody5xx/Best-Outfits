@@ -8,6 +8,8 @@ import { C, T, card } from './theme';
 import { FadeIn, Press, Chip, Button, Text } from './ui';
 import { LOGROS, estado, alGanar } from './logros';
 import ClaveIA from './ClaveIA';
+import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
+import { Muneco } from './ui';
 
 const K_AJ = 'ajustes';
 export async function leerAjustes() {
@@ -48,6 +50,7 @@ export function Ajustes({ visible, onClose, onTema }) {
     await guardarAjustes(n);
     Haptics.selectionAsync().catch(() => {});
     if (k === 'oscuro') onTema(v);
+    if (k === 'perfil') { setPerfilMuneco(v); onTema(n.oscuro); }
     if (k === 'aviso') {
       const ok = await programarAviso(v).catch(() => false);
       setMsg(ok ? (v == null ? 'Aviso apagado.' : `Listo: te aviso todos los días a las ${horaTxt(v)}`) : 'Necesito permiso para mandarte notificaciones.');
@@ -66,6 +69,32 @@ export function Ajustes({ visible, onClose, onTema }) {
             <Text style={T.small}>Colores oscuros para usarla de noche.</Text>
           </View>
           <Switch value={!!a.oscuro} onValueChange={(v) => cambiar('oscuro', v)} trackColor={{ true: C.accent }} />
+        </View>
+
+        <View style={[card, { padding: 16, marginTop: 14 }]}>
+          <Text style={T.h3}>🧍 Tu muñeco</Text>
+          <Text style={[T.small, { marginBottom: 8 }]}>Hazlo parecido a ti: aparece en todos los outfits.</Text>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ backgroundColor: C.bg, borderRadius: 14, padding: 6 }}>
+              <Muneco ropa={{ arriba: { tipo: 'camiseta', hex: '#1B2A4A' }, abajo: { tipo: 'chino', hex: '#C8B38A' }, zapatos: { tipo: 'tenis', hex: '#FFFFFF' } }} height={170} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={T.label}>Piel</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                {['#F1C9A5', '#E0B48C', '#C68E62', '#A86E4A', '#8A5A3C', '#5E3B26'].map((p) => (
+                  <Press key={p} onPress={() => cambiar('perfil', { ...getPerfilMuneco(), piel: p })} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: p, borderWidth: getPerfilMuneco().piel === p ? 3 : 1, borderColor: getPerfilMuneco().piel === p ? C.ink : C.line }}><View /></Press>
+                ))}
+              </View>
+            </View>
+          </View>
+          {[['pelo', 'Pelo', [['rizado', 'Rizado corto'], ['fade', 'Fade'], ['corto', 'Corto liso'], ['rapado', 'Rapado'], ['largo', 'Largo']]], ['barba', 'Barba', [['candado', 'Candado'], ['completa', 'Completa'], ['sombra', 'Sombra'], ['ninguna', 'Sin barba']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgado'], ['normal', 'Normal'], ['robusto', 'Robusto']]]].map(([k, t, ops]) => (
+            <View key={k} style={{ marginTop: 10 }}>
+              <Text style={[T.label, { marginBottom: 6 }]}>{t}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {ops.map(([v, n]) => <Chip key={v} label={n} active={getPerfilMuneco()[k] === v} onPress={() => cambiar('perfil', { ...getPerfilMuneco(), [k]: v })} />)}
+              </View>
+            </View>
+          ))}
         </View>
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>

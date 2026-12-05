@@ -42,6 +42,10 @@ function realismo(lista, sombraAbajo) {
 
 const ORO = '#C9A24A';
 const PIEL = '#C68E62';
+// 🧍 Cómo es el muñeco (se cambia en Ajustes)
+let PERFIL = { piel: '#C68E62', pelo: 'rizado', barba: 'candado', cuerpo: 'normal' };
+export function setPerfilMuneco(p) { PERFIL = { ...PERFIL, ...(p || {}) }; }
+export const getPerfilMuneco = () => PERFIL;
 const PELO = '#1E1611';
 const SUELA = '#F2EEE6';
 
@@ -241,7 +245,7 @@ export function muneco(ropa) {
   return realismo(munecoBase(ropa), { cx: 60, cy: 247, rx: 34, ry: 5 });
 }
 function munecoBase(ropa) {
-  const piel = ropa.piel || PIEL;
+  const piel = ropa.piel || PERFIL.piel || PIEL;
   const a = ropa.arriba || { tipo: 'camiseta', hex: '#EFE6D2' };
   const ab = ropa.abajo || { tipo: 'chino', hex: '#1B2A4A' };
   const z = ropa.zapatos || { tipo: 'tenis', hex: '#EFE6D2' };
@@ -291,9 +295,26 @@ function munecoBase(ropa) {
 
   // cuello y cabeza
   out.push(R(53, 40, 14, 14, piel));
-  out.push(O(60, 28, 16, piel));
-  out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q72 17 60 18 Q48 17 44 27 Z', fill: PELO }]);
+  const robusto = PERFIL.cuerpo === 'robusto';
+  if (robusto) out.push(['ellipse', { cx: 60, cy: 29, rx: 17.5, ry: 16.5, fill: piel }]);
+  else out.push(O(60, 28, 16, piel));
+  const pelo = PERFIL.pelo;
+  if (pelo === 'rapado') out.push(['path', { d: 'M44.5 25 Q45 11 60 11 Q75 11 75.5 25 Q72 17 60 17 Q48 17 44.5 25 Z', fill: PELO, opacity: 0.55, plano: true }]);
+  else if (pelo === 'largo') out.push(['path', { d: 'M42 40 Q40 8 60 8 Q80 8 78 40 L74 40 Q74 20 60 19 Q46 20 46 40 Z', fill: PELO, plano: true }]);
+  else {
+    out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q72 17 60 18 Q48 17 44 27 Z', fill: PELO, plano: true }]);
+    if (pelo === 'rizado') [46, 51, 56, 61, 66, 71, 74].forEach((x, i) => out.push(O(x, i % 2 ? 11.5 : 13, 3.3, PELO, { plano: true })));
+    if (pelo === 'fade') out.push(['path', { d: 'M44 27 Q44 22 46 19 L46 27 Z M76 27 Q76 22 74 19 L74 27 Z', fill: PELO, opacity: 0.4, plano: true }]);
+  }
   out.push(O(54, 29, 1.6, '#2B1E16'), O(66, 29, 1.6, '#2B1E16'), L('M56 36 Q60 38.5 64 36', '#7A4A35', 1.4));
+  const barba = PERFIL.barba;
+  if (barba === 'candado') {
+    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PELO, opacity: 0.85, plano: true }]);
+    out.push(['path', { d: 'M53.5 36.5 Q54 42.5 60 43.6 Q66 42.5 66.5 36.5 Q64.5 40.5 60 40.8 Q55.5 40.5 53.5 36.5 Z', fill: PELO, opacity: 0.85, plano: true }]);
+  } else if (barba === 'completa' || barba === 'sombra') {
+    out.push(['path', { d: 'M44.5 29 Q45 43 60 44.8 Q75 43 75.5 29 Q73 38 66 39.5 Q60 41 54 39.5 Q47 38 44.5 29 Z', fill: PELO, opacity: barba === 'sombra' ? 0.3 : 0.88, plano: true }]);
+    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PELO, opacity: barba === 'sombra' ? 0.35 : 0.88, plano: true }]);
+  }
 
   if (ropa.gorra) {
     out.push(['path', { d: 'M43 22 Q43 6 60 6 Q77 6 77 22 Z', fill: ropa.gorra, stroke: borde(ropa.gorra), strokeWidth: 1.2 }]);
@@ -304,7 +325,7 @@ function munecoBase(ropa) {
   const largaA = MANGA_LARGA.includes(a.tipo);
   const manga = largaA ? (ropa.mangaLarga ? 156 : 140) : a.tipo === 'lino' ? 112 : ropa.ajuste === 'grande' ? 100 : 84;
   const as = borde(a.hex);
-  const dx = ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0;
+  const dx = (ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0) + (PERFIL.cuerpo === 'robusto' ? 4 : PERFIL.cuerpo === 'delgado' ? -2 : 0);
   const h2 = ropa.ajuste === 'grande' && !dentro ? hem + 16 : hem;
   out.push(['path', { d: `M40 52 Q60 47 80 52 L${95 + dx} ${60 + Math.max(dx, 0) * 1.2} L${97 + dx} ${manga} L${83 + dx} ${manga} L${82 + dx} ${h2} L${38 - dx} ${h2} L${37 - dx} ${manga} L${23 - dx} ${manga} L${25 - dx} ${60 + Math.max(dx, 0) * 1.2} Z`, fill: a.hex, stroke: as, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
   if (ropa.ajuste === 'apretado') out.push(L('M44 70 L50 76 M76 70 L70 76 M46 100 L54 104 M74 100 L66 104', as, 1.2));

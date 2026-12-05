@@ -9,6 +9,7 @@ import Estilista from './src/screens/Estilista';
 import { setPantalla, setCaptura } from './src/contexto';
 import { captureRef } from 'react-native-view-shot';
 import { Visor } from './src/Visor';
+import { setPerfilMuneco } from './src/dibujos';
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
@@ -113,7 +114,7 @@ function Main({ onTema, ajustesAbiertos }) {
 export default function App() {
   const [listo, setListo] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { leerAjustes().then((a) => { aplicarTema(a.oscuro); setListo(true); }); }, []);
+  useEffect(() => { leerAjustes().then((a) => { aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (

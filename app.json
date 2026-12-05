@@ -2,14 +2,14 @@
   "expo": {
     "name": "Best Outfits",
     "slug": "best-outfits",
-    "version": "1.11.0",
+    "version": "1.12.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F2E8",
     "android": {
       "package": "com.luisell.bestoutfits",
-      "versionCode": 16,
+      "versionCode": 17,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2B1E16"
@@ -34,6 +34,31 @@
         "expo-notifications",
         {
           "color": "#6D1A2A"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Best Outfits usa la cámara para escanear ropa en la tienda.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "OutfitHoy",
+              "label": "Outfit de hoy",
+              "description": "Best Outfits: qué ponerte hoy",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widget-preview.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
         }
       ]
     ]

@@ -10,6 +10,7 @@ import { Alert, Pressable } from 'react-native';
 import { analizarFoto, MODOS, SIN_CLAVE } from '../ia';
 import ClaveIA from '../ClaveIA';
 import Estilista from './Estilista';
+import Escaner from '../Escaner';
 import { anotar } from '../logros';
 import { setPantalla } from '../contexto';
 import { verImagen } from '../Visor';
@@ -380,13 +381,19 @@ function AnalizarVista({ vista, setVista, chips }) {
 
 export default function Analizar() {
   const [vista, setVista] = useState('chat');
+  const [esc, setEsc] = useState(false);
   const chips = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
       <Chip label="💬 Estilista" active={vista === 'chat'} onPress={() => setVista('chat')} />
       <Chip label="✨ Analizar foto" active={vista === 'analizar'} onPress={() => setVista('analizar')} />
       <Chip label="📸 Mis looks" active={vista === 'looks'} onPress={() => setVista('looks')} />
+      <Chip label="🛒 Escáner tienda" active={false} onPress={() => setEsc(true)} />
     </View>
   );
-  if (vista === 'chat') return <Estilista cabecera={chips} />;
-  return <AnalizarVista vista={vista} setVista={setVista} chips={chips} />;
+  return (
+    <View style={{ flex: 1 }}>
+      {vista === 'chat' ? <Estilista cabecera={chips} /> : <AnalizarVista vista={vista} setVista={setVista} chips={chips} />}
+      <Escaner visible={esc} onClose={() => setEsc(false)} />
+    </View>
+  );
 }

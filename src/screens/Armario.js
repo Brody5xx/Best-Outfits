@@ -11,6 +11,9 @@ import { CATS, WARDROBE_COLORS } from '../data';
 import { SelectorColor, NombreColor } from '../SelectorColor';
 import { TENIS } from '../tenis';
 import { verImagen } from '../Visor';
+import Escaner from '../Escaner';
+import Calendario from '../Calendario';
+import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
@@ -230,6 +233,7 @@ function Hoy({ items, onUso, diario }) {
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
+    guardarParaWidget(o.piezas, o.rev.nota).catch(() => {});
     setPantalla(`Armario › ¿Qué me pongo hoy? (${oc})`, `Outfit con su ropa: ${o.piezas.map((p) => p.cat + ': ' + (p.nombre || p.color)).join(', ')}. Nota ${o.rev.nota}/10. ${o.rev.reglas.filter((x) => !x.ok).map((x) => x.mal).join(' ')}`);
     pop.setValue(0);
     Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 9 }).start();
@@ -551,12 +555,15 @@ export default function Armario() {
   const [semana, setSemana] = useState(false);
   const [maletaV, setMaletaV] = useState(false);
   const [editando, setEditando] = useState(null);
+  const [escaner, setEscaner] = useState(false);
+  const [calendario, setCalendario] = useState(false);
 
   useEffect(() => { leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); }, []);
 
   const guardarLista = async (lista) => { setItems(lista); await guardarArmario(lista); anotar({ prendas: { set: lista.length } }); };
   const usar = async (ids) => {
     const r = await registrarUso(ids);
+    guardarParaWidget(ids.map((id) => items.find((x) => x.id === id)).filter(Boolean), null).catch(() => {});
     setDiario(r.lista);
     anotar({ usos: 1, racha: { max: r.racha } });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -594,10 +601,21 @@ export default function Armario() {
           </Press>
         </FadeIn>
 
+        <FadeIn delay={40}>
+          <Press onPress={() => setEscaner(true)} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
+            <Text style={{ fontSize: 34 }}>🛒</Text>
+            <View style={{ flex: 1 }}>
+              <Text selectable={false} style={{ color: C.panelText, fontWeight: '700', fontSize: 17 }}>Escáner de tienda</Text>
+              <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Apunta a una prenda y te digo si la compras y con qué de tu ropa combina.</Text>
+            </View>
+            <Text selectable={false} style={{ color: C.panelText, fontSize: 22 }}>›</Text>
+          </Press>
+        </FadeIn>
         <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
         <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
           <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
+          <Button title="📅" kind="light" onPress={() => setCalendario(true)} style={{ width: 56 }} />
         </FadeIn>
         <FadeIn delay={130}><Diario items={items} lista={diario} /></FadeIn>
         <FadeIn delay={160}><Tallas /></FadeIn>
@@ -662,6 +680,8 @@ export default function Armario() {
       </Modal>
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} />
+      <Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} />
       <Semana visible={semana} onClose={() => setSemana(false)} items={items} />
       <Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} />
       <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>
