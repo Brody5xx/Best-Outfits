@@ -121,6 +121,14 @@ export function prenda(tipo, hex, hex2, extra = {}) {
       out.push(L('M40 48 L46 56 M46 47 L52 55 M52 48 L58 56', hex2 && claro(hex) ? sombra(hex, 0.35) : borde(hex), 1.6));
       return out;
     }
+    case 'sandalias':
+      return [
+        ['path', { d: 'M10 66 Q10 58 20 58 L82 58 Q92 58 92 66 L92 70 L10 70 Z', fill: '#C9A06A', stroke: '#8B6A3E', strokeWidth: 1.2 }],
+        R(8, 69, 86, 6, '#5A4636', { rx: 3 }),
+        ['path', { d: 'M24 58 Q30 40 44 40 Q52 40 54 58 Z', fill: hex, stroke: borde(hex), strokeWidth: 1.4 }],
+        ['path', { d: 'M52 58 Q58 42 70 42 Q78 42 80 58 Z', fill: hex, stroke: borde(hex), strokeWidth: 1.4 }],
+        R(40, 44, 6, 8, 'none', { stroke: '#C0C0C0', strokeWidth: 1.8, rx: 1 }), R(66, 46, 6, 8, 'none', { stroke: '#C0C0C0', strokeWidth: 1.8, rx: 1 }),
+      ];
     case 'track':
       return [
         P('M28 16 L42 10 L58 10 L72 16 L87 28 L91 84 L80 86 L74 42 L74 90 L26 90 L26 42 L20 86 L9 84 L13 28 Z', hex),
@@ -222,7 +230,12 @@ export function muneco(ropa) {
 
   // zapatos
   const zs = borde(z.hex);
-  if (z.tipo === 'tenis' && z.alto) {
+  if (z.tipo === 'sandalias') {
+    out.push(['path', { d: 'M41 232 L57 232 L58 242 L32 242 Q31 235 41 232 Z', fill: piel }]);
+    out.push(['path', { d: 'M63 232 L79 232 Q89 235 88 242 L62 242 Z', fill: piel }]);
+    out.push(R(30, 241, 30, 4, '#C9A06A', { rx: 2 }), R(60, 241, 30, 4, '#C9A06A', { rx: 2 }));
+    out.push(R(34, 234, 22, 4, z.hex, { rx: 1.5 }), R(36, 238, 20, 3, z.hex, { rx: 1.5 }), R(64, 234, 22, 4, z.hex, { rx: 1.5 }), R(64, 238, 20, 3, z.hex, { rx: 1.5 }));
+  } else if (z.tipo === 'tenis' && z.alto) {
     out.push(['path', { d: 'M40 222 L57 222 L58 242 L30 242 Q30 234 40 230 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
     out.push(['path', { d: 'M63 222 L80 222 L80 230 Q90 234 90 242 L62 242 Z', fill: z.hex, stroke: zs, strokeWidth: 1.4 }]);
   } else if (z.tipo === 'botas') {
@@ -237,7 +250,7 @@ export function muneco(ropa) {
     out.push(R(53, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }), R(62, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }));
   }
   if (z.tipo === 'tenis') { const su = z.suela || SUELA; out.push(R(29, 241, 30, 5, su, { rx: 2, stroke: borde(su), strokeWidth: 1 }), R(61, 241, 30, 5, su, { rx: 2, stroke: borde(su), strokeWidth: 1 })); }
-  else out.push(R(29, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }), R(61, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }));
+  else if (z.tipo !== 'sandalias') out.push(R(29, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }), R(61, 241, 30, 4, sombra(z.hex, 0.4), { rx: 2 }));
 
   // pantalón
   const ps = borde(ab.hex);

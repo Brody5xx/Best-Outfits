@@ -50,12 +50,19 @@ export function FadeIn({ delay = 0, from = 18, style, children }) {
 }
 
 // Botón/tarjeta que se encoge un poquito al tocar
+// Estas propiedades de tamaño/posición van en el contenedor de afuera (si no, el botón se encoge y el texto no se ve)
+const AFUERA = ['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'width', 'minWidth', 'maxWidth', 'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical', 'position', 'top', 'left', 'right', 'bottom', 'zIndex'];
 export function Press({ onPress, onLongPress, style, children, disabled }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (x) => Animated.spring(s, { toValue: x, useNativeDriver: true, speed: 40, bounciness: 8 }).start();
+  const plano = StyleSheet.flatten(style) || {};
+  const afuera = {}, adentro = {};
+  Object.keys(plano).forEach((k) => { (AFUERA.includes(k) ? afuera : adentro)[k] = plano[k]; });
+  if (afuera.width != null || afuera.flex != null || afuera.alignSelf === 'stretch') adentro.alignSelf = 'stretch';
+  if (afuera.flex != null) adentro.flexGrow = 1;
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} onPressIn={() => to(0.96)} onPressOut={() => to(1)}>
-      <Animated.View style={[style, { transform: [{ scale: s }] }, disabled && { opacity: 0.5 }]}>{children}</Animated.View>
+    <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} onPressIn={() => to(0.96)} onPressOut={() => to(1)} style={afuera}>
+      <Animated.View style={[adentro, { transform: [{ scale: s }] }, disabled && { opacity: 0.5 }]}>{children}</Animated.View>
     </Pressable>
   );
 }

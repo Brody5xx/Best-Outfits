@@ -89,7 +89,7 @@ function dibujoDe(prenda, parte) {
     [/polo/, 'polo'], [/lino/, 'lino'], [/camisa|oxford/, 'oxford'], [/quarter|cierre/, 'quarterzip'], [/hoodie|sudadera|capucha/, 'hoodie'], [/su[eé]ter|sweater/, 'sueter'], [/bomber/, 'bomber'], [/track|off.?white|chaqueta deportiva/, 'track'], [/jogger|deportivo|chándal|chandal|sweatpant/, 'joggers'], [/cargo/, 'cargo'], [/gorra|cap/, 'gorra'],
     [/blazer|saco/, 'blazer'], [/chaqueta|overshirt|jacket/, 'overshirt'], [/camiseta|t-shirt|playera|franela/, 'camiseta'],
     [/short|bermuda/, 'shorts'], [/jean/, 'jeans'], [/pantal|chino/, 'chino'],
-    [/tenis|sneaker|zapatilla/, 'tenis'], [/mocas|loafer/, 'mocasines'], [/bota/, 'botas'], [/zapato/, 'mocasines'],
+    [/sandalia|chancleta|chinela/, 'sandalias'], [/tenis|sneaker|zapatilla/, 'tenis'], [/mocas|loafer/, 'mocasines'], [/bota/, 'botas'], [/zapato/, 'mocasines'],
     [/reloj/, 'reloj'], [/cadena|collar/, 'cadena'], [/gafa|lente/, 'gafas'], [/cintur/, 'cinturon'],
   ];
   for (const [re, d] of reglas) if (re.test(t)) return d;

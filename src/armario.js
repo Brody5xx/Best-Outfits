@@ -20,7 +20,7 @@ export const TIPOS = {
   Arriba: [['camiseta', 'Camiseta'], ['polo', 'Polo'], ['oxford', 'Camisa'], ['lino', 'Camisa de lino'], ['sueter', 'Suéter'], ['quarterzip', 'Quarter-zip'], ['hoodie', 'Hoodie / sudadera']],
   Encima: [['overshirt', 'Overshirt / chaqueta'], ['blazer', 'Blazer'], ['bomber', 'Bomber'], ['track', 'Chaqueta deportiva']],
   Abajo: [['chino', 'Chino / pantalón'], ['jeans', 'Jeans'], ['shorts', 'Shorts'], ['joggers', 'Joggers / deportivo'], ['cargo', 'Cargo']],
-  Zapatos: [['tenis', 'Tenis'], ['mocasines', 'Mocasines'], ['botas', 'Botas']],
+  Zapatos: [['tenis', 'Tenis'], ['mocasines', 'Mocasines'], ['botas', 'Botas'], ['sandalias', 'Sandalias / chancletas']],
   Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['gafas', 'Gafas'], ['gorra', 'Gorra']],
 };
 export function catDe(tipo) {
@@ -77,7 +77,29 @@ export function climaDe(t) {
   return { k: 'frio', t: 'Hace fresco' };
 }
 
-export function queMePongo(items, ocasionK, climaK, evitar = {}) {
+export function claveCombo(ids) { return [...ids].sort().join(','); }
+// Cuántas veces y cuándo se usó cada combinación (arriba+abajo+zapatos)
+export function memoriaCombos(diario = []) {
+  const m = {};
+  const hoy = Date.now();
+  diario.forEach((d) => {
+    const k = claveCombo(d.ids);
+    const dias = Math.round((hoy - new Date(d.fecha + 'T12:00:00').getTime()) / 86400000);
+    if (!m[k]) m[k] = { veces: 0, ultimo: d.fecha, dias, ids: d.ids };
+    m[k].veces += 1;
+    if (dias < m[k].dias) { m[k].dias = dias; m[k].ultimo = d.fecha; }
+  });
+  return m;
+}
+export function usoDe(ids, diario) {
+  const m = memoriaCombos(diario);
+  // busca combinaciones que contengan las mismas prendas principales
+  const k = claveCombo(ids);
+  return m[k] || Object.values(m).find((x) => ids.every((id) => x.ids.includes(id))) || null;
+}
+
+export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
+  const memo = memoriaCombos(diario);
   const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
   const arriba = it.filter((x) => x.cat === 'Arriba');
@@ -100,6 +122,9 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}) {
     if (ocasionK === 'gym' && z.tipo !== 'tenis') s -= 8;
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
+    if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
+    const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
+    if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other }, abajo: { tipo: b.tipo, hex: b.hex }, zapatos: { tipo: z.tipo, hex: z.hex, hex2: z.hex2, alto: z.alto, suela: z.suela } };
     const c = ['polo', 'oxford', 'lino'].includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
@@ -176,11 +201,11 @@ export function outfitsCon(item, items) {
 }
 
 // ---------- Semana ----------
-export function planSemana(items, dias) {
+export function planSemana(items, dias, diario = []) {
   const usados = {};
   return dias.map((d) => {
     const finde = d.dow === 0 || d.dow === 6;
-    const o = queMePongo(items, finde ? 'casual' : 'trabajo', climaDe(d.max).k, usados);
+    const o = queMePongo(items, finde ? 'casual' : 'trabajo', climaDe(d.max).k, usados, diario);
     if (o) o.piezas.forEach((p) => { usados[p.id] = (usados[p.id] || 0) + 1; });
     return { ...d, o };
   });

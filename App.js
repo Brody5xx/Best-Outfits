@@ -6,7 +6,8 @@ import * as Haptics from 'expo-haptics';
 import { C, aplicarTema, oscuro } from './src/theme';
 import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso } from './src/Extras';
 import Estilista from './src/screens/Estilista';
-import { setPantalla } from './src/contexto';
+import { setPantalla, setCaptura } from './src/contexto';
+import { captureRef } from 'react-native-view-shot';
 import { Visor } from './src/Visor';
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
@@ -32,7 +33,11 @@ function Main({ onTema, ajustesAbiertos }) {
   const [logros, setLogros] = useState(false);
   const [leo, setLeo] = useState(false);
   const leoY = useRef(new Animated.Value(900)).current;
-  const abrirLeo = () => { setLeo(true); leoY.setValue(900); Animated.spring(leoY, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };
+  const raiz = useRef(null);
+  const abrirLeo = async () => {
+    setCaptura(null);
+    try { setCaptura(await captureRef(raiz, { format: 'jpg', quality: 0.7, result: 'tmpfile' })); } catch (e) {}
+    setLeo(true); leoY.setValue(900); Animated.spring(leoY, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start(); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); };
   const cerrarLeo = () => { Animated.timing(leoY, { toValue: 900, duration: 220, useNativeDriver: true }).start(() => setLeo(false)); };
   const pulso = useRef(new Animated.Value(1)).current;
   useEffect(() => { Animated.loop(Animated.sequence([Animated.timing(pulso, { toValue: 1.08, duration: 900, useNativeDriver: true }), Animated.timing(pulso, { toValue: 1, duration: 900, useNativeDriver: true })])).start(); }, []);
@@ -69,7 +74,7 @@ function Main({ onTema, ajustesAbiertos }) {
   const tw = w / TABS.length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+    <View ref={raiz} collapsable={false} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <StatusBar style={oscuro ? 'light' : 'dark'} />
       <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} />

@@ -205,7 +205,7 @@ export async function analizarSelfie(base64) {
 }
 
 // Para el armario: reconoce la prenda de la foto
-const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, hoodie (sudadera con capucha), overshirt (chaqueta/camisa gruesa), blazer, bomber (chaqueta bomber), track (chaqueta deportiva con cierre), chino (pantalón largo de tela), jeans, shorts, joggers (pantalón deportivo), cargo (pantalón con bolsillos a los lados), tenis, mocasines, botas, reloj, cinturon, cadena, gafas, gorra';
+const TIPOS_IA = 'camiseta, polo, oxford (camisa de botones), lino (camisa de lino), sueter, quarterzip, hoodie (sudadera con capucha), overshirt (chaqueta/camisa gruesa), blazer, bomber (chaqueta bomber), track (chaqueta deportiva con cierre), chino (pantalón largo de tela), jeans, shorts, joggers (pantalón deportivo), cargo (pantalón con bolsillos a los lados), tenis, mocasines, botas, sandalias (sandalias o chancletas), reloj, cinturon, cadena, gafas, gorra';
 export async function reconocerPrenda(base64) {
   const colores = WARDROBE_COLORS.filter((c) => c.grupo !== 'Otro').map((c) => c.name).join(' | ');
   const texto =
@@ -269,13 +269,14 @@ export function instruccionesEstilista(ctx) {
     `SU ARMARIO (id: prenda): ${ctx.armario}\n` +
     (ctx.tallas ? `SUS TALLAS: ${ctx.tallas}\n` : '') +
     (ctx.looks ? `SUS ÚLTIMOS LOOKS ANALIZADOS: ${ctx.looks}\n` : '') +
+    (ctx.diario ? `LO QUE SE HA PUESTO ÚLTIMAMENTE (no le repitas esos outfits salvo que lo pida): ${ctx.diario}\n` : '') +
     `HOY: ${ctx.hoy}\n` +
     (ctx.pantalla ? `LO QUE ESTÁ VIENDO EN LA PANTALLA DE LA APP AHORA MISMO: ${ctx.pantalla}\nSi te pregunta por "esto", "aquí" o "lo que estoy viendo", se refiere a esa pantalla: explícale con detalle.\n` : '') + '\n' +
     'CÓMO RESPONDER:\n' +
     '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
     '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +
     '  [[OUTFIT nombre=Nombre corto; estilo=Casual|Old Money|Sport/Street; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex; gorra=#hex]]\n' +
-    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip, hoodie. encima (opcional): overshirt, blazer, bomber, track (chaqueta deportiva tipo Off-White/Amiri). abajo: chino, jeans, shorts, pantalon, joggers, cargo. zapatos: tenis, mocasines, botas. Opcional: gorra=#hex. Para tenis de dos colores usa zapatos=tenis:#base+#detalle (ej. Amiri verde y blanco: tenis:#FFFFFF+#2E9E4F).\n' +
+    '  tipos de arriba: camiseta, polo, oxford, lino, sueter, quarterzip, hoodie. encima (opcional): overshirt, blazer, bomber, track (chaqueta deportiva tipo Off-White/Amiri). abajo: chino, jeans, shorts, pantalon, joggers, cargo. zapatos: tenis, mocasines, botas, sandalias. Opcional: gorra=#hex. Para tenis de dos colores usa zapatos=tenis:#base+#detalle (ej. Amiri verde y blanco: tenis:#FFFFFF+#2E9E4F).\n' +
     '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van.\n' +
     '- Si el outfit usa ropa de SU armario, agrega también una línea [[ROPA id1,id2,id3]] con los id de esas prendas para que la app muestre sus fotos.\n' +
     '- Si le falta algo para un outfit, dile qué comprar y de qué color.\n' +
@@ -294,7 +295,7 @@ export async function preguntarEstilista(mensajes, ctx) {
   ultimos.forEach((m, i) => {
     if (m.rol === 'ia') msgs.push({ role: 'assistant', content: m.texto });
     else if (m.foto64 && i === ultimos.length - 1) {
-      msgs.push({ role: 'user', content: [{ type: 'text', text: m.texto || 'Mira esta foto y dame tu opinión.' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + m.foto64 } }] });
+      msgs.push({ role: 'user', content: [{ type: 'text', text: (ctx.pantalla ? '(La imagen puede ser una CAPTURA de la pantalla de la app que estoy viendo: léela con detalle, incluidos textos, fotos de ropa, colores y notas.) ' : '') + (m.texto || 'Mira esta foto y dame tu opinión.') }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + m.foto64 } }] });
     } else msgs.push({ role: 'user', content: (m.foto64 || m.tieneFoto ? '[Mandé una foto] ' : '') + (m.texto || '') });
   });
   return groqChat(msgs, clave, conFoto);

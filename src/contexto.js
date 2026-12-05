@@ -9,6 +9,9 @@ export function agregarDetalle(extra) {
   actual = { ...actual, detalle: (actual.detalle + '\n' + extra).slice(0, 3500) };
 }
 export const getPantalla = () => actual;
+let captura = null;
+export const setCaptura = (u) => { captura = u; };
+export const getCaptura = () => captura;
 export function alCambiarPantalla(fn) { oyentes.add(fn); return () => oyentes.delete(fn); }
 
 export const ropaTxt = (r) => {

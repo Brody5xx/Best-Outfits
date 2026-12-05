@@ -14,7 +14,7 @@ import { verImagen } from '../Visor';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla, ropaTxt } from '../contexto';
 
@@ -37,7 +37,7 @@ function Foto({ it, w, h, r = 12, zoom = true }) {
 }
 
 // ---------- Agregar prenda (con IA que la reconoce) ----------
-function Hoja({ visible, onClose, onSave }) {
+function Hoja({ visible, onClose, onSave, editar }) {
   const [uri, setUri] = useState(null);
   const [cat, setCat] = useState('Arriba');
   const [tipo, setTipo] = useState('camiseta');
@@ -50,7 +50,10 @@ function Hoja({ visible, onClose, onSave }) {
 
   useEffect(() => {
     if (visible) {
-      setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null);
+      if (editar) {
+        setUri(editar.uri || null); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
+        setCol(WARDROBE_COLORS.find((c) => c.hex.toLowerCase() === (editar.hex || '').toLowerCase()) || { name: editar.color, hex: editar.hex, L: editar.L, other: editar.other });
+      } else { setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null); }
       y.setValue(700);
       Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
     }
@@ -77,14 +80,20 @@ function Hoja({ visible, onClose, onSave }) {
     }
   };
 
-  const foto = async (desde) => { const u = await tomarFoto(desde); if (u) { setUri(u); detectar(u); } };
+  const foto = async (desde) => { if (editar) return; const u = await tomarFoto(desde); if (u) { setUri(u); detectar(u); } };
   const elegirCat = (c) => { setCat(c); setTipo(TIPOS[c][0][0]); };
 
   const guardarPrenda = async () => {
-    if (!uri) { Alert.alert('Falta la foto', 'Toma o elige una foto de la prenda.'); return; }
+    if (!uri && !editar) { Alert.alert('Falta la foto', 'Toma o elige una foto de la prenda.'); return; }
     if (!col) { Alert.alert('Falta el color', 'Elige el color que más se parece.'); return; }
     setGuardando(true);
     try {
+      if (editar) {
+        const extraE = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela } : { hex2: undefined, alto: undefined, suela: undefined };
+        await onSave({ ...editar, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), ...extraE }, true);
+        onClose();
+        return;
+      }
       const id = Date.now().toString(36);
       const saved = await guardarFoto(uri, id);
       const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
@@ -103,12 +112,12 @@ function Hoja({ visible, onClose, onSave }) {
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '92%', backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, transform: [{ translateY: y }] }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, marginBottom: 12 }} />
-          <Text style={T.h2}>Agregar prenda</Text>
+          <Text style={T.h2}>{editar ? '✏️ Editar prenda' : 'Agregar prenda'}</Text>
 
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
               <Image source={{ uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
-              <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text>
+              {!editar ? <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text> : null}
             </Press>
           ) : (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
@@ -154,7 +163,7 @@ function Hoja({ visible, onClose, onSave }) {
           <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Polo de punto" placeholderTextColor="#A8998A"
             style={{ backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, color: C.ink }} />
 
-          <Button title={guardando ? 'Guardando…' : 'Guardar en mi armario'} onPress={guardarPrenda} disabled={guardando} style={{ marginTop: 18 }} />
+          <Button title={guardando ? 'Guardando…' : editar ? 'Guardar cambios' : 'Guardar en mi armario'} onPress={guardarPrenda} disabled={guardando} style={{ marginTop: 18 }} />
         </ScrollView>
       </Animated.View>
     </Modal>
@@ -163,7 +172,7 @@ function Hoja({ visible, onClose, onSave }) {
 
 // ---------- ¿Qué me pongo hoy? ----------
 const CLIMA_TXT = (c) => (c >= 95 ? '⛈️' : c >= 61 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️');
-function Hoy({ items, onUso }) {
+function Hoy({ items, onUso, diario }) {
   const [oc, setOc] = useState('casual');
   const [clima, setClima] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -194,7 +203,7 @@ function Hoy({ items, onUso }) {
   const armar = async () => {
     const c = clima && !clima.error ? clima : await verClima();
     const ck = climaDe(c ? c.max : null).k;
-    const o = queMePongo(items, oc, ck);
+    const o = queMePongo(items, oc, ck, {}, diario);
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -238,7 +247,24 @@ function Hoy({ items, onUso }) {
           {res.rev.reglas.map((r, i) => (
             <Text key={i} style={[T.small, { color: r.ok ? C.good : C.bad }]}>{r.ok ? '✓ ' + r.t : '✕ ' + r.mal}</Text>
           ))}
-          <Button title="✅ Me lo pongo hoy" kind="light" onPress={() => onUso(res.piezas.map((p) => p.id))} style={{ marginTop: 10 }} />
+          {(() => {
+            const principales = res.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
+            const u = usoDe(principales, diario);
+            return (
+              <>
+                <Text style={[T.body, { marginTop: 8, fontWeight: '700', color: u ? C.warn : C.good }]}>
+                  {u ? `🔁 Ya usaste este outfit ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'} (la última ${u.dias === 0 ? 'hoy' : u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'})` : '🆕 Nunca has usado esta combinación'}
+                </Text>
+                <Button title="✅ Me lo pongo hoy" kind="light" style={{ marginTop: 10 }} onPress={() => {
+                  if (!u) { onUso(res.piezas.map((p) => p.id)); return; }
+                  Alert.alert('¿Repetir este outfit?', `Ya te lo pusiste ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'}, la última ${u.dias === 0 ? 'hoy' : u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'}. ¿Quieres volver a usarlo?`, [
+                    { text: '🔄 Dame otro', onPress: armar },
+                    { text: '✅ Sí, me lo pongo', onPress: () => onUso(res.piezas.map((p) => p.id)) },
+                  ]);
+                }} />
+              </>
+            );
+          })()}
         </Animated.View>
       ) : null}
     </View>
@@ -288,6 +314,7 @@ function Diario({ items, lista }) {
           </View>
         </>
       ) : null}
+      {lista.length ? <Combinaciones items={items} lista={lista} /> : null}
       {lista.length && e.nunca.length ? (
         <>
           <Text style={[T.label, { marginTop: 12 }]}>Nunca las usas (¡dales una oportunidad!)</Text>
@@ -296,6 +323,28 @@ function Diario({ items, lista }) {
           </ScrollView>
         </>
       ) : null}
+    </View>
+  );
+}
+
+function Combinaciones({ items, lista }) {
+  const [abierto, setAbierto] = useState(false);
+  const memo = Object.values(memoriaCombos(lista)).sort((a, b) => a.dias - b.dias);
+  return (
+    <View style={{ marginTop: 12 }}>
+      <Press onPress={() => setAbierto(!abierto)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text selectable={false} style={T.label}>🧠 Mis combinaciones ({memo.length})</Text>
+        <Text selectable={false} style={{ color: C.muted }}>{abierto ? '▲' : '▼'}</Text>
+      </Press>
+      {abierto ? memo.map((m, i) => (
+        <FadeIn key={i} delay={Math.min(i, 8) * 40} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, backgroundColor: C.bg, borderRadius: 12, padding: 6 }}>
+          {m.ids.map((id) => items.find((x) => x.id === id)).filter(Boolean).slice(0, 4).map((p) => <Foto key={p.id} it={p} w={40} h={46} r={6} />)}
+          <View style={{ flex: 1, marginLeft: 4 }}>
+            <Text style={{ fontWeight: '700', color: C.ink }}>{m.veces} {m.veces === 1 ? 'vez' : 'veces'}</Text>
+            <Text style={T.small}>Última: {m.dias === 0 ? 'hoy' : m.dias === 1 ? 'ayer' : 'hace ' + m.dias + ' días'}</Text>
+          </View>
+        </FadeIn>
+      )) : <Text style={[T.small, { marginTop: 4 }]}>La app recuerda cada outfit que te pones para no repetírtelo. Toca para verlos.</Text>}
     </View>
   );
 }
@@ -326,7 +375,7 @@ function Semana({ visible, onClose, items }) {
       const d = new Date(hoy); d.setDate(hoy.getDate() + i);
       return { dow: d.getDay(), max: maxs ? maxs[i].max : null, code: maxs ? maxs[i].code : null };
     });
-    const p = planSemana(items, dias);
+    const p = planSemana(items, dias, await leer(KEY_DIARIO, []));
     if (!p[0].o) { setMsg('Necesitas al menos algo de Arriba, algo de Abajo y unos Zapatos.'); return; }
     setPlan(p); setMsg(maxs ? '' : 'No pude ver el clima: lo armé para clima agradable.');
     guardar('semana:plan', p).catch(() => {});
@@ -478,6 +527,7 @@ export default function Armario() {
   const [diario, setDiario] = useState([]);
   const [semana, setSemana] = useState(false);
   const [maletaV, setMaletaV] = useState(false);
+  const [editando, setEditando] = useState(null);
 
   useEffect(() => { leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); }, []);
 
@@ -489,7 +539,7 @@ export default function Armario() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     Alert.alert('✅ Anotado', r.racha > 1 ? `¡Llevas ${r.racha} días seguidos! 🔥` : 'Anoté tu outfit de hoy en el diario.');
   };
-  const agregar = (it) => guardarLista([it, ...items]);
+  const agregar = (it, esEdicion) => (esEdicion ? guardarLista(items.map((x) => (x.id === it.id ? it : x))) : guardarLista([it, ...items]));
   const borrar = (it) => Alert.alert('Borrar prenda', '¿Quieres quitar esta prenda de tu armario?', [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Borrar', style: 'destructive', onPress: () => { if (it.uri) borrarFoto(it.uri); guardarLista(items.filter((x) => x.id !== it.id)); setVer(null); } },
@@ -521,7 +571,7 @@ export default function Armario() {
           </Press>
         </FadeIn>
 
-        <FadeIn delay={60}><Hoy items={items} onUso={usar} /></FadeIn>
+        <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
         <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
           <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
@@ -573,8 +623,9 @@ export default function Armario() {
                 <Button title="👔 Outfits con esta prenda" onPress={() => { setCombos({ it: ver, l: outfitsCon(ver, items) }); setVer(null); }} style={{ marginTop: 14, alignSelf: 'stretch' }} />
               ) : null}
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
-                <Button title="✅ La usé hoy" kind="light" onPress={() => { usar([ver.id]); setVer(null); }} style={{ flex: 1 }} />
-                <Button title="🗑️ Borrar" kind="light" onPress={() => borrar(ver)} style={{ flex: 1 }} />
+                <Button title="✏️ Editar" kind="light" onPress={() => { setEditando(ver); setVer(null); setHoja(true); }} style={{ flex: 1 }} />
+                <Button title="✅ La usé" kind="light" onPress={() => { usar([ver.id]); setVer(null); }} style={{ flex: 1 }} />
+                <Button title="🗑️" kind="light" onPress={() => borrar(ver)} style={{ width: 56 }} />
               </View>
               <Button title="Cerrar" onPress={() => setVer(null)} style={{ marginTop: 10, alignSelf: 'stretch' }} />
             </Pressable>
@@ -582,7 +633,7 @@ export default function Armario() {
         </Pressable>
       </Modal>
 
-      <Hoja visible={hoja} onClose={() => setHoja(false)} onSave={agregar} />
+      <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
       <Semana visible={semana} onClose={() => setSemana(false)} items={items} />
       <Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} />
       <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>

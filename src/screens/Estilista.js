@@ -6,10 +6,10 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Muneco, ColorBar, Text } from '../ui';
 import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
 import { tomarFoto, achicar } from '../fotos';
-import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS } from '../armario';
+import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO } from '../armario';
 import { anotar } from '../logros';
 import ClaveIA from '../ClaveIA';
-import { getPantalla, setPantalla } from '../contexto';
+import { getPantalla, setPantalla, getCaptura } from '../contexto';
 import { verImagen } from '../Visor';
 
 const KEY_CHAT = 'chat:mensajes';
@@ -62,7 +62,7 @@ function leerOutfit(v) {
   if (!r.arriba || !r.abajo || !r.zapatos) return null;
   if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
   if (!['chino', 'jeans', 'shorts', 'pantalon', 'joggers', 'cargo'].includes(r.abajo.tipo)) r.abajo.tipo = 'chino';
-  if (!['tenis', 'mocasines', 'botas'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
+  if (!['tenis', 'mocasines', 'botas', 'sandalias'].includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
   if (r.encima && !['overshirt', 'blazer', 'bomber', 'track'].includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
   return r;
 }
@@ -169,11 +169,13 @@ async function contexto() {
   const tallas = await leer(KEY_TALLAS, {});
   const looks = await leer(KEY_LOOKS, []);
   const clima = await leer('clima:ultimo', null);
+  const diario = await leer(KEY_DIARIO, []);
   const d = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   return {
     armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
+    diario: diario.slice(0, 14).map((d) => `${d.fecha}: ${d.ids.map((id) => { const x = armario.find((y) => y.id === id); return x ? x.nombre || x.color : '?'; }).join(' + ')}`).join('; '),
     looks: looks.slice(0, 5).map((l) => `${l.titulo}${isNaN(l.nota) ? '' : ' (nota ' + l.nota + '/10)'}`).join('; '),
     hoy: `${dias[d.getDay()]} ${d.toLocaleDateString()}` + (clima && clima.max != null ? `, máxima de ${clima.max}°C en su zona` : ''),
   };
@@ -181,7 +183,9 @@ async function contexto() {
 
 export default function Estilista({ cabecera, enPantalla, onCerrar }) {
   const pant = enPantalla ? getPantalla() : null;
-  const [conFotoPantalla, setConFotoPantalla] = useState(!!(pant && pant.foto));
+  const captura = enPantalla ? getCaptura() : null;
+  const fotoPantalla = captura || (pant && pant.foto) || null;
+  const [conFotoPantalla, setConFotoPantalla] = useState(!!fotoPantalla);
   const [msgs, setMsgs] = useState([]);
   const [txt, setTxt] = useState('');
   const [foto, setFoto] = useState(null);
@@ -213,7 +217,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setErr('');
     let foto64 = null;
-    const fotoUsar = foto || (pant && pant.foto && conFotoPantalla ? pant.foto : null);
+    const fotoUsar = foto || (fotoPantalla && conFotoPantalla ? fotoPantalla : null);
     if (fotoUsar) { try { foto64 = (await achicar(fotoUsar, 640, true)).base64; } catch (e) {} }
     if (!foto && fotoUsar) setConFotoPantalla(false);
     const mio = { id: Date.now(), rol: 'yo', texto: t, foto: fotoUsar || undefined, tieneFoto: !!fotoUsar, foto64 };
@@ -257,13 +261,13 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             <Text style={T.label}>👀 Leo está viendo</Text>
             <Text style={{ color: C.ink, fontWeight: '700' }}>{pant.pantalla || 'La app'}</Text>
             {pant.detalle ? <Text numberOfLines={3} style={T.small}>{pant.detalle}</Text> : null}
-            {pant.foto ? (
+            {fotoPantalla ? (
               <Press onPress={() => setConFotoPantalla(!conFotoPantalla)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                <Image source={{ uri: pant.foto }} style={{ width: 40, height: 48, borderRadius: 6 }} />
+                <Image source={{ uri: fotoPantalla }} style={{ width: 40, height: 70, borderRadius: 6 }} resizeMode="cover" />
                 <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: conFotoPantalla ? C.good : C.muted, backgroundColor: conFotoPantalla ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
                   {conFotoPantalla ? <Text selectable={false} style={{ color: C.white, fontSize: 12, fontWeight: '700' }}>✓</Text> : null}
                 </View>
-                <Text selectable={false} style={{ color: C.ink, flex: 1 }}>Mandarle también la foto de la pantalla</Text>
+                <Text selectable={false} style={{ color: C.ink, flex: 1 }}>{captura ? '📸 Que Leo vea una captura de tu pantalla (se manda con tu próximo mensaje)' : 'Mandarle también la foto de la pantalla'}</Text>
               </Press>
             ) : null}
           </View>
