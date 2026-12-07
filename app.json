@@ -84,7 +84,8 @@
         {
           "faceIDPermission": "Best Outfits usa tu rostro o huella para proteger tus fotos."
         }
-      ]
+      ],
+      "./plugins/mlkit.js"
     ]
   }
 }
