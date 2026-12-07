@@ -133,7 +133,7 @@ export default function App() {
   // al cambiar de perfil: se vuelve a cargar todo
   const anterior = useRef('principal');
   const alCambiarPerfil = (desde) => { if (desde) anterior.current = desde; setListo(false); iniciar(); setV((x) => x + 1000); };
-  const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
+  const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (necesita) return (

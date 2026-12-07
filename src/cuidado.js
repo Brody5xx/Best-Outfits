@@ -1,6 +1,6 @@
 // 🛍️ ¿Qué me falta? · 😴 Prendas olvidadas · 🧺 Cuidado y lavado
 import { COL } from './data';
-import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr } from './armario';
+import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr, disponibles, esVestido } from './armario';
 import { luz, esNeutro, hsl } from './estiloReglas';
 
 // ---------- 🛍️ ¿Qué me falta comprar? ----------
@@ -155,3 +155,49 @@ export const GUIA = [
   ['🧼 Que la ropa oscura no se destiña', 'Lava al revés, en frío, con colores parecidos, y sécala a la sombra. Una taza de vinagre blanco en el primer lavado fija el color.'],
   ['👞 Gamuza y cuero', 'Gamuza: cepillo especial y borrador de gamuza, nada de agua. Cuero: paño húmedo, crema del color y lustrar. Ponles protector impermeable cuando son nuevos.'],
 ];
+
+// ---------- 📦 Armario cápsula: pocas prendas, muchísimos outfits ----------
+export function capsula(itemsTodos, meta = { Arriba: 6, Abajo: 4, Zapatos: 3, Encima: 2 }) {
+  const it = disponibles(itemsTodos).map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const A = it.filter((x) => x.cat === 'Arriba'), B = it.filter((x) => x.cat === 'Abajo'), Z = it.filter((x) => x.cat === 'Zapatos'), E = it.filter((x) => x.cat === 'Encima');
+  if (!A.length || !Z.length || (!B.length && !A.some((x) => esVestido(x.tipo)))) return null;
+  // todas las combinaciones buenas (nota 8.5 o más)
+  const buenas = [];
+  A.forEach((a) => (esVestido(a.tipo) ? [a] : B).forEach((b) => Z.forEach((z) => {
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
+    const v = revisar(r);
+    if (v.nota >= 8.5) { r.medias = v.medias; buenas.push({ a: a.id, b: b.id, z: z.id, nota: v.nota, ropa: r, piezas: [a, b, z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i) }); }
+  })));
+  const elegidos = new Set();
+  const cuenta = (set) => buenas.filter((o) => set.has(o.a) && set.has(o.b) && set.has(o.z)).length;
+  // empieza con la mejor combinación y va sumando la prenda que más outfits nuevos da
+  const mejor = [...buenas].sort((x, y) => y.nota - x.nota)[0];
+  if (mejor) [mejor.a, mejor.b, mejor.z].forEach((id) => elegidos.add(id));
+  const porCat = (c) => it.filter((x) => x.cat === c && elegidos.has(x.id)).length;
+  let seguir = true;
+  while (seguir) {
+    seguir = false;
+    let top = null, topN = -1;
+    [...A, ...B, ...Z].forEach((x) => {
+      if (elegidos.has(x.id) || porCat(x.cat) >= (meta[x.cat] || 0)) return;
+      const n = cuenta(new Set([...elegidos, x.id]));
+      if (n > topN) { topN = n; top = x; }
+    });
+    if (top) { elegidos.add(top.id); seguir = true; }
+  }
+  // capas: las que mejor combinan con lo elegido
+  const capas = E.map((e) => ({ e, n: buenas.filter((o) => elegidos.has(o.a) && elegidos.has(o.b) && elegidos.has(o.z)).slice(0, 15).reduce((s, o) => s + revisar({ ...o.ropa, encima: { tipo: e.tipo, hex: e.hex } }).nota, 0) })).sort((x, y) => y.n - x.n).slice(0, meta.Encima || 0).map((x) => x.e);
+  capas.forEach((e) => elegidos.add(e.id));
+  const outfits = buenas.filter((o) => elegidos.has(o.a) && elegidos.has(o.b) && elegidos.has(o.z)).sort((x, y) => y.nota - x.nota);
+  const prendas = it.filter((x) => elegidos.has(x.id));
+  return { prendas, outfits, conCapas: outfits.length * (1 + capas.length) };
+}
+
+// ---------- 💵 Cuánto vale tu armario ----------
+export function valorArmario(items, diario) {
+  const usos = {};
+  diario.forEach((d) => d.ids.forEach((id) => { usos[id] = (usos[id] || 0) + 1; }));
+  const con = items.filter((x) => Number(x.precio) > 0).map((x) => ({ it: x, precio: Number(x.precio), usos: usos[x.id] || 0, porUso: Number(x.precio) / Math.max(1, usos[x.id] || 0) }));
+  const total = con.reduce((s, x) => s + x.precio, 0);
+  return { total, con: con.sort((a, b) => a.porUso - b.porUso), sinPrecio: items.length - con.length };
+}

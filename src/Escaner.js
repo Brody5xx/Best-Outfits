@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Button, Prenda, Muneco, Text } from './ui';
 import { tomarFoto, achicar, guardarFoto } from './fotos';
+import { File, Paths } from 'expo-file-system';
 import { reconocerPrenda, leerClave, SIN_CLAVE } from './ia';
 import { leer, guardar, leerArmario, guardarArmario, catDe, outfitsCon, TIPOS , POR_DENTRO } from './armario';
 import { TIPO_COLOR } from './data';
@@ -108,6 +109,32 @@ export default function Escaner({ visible, onClose }) {
   };
 
   const galeria = async () => { const u = await tomarFoto('galeria'); if (u) analizar(u); };
+  // 🔗 Pegar el link de un producto de una tienda online
+  const [linkV, setLinkV] = useState(false);
+  const [link, setLink] = useState('');
+  const [bajando, setBajando] = useState(false);
+  const desdeLink = async () => {
+    const url = (link.match(/https?:\/\/\S+/) || [])[0];
+    if (!url) { Alert.alert('Link', 'Pega el link completo del producto (empieza con https://).'); return; }
+    setBajando(true);
+    try {
+      const html = await (await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36' } })).text();
+      const meta = (p) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]*content=["']([^"']+)`, 'i')) || html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${p}["']`, 'i')); return m ? m[1].replace(/&amp;/g, '&') : ''; };
+      let img = meta('og:image') || meta('twitter:image') || meta('og:image:secure_url');
+      if (!img) { const m = html.match(/"image"\s*:\s*\[?\s*"([^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/i); if (m) img = m[1]; }
+      if (!img) throw new Error('no');
+      if (img.startsWith('//')) img = 'https:' + img;
+      if (img.startsWith('/')) img = new URL(url).origin + img;
+      const precioWeb = meta('product:price:amount') || meta('og:price:amount') || (html.match(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/) || [])[1] || '';
+      const dest = new File(Paths.cache, 'tienda-' + Date.now() + '.jpg');
+      const f = await File.downloadFileAsync(img, dest);
+      setLinkV(false); setLink('');
+      if (precioWeb) setTimeout(() => setPrecio(String(precioWeb)), 400);
+      analizar(f.uri || dest.uri);
+    } catch (e) {
+      Alert.alert('No pude leer ese link', 'Algunas tiendas no dejan leer sus fotos. Haz una captura de pantalla del producto y elígela con el botón 🖼️.');
+    } finally { setBajando(false); }
+  };
 
   const laCompre = async () => {
     const id = Date.now().toString(36);
@@ -146,8 +173,18 @@ export default function Escaner({ visible, onClose }) {
           <View style={{ position: 'absolute', top: 44, left: 16, right: 16, flexDirection: 'row', alignItems: 'center' }}>
             <Press onPress={onClose} style={{ backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>✕ Cerrar</Text></Press>
             <View style={{ flex: 1 }} />
+            <Press onPress={() => setLinkV(!linkV)} style={{ backgroundColor: linkV ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, marginRight: 8 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>🔗 Link</Text></Press>
             <Press onPress={() => setFlash(!flash)} style={{ backgroundColor: flash ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>🔦 Luz</Text></Press>
           </View>
+          {linkV ? (
+            <View style={{ position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: 'rgba(20,14,10,0.92)', borderRadius: 18, padding: 14 }}>
+              <Text style={{ color: '#FFF', fontWeight: '700' }}>🔗 Producto de una tienda online</Text>
+              <Text style={{ color: '#CBBBA4', fontSize: 12, marginTop: 2 }}>En la app o página de la tienda toca "Compartir" → "Copiar link", y pégalo aquí. También puedes usar una captura de pantalla con el botón 🖼️.</Text>
+              <TextInput value={link} onChangeText={setLink} placeholder="https://tienda.com/producto…" placeholderTextColor="#8A7D70" autoCapitalize="none" autoCorrect={false}
+                style={{ backgroundColor: '#FFF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8, color: '#222' }} />
+              <Button title={bajando ? 'Leyendo la tienda…' : '✨ Analizar este producto'} onPress={desdeLink} disabled={bajando} style={{ marginTop: 8 }} />
+            </View>
+          ) : null}
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36, alignItems: 'center' }}>
             <Text style={{ color: '#FFF', marginBottom: 14, fontSize: 15, textAlign: 'center', paddingHorizontal: 30 }}>🛒 Pon la prenda dentro del cuadro, con buena luz, y toca el botón</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34 }}>

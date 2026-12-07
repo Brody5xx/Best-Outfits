@@ -406,6 +406,12 @@ function prendaBase(tipo, hex, hex2, extra = {}) {
 const MANGA_LARGA = ['oxford', 'camisa', 'sueter', 'quarterzip', 'overshirt', 'blazer', 'hoodie'];
 
 export function muneco(ropa) {
+  if (ropa && ropa._perfil) {
+    // muñeco de OTRA persona (por ejemplo al combinar outfits entre perfiles)
+    const antes = PERFIL;
+    PERFIL = { piel: '#C68E62', pelo: 'rizado', barba: 'candado', cuerpo: 'normal', ...ropa._perfil };
+    try { return realismo(munecoBase(ropa), { cx: 60, cy: 247, rx: 34, ry: 5 }); } finally { PERFIL = antes; }
+  }
   return realismo(munecoBase(ropa), { cx: 60, cy: 247, rx: 34, ry: 5 });
 }
 // Cada prenda nueva se dibuja en el muñeco a partir de una base + detalles

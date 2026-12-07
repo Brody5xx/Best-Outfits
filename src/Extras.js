@@ -12,7 +12,7 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { esMujer } from './estado';
-import { eventosDelDia, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
+import { eventosDelDia, eventos, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
 import { leerPerfil } from './perfil';
 import { ESTACIONES } from './estaciones';
 import { MiColorimetria } from './Bienvenida';
@@ -40,7 +40,8 @@ const nombreP = (p) => (p.nombre || p.color || p.cat || '').trim();
 // Arma el outfit de cada día de la próxima semana y programa un aviso por día con el outfit escrito
 export async function programarAviso(h) {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (h == null) return true;
+  const conAgenda = await agendaActiva();
+  if (h == null && !conAgenda) return true;
   const p = await Notifications.requestPermissionsAsync();
   if (!p.granted) return false;
   if (Platform.OS === 'android') {
@@ -54,7 +55,7 @@ export async function programarAviso(h) {
   const ahora = new Date();
   const evitar = {};
   let n = 0;
-  for (let d = 0; d < 8 && n < 7; d++) {
+  for (let d = 0; d < 8 && n < 7 && h != null; d++) {
     const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0);
     if (f <= ahora) continue;
     let body = 'Toca para ver el outfit de hoy según el clima y tu armario.';
@@ -76,6 +77,32 @@ export async function programarAviso(h) {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
     });
     n += 1;
+  }
+  // ⏰ Eventos de tu calendario: aviso 2 días antes (y la noche anterior) con el outfit listo
+  if (conAgenda) {
+    const a = new Date(); const b = new Date(); b.setDate(b.getDate() + 9);
+    const evs = (await eventos(a, b).catch(() => [])).filter((e) => ocasionDe(e.titulo)).slice(0, 6);
+    const evitarE = {};
+    for (const e of evs) {
+      const oc = ocasionDe(e.titulo);
+      let txt = '';
+      try {
+        const o = limpios.length >= 3 ? queMePongo(items, oc.oc, null, evitarE, diario) : null;
+        if (o) {
+          o.piezas.forEach((x) => { evitarE[x.id] = 1; });
+          const lavar = o.piezas.filter((x) => sucios.has(x.id)).map(nombreP);
+          txt = `👔 ${o.piezas.map(nombreP).filter(Boolean).join(' + ')}${lavar.length ? `\n🧺 Lava antes: ${lavar.join(', ')}` : ''}`;
+        }
+      } catch (er) {}
+      for (const [diasAntes, hh, titulo] of [[2, h != null ? h : 19, `${oc.i} En 2 días: ${e.titulo}`], [1, 20, `${oc.i} Mañana: ${e.titulo}`]]) {
+        const f = new Date(e.inicio); f.setDate(f.getDate() - diasAntes); f.setHours(Math.floor(hh), hh % 1 ? 30 : 0, 0, 0);
+        if (f <= ahora) continue;
+        await Notifications.scheduleNotificationAsync({
+          content: { title: titulo, body: txt || 'Toca para preparar tu outfit con tiempo.', data: { ir: 'armario' } },
+          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
+        }).catch(() => {});
+      }
+    }
   }
   return true;
 }

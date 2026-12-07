@@ -127,7 +127,49 @@ export function usoDe(ids, diario) {
   return m[k] || Object.values(m).find((x) => ids.every((id) => x.ids.includes(id))) || null;
 }
 
-export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = [], extra = {}) {
+// 🗂️ Estado de cada prenda: disponible, en lavandería, prestada o guardada por temporada
+export const ESTADOS = [['disponible', '✅ Disponible'], ['lavanderia', '🧺 En lavandería'], ['prestada', '🤝 Prestada'], ['guardada', '📦 Guardada (temporada)']];
+export const disponibles = (items) => items.filter((x) => !x.estado || x.estado === 'disponible');
+
+// 👍👎 Lo que te gusta: cada voto suma o resta a las prendas y a la combinación de tipos
+export const KEY_GUSTOS = 'gustos:votos';
+let GUSTOS = [];
+export const setGustos = (l) => { GUSTOS = Array.isArray(l) ? l : []; };
+export const getGustos = () => GUSTOS;
+export async function votarOutfit(ids, tipos, voto) {
+  const l = await leer(KEY_GUSTOS, []);
+  const clave = [...ids].sort().join('|');
+  const n = [{ clave, ids, tipos, voto, fecha: Date.now() }, ...l.filter((x) => x.clave !== clave)].slice(0, 300);
+  await guardar(KEY_GUSTOS, n);
+  GUSTOS = n;
+  return n;
+}
+export function votoDe(ids) { const c = [...ids].sort().join('|'); return GUSTOS.find((x) => x.clave === c)?.voto || 0; }
+export function gustoBonus(ids, tipos) {
+  if (!GUSTOS.length) return 0;
+  let b = 0;
+  const c = [...ids].sort().join('|');
+  const tk = tipos.join('+');
+  GUSTOS.forEach((g) => {
+    if (g.clave === c) b += 6 * g.voto;
+    else {
+      const comunes = g.ids.filter((x) => ids.includes(x)).length;
+      b += g.voto * comunes * 0.8;
+      if ((g.tipos || []).join('+') === tk) b += g.voto * 0.6;
+    }
+  });
+  return Math.max(-8, Math.min(8, b));
+}
+export function resumenGustos(items) {
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const desc = (g) => g.ids.map((id) => byId[id]).filter(Boolean).map((x) => x.nombre || x.color).join(' + ');
+  const si = GUSTOS.filter((g) => g.voto > 0).slice(0, 6).map(desc).filter(Boolean);
+  const no = GUSTOS.filter((g) => g.voto < 0).slice(0, 6).map(desc).filter(Boolean);
+  return [si.length ? `outfits que le ENCANTARON: ${si.join('; ')}` : '', no.length ? `outfits que NO le gustaron: ${no.join('; ')}` : ''].filter(Boolean).join('. ');
+}
+
+export function queMePongo(itemsTodos, ocasionK, climaK, evitar = {}, diario = [], extra = {}) {
+  const items = disponibles(itemsTodos);
   const memo = memoriaCombos(diario);
   const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
@@ -166,6 +208,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = [], ex
     const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
     if (c) r.cinturon = c.hex;
     s += revisar(r).nota;
+    s += gustoBonus([a.id, b.id, z.id], [a.tipo, b.tipo, z.tipo]);
     s -= 3 * ((evitar[a.id] || 0) + (evitar[b.id] || 0) * 0.5 + (evitar[z.id] || 0) * 0.3);
     ops.push({ s, a, b, z, c, r });
   })));
@@ -188,7 +231,8 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = [], ex
 export function resumenArmario(items) {
   if (!items.length) return 'Todavía no tiene ropa guardada.';
   const por = {};
-  items.forEach((x) => { (por[x.cat] = por[x.cat] || []).push(`${x.nombre || tipoDe(x)} ${x.color || ''}`.trim()); });
+  const EST = { lavanderia: ' (EN LAVANDERÍA, no sugerir)', prestada: ' (PRESTADA, no sugerir)', guardada: ' (GUARDADA por temporada, no sugerir)' };
+  items.forEach((x) => { (por[x.cat] = por[x.cat] || []).push(`${x.nombre || tipoDe(x)} ${x.color || ''}`.trim() + (EST[x.estado] || '')); });
   return Object.keys(por).map((c) => `${c}: ${por[c].join(', ')}`).join('. ');
 }
 
@@ -224,7 +268,7 @@ export function estadisticas(items, lista) {
 
 // ---------- Outfits con esta prenda ----------
 export function outfitsCon(item, items) {
-  const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const it = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) }));
   const el = { ...item, tipo: tipoDe(item) };
   const arr = el.cat === 'Arriba' ? [el] : it.filter((x) => x.cat === 'Arriba');
   const abs = el.cat === 'Abajo' ? [el] : it.filter((x) => x.cat === 'Abajo');
@@ -258,7 +302,7 @@ export function planSemana(items, dias, diario = []) {
 
 // ---------- Maleta ----------
 export function maleta(items, dias, climaK) {
-  const it = items.map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
+  const it = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
     if (climaK === 'calor') return !['sueter', 'quarterzip', 'botas'].includes(x.tipo) && x.cat !== 'Encima' || x.tipo === 'overshirt';
     if (climaK === 'frio') return x.tipo !== 'shorts';
     return true;

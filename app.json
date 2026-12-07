@@ -2,14 +2,14 @@
   "expo": {
     "name": "Best Outfits",
     "slug": "best-outfits",
-    "version": "1.20.0",
+    "version": "1.21.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F2E8",
     "android": {
       "package": "com.luisell.bestoutfits",
-      "versionCode": 25,
+      "versionCode": 26,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2B1E16"
@@ -58,9 +58,9 @@
               "label": "Outfit de hoy",
               "description": "Best Outfits: qué ponerte hoy",
               "minWidth": "250dp",
-              "minHeight": "110dp",
+              "minHeight": "160dp",
               "targetCellWidth": 4,
-              "targetCellHeight": 2,
+              "targetCellHeight": 3,
               "previewImage": "./assets/widget-preview.png",
               "updatePeriodMillis": 1800000
             }

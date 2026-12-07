@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { C, T, card } from './theme';
 import { FadeIn, Button, Prenda, Text, NotaAnimada, Barra } from './ui';
 import { progreso } from './retos';
+import { valorArmario } from './cuidado';
 import { tipoDe } from './armario';
 import { setPantalla } from './contexto';
 
@@ -34,6 +35,7 @@ function Mini({ it }) {
 
 export default function Progreso({ visible, onClose, items, diario }) {
   const p = useMemo(() => (visible ? progreso(items, diario) : null), [visible, items, diario]);
+  const v = useMemo(() => (visible ? valorArmario(items, diario) : null), [visible, items, diario]);
   useEffect(() => { if (visible && p) setPantalla('Armario › Mi progreso', `Nota promedio ${p.promedio}, ${p.total} outfits anotados. Estilos: ${JSON.stringify(p.estilos)}`); }, [visible]);
   if (!p) return null;
   const maxC = Math.max(1, ...p.colores.map((c) => c.n));
@@ -81,6 +83,29 @@ export default function Progreso({ visible, onClose, items, diario }) {
             </View>
           ))}
         </FadeIn>
+        {v ? (
+          <FadeIn delay={420} style={[card, { padding: 14, marginTop: 14 }]}>
+            <Text style={T.h3}>💵 Cuánto vale tu armario</Text>
+            {v.con.length ? (
+              <>
+                <NotaAnimada nota={v.total} prefijo="$" sufijo="" style={{ fontSize: 28, fontWeight: '800', color: C.ink, marginTop: 4 }} />
+                <Text style={T.small}>Costo por uso = precio ÷ veces que la usaste. Mientras más bajo, mejor compra.</Text>
+                {[...v.con.slice(0, 3).map((x) => ['🏆', x]), ...v.con.slice(-3).reverse().filter((x) => !v.con.slice(0, 3).includes(x)).map((x) => ['💸', x])].map(([i, x]) => (
+                  <View key={i + x.it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                    <Text>{i}</Text>
+                    <Mini it={x.it} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.ink }} numberOfLines={1}>{x.it.nombre || x.it.color}</Text>
+                      <Text style={{ fontSize: 12, color: C.muted }}>${x.precio} · {x.usos} {x.usos === 1 ? 'uso' : 'usos'}</Text>
+                    </View>
+                    <Text style={{ fontWeight: '700', color: i === '🏆' ? C.good : C.bad }}>${x.porUso.toFixed(2)}/uso</Text>
+                  </View>
+                ))}
+                {v.sinPrecio ? <Text style={[T.small, { marginTop: 8 }]}>{v.sinPrecio} prendas sin precio: tócalas en tu armario y escribe cuánto costaron.</Text> : null}
+              </>
+            ) : <Text style={[T.small, { marginTop: 4 }]}>Toca una prenda en tu armario y escribe cuánto costó. Aquí verás cuánto vale tu ropa y qué compras valieron la pena.</Text>}
+          </FadeIn>
+        ) : null}
         {p.top.length ? (
           <FadeIn delay={440} style={[card, { padding: 14, marginTop: 14 }]}>
             <Text style={T.h3}>🏅 Tus prendas favoritas</Text>

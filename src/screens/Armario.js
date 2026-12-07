@@ -8,6 +8,10 @@ import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
 import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
+import { capsula } from '../cuidado';
+import Combinados from '../Combinados';
+import { listaPerfiles } from '../perfiles';
+import { eventos, ocasionDe as ocasionEv, hora as horaEv } from '../agenda';
 import { queMeFalta, olvidadas, estadoLavado, leerLavado, marcarLavado, cuidadoDe, GUIA } from '../cuidado';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text, Reglas, MediasLinea, NotaAnimada, Barra } from '../ui';
@@ -21,7 +25,7 @@ import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar, quitarFondo } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo, revisar, ESTADOS, votarOutfit, votoDe, setGustos, KEY_GUSTOS } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla, ropaTxt } from '../contexto';
 
@@ -352,6 +356,7 @@ function Hoy({ items, onUso, diario }) {
           <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
           <Reglas rev={res.rev} />
           <MediasLinea m={res.rev.medias} />
+          <View style={{ marginTop: 10 }}><Voto key={res.piezas.map((p) => p.id).join()} piezas={res.piezas} /></View>
           {(() => {
             const principales = res.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
             const u = usoDe(principales, diario);
@@ -378,6 +383,28 @@ function Hoy({ items, onUso, diario }) {
 
 
 // ---------- Mini outfit (muñeco + nota) ----------
+// 👍👎 ¿Te gusta este outfit? La app aprende
+function Voto({ piezas }) {
+  const ids = piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
+  const tipos = piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => tipoDe(p));
+  const [v, setV] = useState(votoDe(ids));
+  const esc = useRef(new Animated.Value(1)).current;
+  const votar = async (x) => {
+    const nv = v === x ? 0 : x;
+    setV(nv);
+    await votarOutfit(ids, tipos, nv);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    esc.setValue(0.6); Animated.spring(esc, { toValue: 1, useNativeDriver: true, bounciness: 14 }).start();
+  };
+  return (
+    <Animated.View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', transform: [{ scale: esc }] }}>
+      <Press onPress={() => votar(1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === 1 ? C.good : C.chip }}><Text selectable={false} style={{ fontSize: 16 }}>👍</Text></Press>
+      <Press onPress={() => votar(-1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === -1 ? C.bad : C.chip }}><Text selectable={false} style={{ fontSize: 16 }}>👎</Text></Press>
+      {v ? <Text style={{ fontSize: 12, color: C.muted }}>{v > 0 ? '¡Anotado! Te daré más así' : 'Ok, te daré menos así'}</Text> : <Text style={{ fontSize: 12, color: C.muted }}>¿Te gusta?</Text>}
+    </Animated.View>
+  );
+}
+
 function MiniOutfit({ o, titulo, diario, onUso }) {
   const [abierto, setAbierto] = useState(false);
   const principales = o.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
@@ -407,6 +434,7 @@ function MiniOutfit({ o, titulo, diario, onUso }) {
         </View>
       </View>
       <MediasLinea m={o.rev.medias} corto={!abierto} />
+      <View style={{ marginTop: 8 }}><Voto piezas={o.piezas} /></View>
       {diario ? <Text style={{ fontSize: 12, marginTop: 6, fontWeight: '600', color: u ? C.warn : C.good }}>{u ? `🔁 Lo usaste ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'} (${u.dias === 0 ? 'hoy' : u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'})` : '🆕 Nunca lo has usado'}</Text> : null}
       {onUso ? <Button title={hoy ? '✅ Anotado hoy' : '✅ Me lo pongo hoy'} kind="light" style={{ marginTop: 8 }} onPress={ponerme} /> : null}
     </View>
@@ -593,6 +621,94 @@ function Tallas() {
 }
 
 
+
+// ---------- ⏰ Próximos eventos: el outfit listo con tiempo ----------
+const PLANCHAR = ['oxford', 'vestir', 'lino', 'guayabera', 'cubana', 'blusa', 'vestir-pantalon', 'plisado', 'lino-pantalon', 'blazer', 'vestido-midi', 'vestido-largo'];
+function ProximosEventos({ items, diario }) {
+  const [l, setL] = useState([]);
+  const [semilla, setSemilla] = useState(0);
+  useEffect(() => {
+    (async () => {
+      const a = new Date(); a.setDate(a.getDate() + 1); a.setHours(0, 0, 0, 0);
+      const b = new Date(a); b.setDate(b.getDate() + 3);
+      const ev = (await eventos(a, b)).filter((e) => ocasionEv(e.titulo)).slice(0, 3);
+      const lav = await leerLavado();
+      const sucias = new Set(estadoLavado(items, diario, lav).filter((x) => x.toca).map((x) => x.it.id));
+      const evitar = {};
+      setL(ev.map((e) => {
+        const oc = ocasionEv(e.titulo);
+        const o = queMePongo(items, oc.oc, null, evitar, diario);
+        if (o) o.piezas.forEach((p) => { evitar[p.id] = 1; });
+        return { e, oc, o, lavar: o ? o.piezas.filter((p) => sucias.has(p.id)) : [], planchar: o ? o.piezas.filter((p) => PLANCHAR.includes(tipoDe(p))) : [] };
+      }));
+    })().catch(() => {});
+  }, [items.length, diario.length, semilla]);
+  if (!l.length) return null;
+  const dia = (d) => { const x = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000); return x === 1 ? 'Mañana' : x === 2 ? 'Pasado mañana' : d.toLocaleDateString([], { weekday: 'long' }); };
+  return (
+    <View style={[card, { padding: 14, marginTop: 14 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={[T.h3, { flex: 1 }]}>⏰ Tus próximos eventos</Text>
+        <Press onPress={() => setSemilla((x) => x + 1)}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>🔄 Otros</Text></Press>
+      </View>
+      {l.map(({ e, oc, o, lavar, planchar }, i) => (
+        <FadeIn key={i} delay={i * 80} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+          <Text style={{ color: C.ink, fontWeight: '700' }}>{oc.i} {e.titulo}</Text>
+          <Text style={T.small}>{dia(e.inicio)}{e.todoElDia ? '' : ' · ' + horaEv(e.inicio)}{e.lugar ? ' · ' + e.lugar : ''}</Text>
+          {o ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, alignItems: 'center' }}>
+                {o.piezas.map((p) => <Foto key={p.id} it={p} w={44} h={50} r={8} />)}
+                <Text style={{ marginLeft: 6, fontWeight: '700', color: C.good }}>{o.rev.nota}/10</Text>
+              </View>
+              {lavar.length ? <Text style={{ color: C.bad, fontSize: 13, marginTop: 4 }}>🧺 Lava antes: {lavar.map((p) => p.nombre || p.color).join(', ')}</Text> : null}
+              {planchar.length ? <Text style={{ color: C.warn, fontSize: 13, marginTop: 2 }}>👔 Plancha antes: {planchar.map((p) => p.nombre || p.color).join(', ')}</Text> : null}
+              <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>🧦 {o.rev.medias?.titulo}</Text>
+            </>
+          ) : <Text style={T.small}>Agrega más ropa para armarte este outfit.</Text>}
+        </FadeIn>
+      ))}
+    </View>
+  );
+}
+
+// ---------- 📦 Armario cápsula ----------
+function CapsulaModal({ visible, onClose, items }) {
+  const [c, setC] = useState(null);
+  useEffect(() => { if (!visible) return; setC(null); const t = setTimeout(() => setC(capsula(items) || 'no'), 80); return () => clearTimeout(t); }, [visible]);
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>📦 Tu armario cápsula</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Las pocas prendas de tu armario que juntas te dan MÁS outfits. Perfecto para viajar o para no pensar por las mañanas.</Text>
+        {!c ? <Text style={[T.body, { marginTop: 20 }]}>Probando miles de combinaciones… ⏳</Text> : c === 'no' ? <Text style={[T.body, { marginTop: 20 }]}>Necesitas más ropa en el armario (arriba, abajo y zapatos) para armar tu cápsula.</Text> : (
+          <>
+            <View style={[card, { padding: 16, marginTop: 14, backgroundColor: C.panel, borderColor: C.panel }]}>
+              <Text style={{ color: C.panelMuted, fontSize: 12, fontWeight: '700' }}>CON SOLO {c.prendas.length} PRENDAS</Text>
+              <NotaAnimada nota={c.conCapas} sufijo=" outfits" style={{ color: C.panelText, fontSize: 34, fontWeight: '800' }} />
+              <Text style={{ color: C.panelMuted, fontSize: 13 }}>{c.outfits.length} combinaciones con nota de 8.5 o más{c.conCapas > c.outfits.length ? ', y más todavía con las chaquetas' : ''}.</Text>
+            </View>
+            {['Arriba', 'Encima', 'Abajo', 'Zapatos'].map((cat) => {
+              const l = c.prendas.filter((x) => x.cat === cat);
+              if (!l.length) return null;
+              return (
+                <View key={cat} style={{ marginTop: 14 }}>
+                  <Text style={T.label}>{cat} ({l.length})</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+                    {l.map((x, i) => <FadeIn key={x.id} delay={i * 60} style={{ marginRight: 8 }}><Foto it={x} w={80} h={92} /></FadeIn>)}
+                  </ScrollView>
+                </View>
+              );
+            })}
+            <Text style={[T.h3, { marginTop: 18 }]}>✨ Algunos outfits de tu cápsula</Text>
+            {c.outfits.slice(0, 6).map((o, i) => <FadeIn key={i} delay={i * 70}><MiniOutfit o={{ piezas: o.piezas, ropa: o.ropa, rev: revisar(o.ropa) }} /></FadeIn>)}
+          </>
+        )}
+      </ScrollView>
+    </Modal>
+  );
+}
 
 // ---------- 🏆 Reto de la semana ----------
 function RetoSemana({ items, diario }) {
@@ -827,7 +943,10 @@ export default function Armario() {
   const porLavar = estadoLavado(items, diario, lavadoMap).filter((x) => x.toca).length;
   useEffect(() => { ultimaCopia().then((d) => setDiasCopia(d === null ? 999 : d)); }, []);
 
-  useEffect(() => { leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); }, []);
+  useEffect(() => { leer(KEY_GUSTOS, []).then(setGustos); leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); listaPerfiles().then((p) => setVariosPerfiles(p.length > 1)); }, []);
+  const [capsulaV, setCapsulaV] = useState(false);
+  const [combinarV, setCombinarV] = useState(false);
+  const [variosPerfiles, setVariosPerfiles] = useState(false);
 
   const guardarLista = async (lista) => { setItems(lista); await guardarArmario(lista); anotar({ prendas: { set: lista.length } }); };
   const usar = async (ids) => {
@@ -902,8 +1021,13 @@ export default function Armario() {
         </FadeIn>
         <FadeIn delay={120} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <Button title="📈 Mi progreso" kind="light" onPress={() => setProgresoV(true)} style={{ flex: 1 }} />
-          <Button title="🎉 Evento" kind="light" onPress={() => setEvento(true)} style={{ flex: 1 }} />
+          <Button title="📦 Cápsula" kind="light" onPress={() => setCapsulaV(true)} style={{ flex: 1 }} />
         </FadeIn>
+        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <Button title="🎉 Evento" kind="light" onPress={() => setEvento(true)} style={{ flex: 1 }} />
+          {variosPerfiles ? <Button title="👫 Combinar" kind="light" onPress={() => setCombinarV(true)} style={{ flex: 1 }} /> : null}
+        </FadeIn>
+        {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
         <FadeIn delay={125}><Olvidadas items={items} diario={diario} onVerOutfit={(x) => setCombos({ it: x.it, l: outfitsCon(x.it, items) })} /></FadeIn>
         <FadeIn delay={130}><Diario items={items} lista={diario} /></FadeIn>
         <FadeIn delay={160}><Tallas /></FadeIn>
@@ -924,7 +1048,8 @@ export default function Armario() {
             {lista.map((it, i) => (
               <FadeIn key={it.id} delay={Math.min(i, 12) * 40}>
                 <Press onLongPress={() => borrar(it)} onPress={() => setVer(it)} style={{ width: CELL }}>
-                  <Foto it={it} w={CELL} h={CELL * 1.2} zoom={false} />
+                  <View style={{ opacity: it.estado && it.estado !== 'disponible' ? 0.45 : 1 }}><Foto it={it} w={CELL} h={CELL * 1.2} zoom={false} /></View>
+                  {it.estado && it.estado !== 'disponible' ? <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}><Text selectable={false} style={{ fontSize: 10, color: C.bg }}>{(ESTADOS.find(([k]) => k === it.estado) || [, ''])[1].split(' ')[0]}</Text></View> : null}
                   <View style={{ position: 'absolute', top: 6, right: 6, flexDirection: 'row' }}>
                     {(it.colores && it.colores.length ? it.colores.slice(0, 3) : [{ hex: it.hex, tipo: it.other ? 'evitar' : 'paleta' }]).map((c, k) => (
                       <View key={k} style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: c.hex, borderWidth: 2, borderColor: c.tipo === 'evitar' ? '#D32F2F' : C.white, marginLeft: -4 }} />
@@ -953,6 +1078,16 @@ export default function Armario() {
               <Text style={T.body}>{ver.cat} · {ver.colores && ver.colores.length > 1 ? ver.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '')).join(', ') : ver.color}</Text>
               {ver.colores && ver.colores.some((c, i) => i > 0 && c.tipo === 'evitar') ? <Text style={[T.small, { color: C.bad, textAlign: 'center' }]}>⚠️ Tiene detalles en colores que debes evitar cerca de la cara: {ver.colores.filter((c, i) => i > 0 && c.tipo === 'evitar').map((c) => c.name).join(', ')}.</Text> : null}
               <Text style={[T.body, { color: ver.other ? C.bad : C.good, fontWeight: '700', marginTop: 4 }]}>{ver.other ? 'No es de tu paleta: mejor lejos de la cara.' : '¡Es de tu paleta!'}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
+                {ESTADOS.map(([k, t]) => <Chip key={k} label={t} active={(ver.estado || 'disponible') === k} onPress={() => { const n = { ...ver, estado: k }; setVer(n); agregar(n, true); }} />)}
+              </View>
+              {ver.estado && ver.estado !== 'disponible' ? <Text style={[T.small, { textAlign: 'center' }]}>No te la voy a sugerir hasta que la pongas como "Disponible".</Text> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'stretch' }}>
+                <Text style={{ color: C.ink, fontWeight: '600' }}>💵 Precio</Text>
+                <TextInput value={String(ver.precio || '')} keyboardType="numeric" placeholder="¿Cuánto costó?" placeholderTextColor={C.muted}
+                  onChangeText={(v) => setVer({ ...ver, precio: v.replace(/[^0-9.]/g, '') })} onEndEditing={() => agregar(ver, true)}
+                  style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 6, paddingHorizontal: 10, color: C.ink }} />
+              </View>
               {cuidadoDe(ver) ? <Text style={[T.small, { marginTop: 10, alignSelf: 'stretch' }]}>{cuidadoDe(ver)}</Text> : null}
               {['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(ver.cat) ? (
                 <Button title="👔 Outfits con esta prenda" onPress={() => { setCombos({ it: ver, l: outfitsCon(ver, items) }); setVer(null); }} style={{ marginTop: 14, alignSelf: 'stretch' }} />
@@ -969,6 +1104,8 @@ export default function Armario() {
       </Modal>
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <CapsulaModal visible={capsulaV} onClose={() => setCapsulaV(false)} items={items} />
+      <Combinados visible={combinarV} onClose={() => setCombinarV(false)} />
       <Progreso visible={progresoV} onClose={() => setProgresoV(false)} items={items} diario={diario} />
       <Evento visible={evento} onClose={() => setEvento(false)} />
       <QueMeFalta visible={falta} onClose={() => setFalta(false)} items={items} />

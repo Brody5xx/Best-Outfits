@@ -59,3 +59,8 @@ export async function asegurarLista(nombre) {
   const t = await orig.getItem('perfiles:lista');
   if (!t) await guardarLista([{ id: 'principal', nombre: nombre || 'Yo', emoji: '🙂' }]);
 }
+
+// Leer un dato guardado de OTRO perfil (para combinar outfits entre perfiles)
+export async function leerDePerfil(id, key) {
+  try { const t = await orig.getItem((id === 'principal' ? '' : `p:${id}:`) + key); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+}
