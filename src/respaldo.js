@@ -73,6 +73,7 @@ export async function importarTodo() {
     const l = JSON.parse(claves[key]);
     for (const it of l) {
       const b = data.fotos?.[pre + it.id];
+      it.mini = false;
       if (b) it.uri = await escribir(pre + it.id + '.jpg', b);
       else if (it.uri) delete it.uri;
     }

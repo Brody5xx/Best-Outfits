@@ -204,7 +204,7 @@ export async function contexto() {
     clima: await (async () => { const c = await leer('clima:ultimo', null); if (!c || Date.now() - c.fecha > 8 * 3600000) return ''; return `ahora ${c.temp}°C, máxima ${c.max}°C, sensación más fría del día ${c.sens ?? c.temp}°C${c.lluvia ? ', con lluvia' : ''}`; })().catch(() => ''),
     dueno: !!(await leerPerfil())?.dueno && getEstado().estacion === 'otono-profundo' && !esMujer(),
     estilista: nombreEstilista(),
-    tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
+    tallas: [Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '), ((await leer('tallas:marcas', [])) || []).map((x) => `${x.marca} ${x.que}: ${x.talla}`).join(', ')].filter(Boolean).join('. Por marca: '),
     diario: diario.slice(0, 14).map((d) => `${d.fecha}: ${d.ids.map((id) => { const x = armario.find((y) => y.id === id); return x ? x.nombre || x.color : '?'; }).join(' + ')}`).join('; '),
     looks: looks.slice(0, 5).map((l) => `${l.titulo}${isNaN(l.nota) ? '' : ' (nota ' + l.nota + '/10)'}`).join('; '),
     hoy: `${dias[d.getDay()]} ${d.toLocaleDateString()}` + (clima && clima.max != null ? `, máxima de ${clima.max}°C en su zona` : ''),

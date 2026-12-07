@@ -429,3 +429,17 @@ async function traducirLote(lista) {
   return Array.isArray(r) && r.length === lista.length ? r : lista.map((x, k) => r[k] || null);
 }
 setTraductor(traducirLote);
+
+// ---------- 🏷️ Leer la etiqueta de lavado ----------
+export async function leerEtiqueta(base64) {
+  const texto =
+    'Es una foto de la ETIQUETA de una prenda de ropa (símbolos de lavado y composición). Lee los símbolos internacionales de cuidado y el texto. ' +
+    'Responde SOLO JSON válido: {"material":"composición (ej. 100% algodón)","lavar":"a máquina / a mano / no lavar","temperatura":"agua fría / 30° / 40° / …","secadora":"sí / baja / no",' +
+    '"planchar":"no / baja / media / alta","cloro":"sí / no","tintoreria":"sí / no","resumen":"cómo lavarla en 1-2 frases sencillas","talla":"talla si aparece o vacío","marca":"marca si aparece o vacío"}' +
+    (enIngles() ? EN : '\nEscribe en español sencillo.');
+  const clave = await leerClave();
+  if (!clave) throw new Error(SIN_CLAVE);
+  const t = await groqChat([{ role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } }] }], clave, true);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error('No pude leer la etiqueta. Toma la foto más de cerca y con buena luz.'); }
+}

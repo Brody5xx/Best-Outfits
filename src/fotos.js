@@ -31,6 +31,20 @@ export async function achicar(uri, ancho = 720, base64 = false) {
 }
 
 // Guarda la foto para siempre dentro de la app (carpeta "armario")
+// ⚡ Miniatura para que el armario cargue rápido
+export const miniDe = (uri) => (uri ? uri.replace(/(\.(jpg|jpeg|png))$/i, '-t$1') : uri);
+export async function crearMini(uri) {
+  try {
+    const png = /\.png$/i.test(uri);
+    const ctx = ImageManipulator.manipulate(uri);
+    ctx.resize({ width: 260 });
+    const r = await (await ctx.renderAsync()).saveAsync({ format: png ? SaveFormat.PNG : SaveFormat.JPEG, compress: 0.7 });
+    const dest = new File(miniDe(uri));
+    if (dest.exists) dest.delete();
+    new File(r.uri).copySync(dest);
+    return dest.uri;
+  } catch (e) { return null; }
+}
 export async function guardarFoto(uri, id, png = false) {
   let chica;
   if (png) { const ctx = ImageManipulator.manipulate(uri); ctx.resize({ width: 900 }); chica = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.PNG }); }
@@ -45,6 +59,7 @@ export async function guardarFoto(uri, id, png = false) {
 
 export function borrarFoto(uri) {
   try { const f = new File(uri); if (f.exists) f.delete(); } catch (e) {}
+  try { const m = new File(miniDe(uri)); if (m.exists) m.delete(); } catch (e) {}
 }
 
 // ✂️ Quita el fondo de la foto de una prenda (inteligencia del teléfono, sin internet). Devuelve null si no se pudo.

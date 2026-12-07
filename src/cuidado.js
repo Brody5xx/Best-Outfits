@@ -141,7 +141,7 @@ export const CUIDADO_GRUPO = {
   zapato: '👞 Zapatos de cuero: cepilla el polvo, crema del mismo color y lustra con un paño. Hormas de cedro para que no se doblen. Gamuza: cepillo de gamuza, nunca agua.',
   sandalia: '🩴 Sandalias: agua con jabón y cepillo; sécalas al aire.',
 };
-export const cuidadoDe = (it) => CUIDADO_GRUPO[grupoDe(tipoDe(it))] || null;
+export const cuidadoDe = (it) => (it.etiqueta?.resumen ? '🏷️ ' + it.etiqueta.resumen : CUIDADO_GRUPO[grupoDe(tipoDe(it))] || null);
 
 export const GUIA = [
   ['👟 Tenis blancos como nuevos', '1) Quita los cordones. 2) Mezcla 1 cucharada de bicarbonato + 1 de jabón líquido + un poco de agua tibia. 3) Frota con cepillo de dientes viejo. 4) La suela, con esponja mágica (borrador). 5) Cordones en agua con jabón o cloro suave. 6) Seca a la sombra con papel adentro (el sol pone amarillo el blanco).'],
@@ -200,4 +200,35 @@ export function valorArmario(items, diario) {
   const con = items.filter((x) => Number(x.precio) > 0).map((x) => ({ it: x, precio: Number(x.precio), usos: usos[x.id] || 0, porUso: Number(x.precio) / Math.max(1, usos[x.id] || 0) }));
   const total = con.reduce((s, x) => s + x.precio, 0);
   return { total, con: con.sort((a, b) => a.porUso - b.porUso), sinPrecio: items.length - con.length };
+}
+
+// ---------- 🔎 Buscar en tu armario ----------
+const FAMILIAS_COLOR = {
+  verde: [65, 170], azul: [170, 260], morado: [260, 330], rosa: [320, 350], rojo: [345, 15], vino: [330, 360], naranja: [15, 40], amarillo: [40, 65], mostaza: [35, 55], terracota: [5, 30],
+};
+const sinAcento = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export function buscarPrendas(items, q) {
+  const pal = sinAcento(q).replace(/[¿?¡!,.]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['tengo', 'algo', 'mis', 'los', 'las', 'que', 'para', 'con', 'una', 'uno', 'del', 'hay', 'cual', 'cuales'].includes(w));
+  if (!pal.length) return items;
+  return items.filter((x) => {
+    const t = tipoDe(x);
+    const texto = sinAcento([x.nombre, x.color, nombreTipo(t), t, x.cat, x.estado, (x.colores || []).map((c) => c.name).join(' '), x.etiqueta?.material].filter(Boolean).join(' '));
+    return pal.every((w) => {
+      const raiz = w.replace(/(es|s)$/, '');
+      if (texto.includes(raiz)) return true;
+      if (/^(frio|invierno|abrig)/.test(w)) return x.cat === 'Encima' || ['sueter', 'cardigan', 'hoodie', 'crewneck', 'cuello-alto', 'botas', 'botines', 'pana'].includes(t);
+      if (/^(calor|verano|fresc|playa)/.test(w)) return ['lino', 'lino-pantalon', 'shorts', 'shorts-lino', 'cubana', 'guayabera', 'sandalias', 'alpargatas', 'camiseta', 'tank'].includes(t);
+      if (/^(chaquet|abrigo|capa)/.test(w)) return x.cat === 'Encima';
+      if (/^(pantal)/.test(w)) return x.cat === 'Abajo';
+      if (/^(zapat|calzad)/.test(w)) return x.cat === 'Zapatos';
+      if (/^(camis|polo|arriba)/.test(w)) return x.cat === 'Arriba';
+      const fam = Object.entries(FAMILIAS_COLOR).find(([k]) => raiz.startsWith(k.slice(0, 4)));
+      if (fam && x.hex) { const { h, s } = hsl(x.hex); const [a, b] = fam[1]; return s > 0.15 && (a < b ? h >= a && h < b : h >= a || h < b); }
+      if (/^(blanc|crema|hueso)/.test(w)) return x.hex && luz(x.hex) > 82;
+      if (/^(negr|oscur)/.test(w)) return x.hex && luz(x.hex) < 22;
+      if (/^(gris)/.test(w)) return x.hex && hsl(x.hex).s < 0.12 && luz(x.hex) > 22 && luz(x.hex) < 82;
+      if (/^(cafe|marron|chocolate)/.test(w)) return x.hex && hsl(x.hex).h >= 15 && hsl(x.hex).h < 45 && luz(x.hex) < 45;
+      return false;
+    });
+  });
 }

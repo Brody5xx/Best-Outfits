@@ -12,6 +12,8 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { esMujer } from './estado';
+import { tipDelDia } from './Mas';
+import { nombreEstilista } from './yo';
 import { pronosticoDias, eventosDelDia, eventos, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
 import { leerPerfil } from './perfil';
 import { ESTACIONES } from './estaciones';
@@ -78,7 +80,7 @@ export async function programarAviso(h) {
       } else if (tr.trabaja && !oc) body = `💼 Hoy trabajas${tr.entrada ? ' a las ' + tr.entrada : ''}. ¡Que tengas un gran día!`;
     } catch (e) {}
     await Notifications.scheduleNotificationAsync({
-      content: { title: f.getDay() === 1 ? '☀️ ¡Buen lunes! Tu outfit de hoy' : '☀️ Tu outfit de hoy', body, data: { ir: 'armario' } },
+      content: { title: `${f.getDay() === 1 ? '☀️ ¡Buen lunes' : '☀️ ¡Buenos días'}${yo.nombre ? ', ' + yo.nombre.split(' ')[0] : ''}! · ${nombreEstilista()}`, body: body + `\n💡 ${tipDelDia(f)}`, data: { ir: 'armario' } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
     });
     n += 1;

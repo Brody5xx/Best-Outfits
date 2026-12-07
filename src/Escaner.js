@@ -113,6 +113,7 @@ export default function Escaner({ visible, onClose }) {
   const [linkV, setLinkV] = useState(false);
   const [link, setLink] = useState('');
   const [bajando, setBajando] = useState(false);
+  const [marcaWeb, setMarcaWeb] = useState('');
   const desdeLink = async () => {
     const url = (link.match(/https?:\/\/\S+/) || [])[0];
     if (!url) { Alert.alert('Link', 'Pega el link completo del producto (empieza con https://).'); return; }
@@ -125,6 +126,7 @@ export default function Escaner({ visible, onClose }) {
       if (!img) throw new Error('no');
       if (img.startsWith('//')) img = 'https:' + img;
       if (img.startsWith('/')) img = new URL(url).origin + img;
+      setMarcaWeb(meta('og:site_name') || meta('product:brand') || (new URL(url).hostname.replace(/^www\./, '').split('.')[0]) || '');
       const precioWeb = meta('product:price:amount') || meta('og:price:amount') || (html.match(/"price"\s*:\s*"?([0-9]+(?:\.[0-9]+)?)/) || [])[1] || '';
       const dest = new File(Paths.cache, 'tienda-' + Date.now() + '.jpg');
       const f = await File.downloadFileAsync(img, dest);
@@ -208,6 +210,7 @@ export default function Escaner({ visible, onClose }) {
               <FadeIn style={[card, { padding: 18, marginTop: 14, alignItems: 'center', backgroundColor: res.veredicto.bg, borderColor: res.veredicto.c }]}>
                 <Text style={{ fontSize: 30, fontWeight: '700', color: res.veredicto.c }}>{res.veredicto.t}</Text>
                 <Text style={[T.h3, { marginTop: 4 }]}>{res.d.nombre}</Text>
+                <TallaSugerida marcaInicial={marcaWeb} tipo={res.d.tipo} />
                 {res.d.estampado && res.d.estampado !== 'liso' ? <Text style={T.small}>{res.d.estampado}</Text> : null}
               </FadeIn>
               <FadeIn delay={100} style={[card, { padding: 14, marginTop: 12 }]}>
@@ -268,5 +271,25 @@ export default function Escaner({ visible, onClose }) {
         </ScrollView>
       )}
     </Modal>
+  );
+}
+
+// 📏 ¿Qué talla pido? (según tu talla en esa marca)
+function TallaSugerida({ marcaInicial, tipo }) {
+  const [marca, setMarca] = useState(marcaInicial || '');
+  const [marcas, setMarcas] = useState([]);
+  const [general, setGeneral] = useState({});
+  useEffect(() => { leer('tallas:marcas', []).then(setMarcas); leer('armario:tallas', {}).then(setGeneral); }, []);
+  const cat = /tenis|zapat|bota|mocas|sandal|tacon|bailar/.test(tipo || '') ? 'Zapatos' : /pantal|jean|chino|short|falda|cargo|jogger/.test(tipo || '') ? 'Pantalón' : /blazer|chaquet|abrigo|bomber|puffer|cuero/.test(tipo || '') ? 'Chaqueta' : 'Camisa / top';
+  const m = (marca || '').trim().toLowerCase();
+  const enc = m ? marcas.filter((x) => x.marca.toLowerCase().includes(m) || m.includes(x.marca.toLowerCase())) : [];
+  const t = enc.find((x) => x.que === cat) || enc[0];
+  const g = cat === 'Zapatos' ? general.zapatos : cat === 'Pantalón' ? general.pantalon : cat === 'Chaqueta' ? general.blazer : general.camisa;
+  return (
+    <View style={{ alignSelf: 'stretch', marginTop: 10 }}>
+      <TextInput value={marca} onChangeText={setMarca} placeholder="¿De qué marca es?" placeholderTextColor="#A8998A" style={{ backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, color: '#222', textAlign: 'center' }} />
+      {t ? <Text style={{ textAlign: 'center', fontWeight: '700', marginTop: 4, color: '#2B1E16' }}>📏 Pide talla {t.talla} ({t.marca} · {t.que})</Text>
+        : g ? <Text style={{ textAlign: 'center', marginTop: 4, color: '#2B1E16' }}>📏 Tu talla normal: {g}{m ? `. Guarda tu talla de ${marca} en Armario → Mis tallas.` : ''}</Text> : null}
+    </View>
   );
 }
