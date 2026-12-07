@@ -68,6 +68,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
   const [hojaB, setHojaB] = useState(false);
   const [sinFondo, setSinFondo] = useState(true);
   const [limpia, setLimpia] = useState(false);
+  const [recortando, setRecortando] = useState(false);
   useEffect(() => { leer('opc:foto', {}).then((o) => { setHojaB(!!o.hoja); setSinFondo(o.sinFondo !== false); }); }, []);
   const opc = (k, v) => { const n = { hoja: hojaB, sinFondo, [k]: v }; setHojaB(n.hoja); setSinFondo(n.sinFondo); guardar('opc:foto', n).catch(() => {}); Haptics.selectionAsync().catch(() => {}); };
   const y = useRef(new Animated.Value(700)).current;
@@ -75,7 +76,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
   useEffect(() => {
     if (visible) {
       if (editar) {
-        setUri(editar.uri || null); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
+        setUri(editar.uri || null); setLimpia(false); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
         setCol(WARDROBE_COLORS.find((c) => c.hex.toLowerCase() === (editar.hex || '').toLowerCase()) || { name: editar.color, hex: editar.hex, L: editar.L, other: editar.other });
       } else { setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null); }
       setOtros(editar?.colores ? editar.colores.slice(1) : []); setModoColor('principal');
@@ -124,7 +125,12 @@ function Hoja({ visible, onClose, onSave, editar }) {
     try {
       if (editar) {
         const extraE = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela } : { hex2: undefined, alto: undefined, suela: undefined };
-        await onSave({ ...editar, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extraE }, true);
+        let nuevaUri = editar.uri;
+        if (limpia && uri && uri !== editar.uri) {
+          nuevaUri = await guardarFoto(uri, editar.id + '-sf' + Date.now().toString(36).slice(-3), true);
+          if (editar.uri) borrarFoto(editar.uri);
+        }
+        await onSave({ ...editar, uri: nuevaUri, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extraE }, true);
         onClose();
         return;
       }
@@ -150,7 +156,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
 
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
-              <Image source={{ uri }} resizeMode={limpia ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: limpia ? '#F3EFE7' : undefined }} />
+              <Image source={{ uri }} resizeMode={limpia || String(uri).toLowerCase().endsWith('.png') ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: limpia || String(uri).toLowerCase().endsWith('.png') ? '#F3EFE7' : undefined }} />
               {!editar ? <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text> : null}
             </Press>
           ) : (
@@ -166,7 +172,12 @@ function Hoja({ visible, onClose, onSave, editar }) {
             </View>
           ) : null}
           {!editar && hojaB && !uri ? <Text style={[T.small, { marginTop: 4 }]}>📄 Pon una hoja de papel blanca al lado de la prenda, con la misma luz. Así corrijo la luz y los colores salen exactos.</Text> : null}
-          {limpia ? <Text style={[T.small, { marginTop: 4, color: C.good }]}>✂️ Fondo quitado. Si no te gusta, apaga "Quitar fondo" y toma la foto otra vez.</Text> : null}
+          {editar && uri && !limpia && !String(uri).toLowerCase().endsWith('.png') ? (
+            <Button title={recortando ? '✂️ Quitando el fondo…' : '✂️ Quitar el fondo de esta foto'} kind="light" disabled={recortando} style={{ marginTop: 10 }}
+              onPress={async () => { setRecortando(true); const l = await quitarFondo(uri); setRecortando(false); if (l) { setUri(l); setLimpia(true); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } else Alert.alert('No se pudo', 'No pude recortar esta foto. Prueba con una foto donde la prenda se vea completa y con fondo liso.'); }} />
+          ) : null}
+          {limpia && editar ? <Text style={[T.small, { marginTop: 4, color: C.good }]}>✂️ Fondo quitado. Toca Guardar para quedarte con la foto nueva.</Text> : null}
+          {limpia && !editar ? <Text style={[T.small, { marginTop: 4, color: C.good }]}>✂️ Fondo quitado. Si no te gusta, apaga "Quitar fondo" y toma la foto otra vez.</Text> : null}
           {ia ? <FadeIn key={ia}><Text style={[T.body, { marginTop: 10, color: C.ink, fontWeight: '600' }]}>{ia}</Text></FadeIn> : null}
 
           <Text style={[T.label, { marginTop: 18, marginBottom: 8 }]}>¿Qué es?</Text>
@@ -963,6 +974,31 @@ export default function Armario() {
 
   useEffect(() => { leer(KEY_GUSTOS, []).then(setGustos); leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); listaPerfiles().then((p) => setVariosPerfiles(p.length > 1)); }, []);
   const [capsulaV, setCapsulaV] = useState(false);
+  const [lote, setLote] = useState(null); // { hechas, total, ok }
+  const [sinLote, setSinLote] = useState(false);
+  useEffect(() => { leer('fondo:oculto', false).then(setSinLote); }, []);
+  const viejas = items.filter((x) => x.uri && !String(x.uri).toLowerCase().endsWith('.png') && x.cat !== 'Accesorio');
+  const recortarTodas = async () => {
+    let l = [...items]; let ok = 0;
+    setLote({ hechas: 0, total: viejas.length, ok: 0 });
+    for (let i = 0; i < viejas.length; i++) {
+      const it = viejas[i];
+      try {
+        const r = await quitarFondo(it.uri);
+        if (r) {
+          const nueva = await guardarFoto(r, it.id + '-sf' + Date.now().toString(36).slice(-3), true);
+          borrarFoto(it.uri);
+          l = l.map((x) => (x.id === it.id ? { ...x, uri: nueva } : x));
+          ok += 1;
+          setItems(l); await guardarArmario(l);
+        }
+      } catch (e) {}
+      setLote({ hechas: i + 1, total: viejas.length, ok });
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    Alert.alert('✂️ Listo', `Le quité el fondo a ${ok} de ${viejas.length} fotos.${ok < viejas.length ? ' Las demás no se pudieron: puedes intentarlo una por una al editar la prenda.' : ''}`);
+    setLote(null);
+  };
   const [combinarV, setCombinarV] = useState(false);
   const [variosPerfiles, setVariosPerfiles] = useState(false);
 
@@ -1009,6 +1045,27 @@ export default function Armario() {
             <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>💾 Copia</Text>
           </Press>
         </FadeIn>
+        {viejas.length && !sinLote ? (
+          <FadeIn><View style={[card, { padding: 12, marginTop: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
+            <Text style={{ fontSize: 26 }}>✂️</Text>
+            <View style={{ flex: 1 }}>
+              {lote ? (
+                <>
+                  <Text style={{ color: C.ink, fontSize: 13, fontWeight: '600' }}>Quitando fondos… {lote.hechas} de {lote.total}</Text>
+                  <View style={{ marginTop: 6 }}><Barra valor={lote.hechas / Math.max(1, lote.total)} /></View>
+                </>
+              ) : (
+                <>
+                  <Text style={{ color: C.ink, fontSize: 13 }}>Tienes {viejas.length} fotos con fondo. ¿Las dejo como foto de tienda?</Text>
+                  <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
+                    <Press onPress={recortarTodas}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>✂️ Quitar fondos</Text></Press>
+                    <Press onPress={() => { setSinLote(true); guardar('fondo:oculto', true); }}><Text selectable={false} style={{ color: C.muted }}>Ahora no</Text></Press>
+                  </View>
+                </>
+              )}
+            </View>
+          </View></FadeIn>
+        ) : null}
         {items.length && diasCopia >= 7 ? (
           <FadeIn><Press onPress={respaldo} style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
             <Text style={{ fontSize: 26 }}>💾</Text>
