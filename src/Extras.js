@@ -11,6 +11,9 @@ import ClaveIA from './ClaveIA';
 import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO } from './yo';
+import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
+import { leerArmario, leer, KEY_DIARIO, queMePongo } from './armario';
+import { estadoLavado, leerLavado } from './cuidado';
 
 const K_AJ = 'ajustes';
 export async function leerAjustes() {
@@ -25,7 +28,9 @@ Notifications.setNotificationHandler({
 const HORAS = [null, 6, 6.5, 7, 7.5, 8, 9];
 const horaTxt = (h) => (h == null ? 'Apagado' : `${Math.floor(h)}:${h % 1 ? '30' : '00'} a. m.`);
 
-async function programarAviso(h) {
+const nombreP = (p) => (p.nombre || p.color || p.cat || '').trim();
+// Arma el outfit de cada día de la próxima semana y programa un aviso por día con el outfit escrito
+export async function programarAviso(h) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (h == null) return true;
   const p = await Notifications.requestPermissionsAsync();
@@ -33,10 +38,31 @@ async function programarAviso(h) {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('manana', { name: 'Outfit de la mañana', importance: Notifications.AndroidImportance.DEFAULT });
   }
-  await Notifications.scheduleNotificationAsync({
-    content: { title: '☀️ ¿Qué me pongo hoy?', body: 'Toca para ver el outfit de hoy según el clima y tu armario.', data: { ir: 'armario' } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: Math.floor(h), minute: h % 1 ? 30 : 0, channelId: 'manana' },
-  });
+  const items = await leerArmario().catch(() => []);
+  const diario = await leer(KEY_DIARIO, []).catch(() => []);
+  const lav = await leerLavado().catch(() => ({}));
+  const sucios = new Set(estadoLavado(items, diario, lav).filter((x) => x.toca && !x.zapato).map((x) => x.it.id));
+  const limpios = items.filter((x) => !sucios.has(x.id));
+  const ahora = new Date();
+  const evitar = {};
+  let n = 0;
+  for (let d = 0; d < 8 && n < 7; d++) {
+    const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0);
+    if (f <= ahora) continue;
+    let body = 'Toca para ver el outfit de hoy según el clima y tu armario.';
+    try {
+      const o = limpios.length >= 3 ? queMePongo(limpios, f.getDay() === 0 || f.getDay() === 6 ? 'casual' : 'trabajo', null, evitar, diario) : null;
+      if (o) {
+        o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
+        body = `👔 ${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
+      }
+    } catch (e) {}
+    await Notifications.scheduleNotificationAsync({
+      content: { title: f.getDay() === 1 ? '☀️ ¡Buen lunes! Tu outfit de hoy' : '☀️ Tu outfit de hoy', body, data: { ir: 'armario' } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
+    });
+    n += 1;
+  }
   return true;
 }
 
@@ -72,6 +98,7 @@ export function Ajustes({ visible, onClose, onTema }) {
           <Switch value={!!a.oscuro} onValueChange={(v) => cambiar('oscuro', v)} trackColor={{ true: C.accent }} />
         </View>
 
+        <CopiaAuto visible={visible} />
         <SobreTi visible={visible} />
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>
@@ -263,6 +290,30 @@ function SobreTi({ visible }) {
       <Campo t="Algo más que deba saber" v={y.notas} on={(v) => cambiar('notas', v)} ph="Lo que quieras contarle" multi />
       <Campo t="Nombre de tu estilista" v={y.estilista} on={(v) => cambiar('estilista', v)} ph="Valeria" />
       {ok ? <Text style={{ color: C.good, fontWeight: '600', marginTop: 8 }}>✓ Guardado</Text> : null}
+    </View>
+  );
+}
+
+// 🔒 Copia automática semanal
+function CopiaAuto({ visible }) {
+  const [carpeta, setCarpeta] = useState(null);
+  const [dias, setDias] = useState(null);
+  const [msg, setMsg] = useState('');
+  const cargar = () => { carpetaCopia().then(setCarpeta); ultimaCopia().then(setDias); };
+  useEffect(() => { if (visible) { cargar(); setMsg(''); } }, [visible]);
+  const nombre = carpeta ? decodeURIComponent(carpeta).split(/[:/]/).filter(Boolean).pop() : '';
+  return (
+    <View style={[card, { padding: 16, marginTop: 14 }]}>
+      <Text style={T.h3}>🔒 Copia automática</Text>
+      <Text style={T.small}>Elige una carpeta de tu teléfono (por ejemplo Documentos o Descargas). Cada semana guardo sola una copia de TODO ahí. Si desinstalas la app, la copia se queda.</Text>
+      {carpeta ? <Text style={{ color: C.good, fontWeight: '600', marginTop: 8 }}>✓ Carpeta: {nombre}{dias != null ? ` · última copia: ${dias === 0 ? 'hoy' : 'hace ' + dias + ' días'}` : ''}</Text> : null}
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
+        <Button title={carpeta ? '📁 Cambiar carpeta' : '📁 Elegir carpeta'} onPress={async () => { try { const u = await elegirCarpeta(); if (u) { setMsg('✓ Listo: ya guardé la primera copia.'); cargar(); } } catch (e) { setMsg('No pude usar esa carpeta. Prueba con otra (Documentos).'); } }} />
+        {carpeta ? <Button title="💾 Copia ahora" kind="light" onPress={async () => { const ok = await copiaAutomatica(true); setMsg(ok ? '✓ Copia guardada.' : 'No pude guardar. Elige la carpeta otra vez.'); cargar(); }} /> : null}
+        {carpeta ? <Button title="Apagar" kind="light" onPress={async () => { await quitarCarpeta(); cargar(); setMsg('Copia automática apagada.'); }} /> : null}
+      </View>
+      {msg ? <Text style={{ color: C.ink, marginTop: 8 }}>{msg}</Text> : null}
+      <Text style={[T.small, { marginTop: 8 }]}>Para recuperar: Armario → 💾 Copia → Recuperar, y eliges el archivo "best-outfits-copia-automatica".</Text>
     </View>
   );
 }

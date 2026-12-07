@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
 import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { prenda, muneco } from './dibujos';
@@ -48,10 +48,45 @@ export function Prenda({ tipo, hex, hex2, alto, suela, size = 64 }) {
 
 // Muñeco vestido con un outfit
 export function Muneco({ ropa, height = 220 }) {
+  // cuando cambia la ropa, el muñeco da un saltito
+  const v = useRef(new Animated.Value(1)).current;
+  const clave = JSON.stringify([ropa?.arriba, ropa?.abajo, ropa?.zapatos, ropa?.encima]);
+  const primero = useRef(true);
+  useEffect(() => {
+    if (primero.current) { primero.current = false; return; }
+    v.setValue(0);
+    Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }).start();
+  }, [clave]);
   return (
-    <Svg width={(height * 120) / 260} height={height} viewBox="0 0 120 260">
-      <Figuras list={muneco(ropa)} />
-    </Svg>
+    <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+      <Svg width={(height * 120) / 260} height={height} viewBox="0 0 120 260">
+        <Figuras list={muneco(ropa)} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+// La nota sube contando (0 → 9.6)
+export function NotaAnimada({ nota, style, sufijo = '/10', prefijo = '' }) {
+  const v = useRef(new Animated.Value(0)).current;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = v.addListener(({ value }) => setN(Math.round(value * 10) / 10));
+    v.setValue(0);
+    Animated.timing(v, { toValue: Number(nota) || 0, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    return () => v.removeListener(id);
+  }, [nota]);
+  return <Text style={style}>{prefijo}{n}{sufijo}</Text>;
+}
+
+// Barra de progreso que se llena con animación
+export function Barra({ valor = 0, color, alto = 10, fondo }) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(v, { toValue: Math.max(0, Math.min(1, valor)), duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [valor]);
+  return (
+    <View style={{ height: alto, borderRadius: alto / 2, backgroundColor: fondo || C.chip, overflow: 'hidden' }}>
+      <Animated.View style={{ height: alto, borderRadius: alto / 2, backgroundColor: color || C.accent, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+    </View>
   );
 }
 

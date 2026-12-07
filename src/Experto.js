@@ -4,8 +4,10 @@ import { Image, Modal, ScrollView, View } from 'react-native';
 import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
-import { FadeIn, Button, Press, Muneco, Text, Reglas, MediasLinea } from './ui';
-import { tomarFoto, achicar } from './fotos';
+import { FadeIn, Button, Press, Muneco, Text, Reglas, MediasLinea, NotaAnimada } from './ui';
+import { tomarFoto, achicar, guardarFoto } from './fotos';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { anotar } from './logros';
 import { analizarExperto, SIN_CLAVE } from './ia';
 import { revisar, TIPOS, POR_DENTRO } from './armario';
 import { leerYo, textoYo, nombreEstilista } from './yo';
@@ -45,6 +47,43 @@ function Gafas({ forma, mal }) {
   );
 }
 
+const K_HIST = 'espejo:historial';
+const fechaCorta = (t) => { const d = new Date(t); return `${d.getDate()}/${d.getMonth() + 1}/${String(d.getFullYear()).slice(2)}`; };
+
+// 📸 Antes y después
+function Evolucion({ hist }) {
+  if (!hist.length) return null;
+  const primero = hist[hist.length - 1], ultimo = hist[0];
+  const dif = hist.length > 1 ? Math.round((ultimo.nota - primero.nota) * 10) / 10 : null;
+  const Foto = ({ x, t }) => (
+    <Press onPress={() => verImagen({ uri: x.uri }, `${t} · ${fechaCorta(x.fecha)}`)} style={{ flex: 1, alignItems: 'center' }}>
+      <Text style={T.label}>{t}</Text>
+      <Image source={{ uri: x.uri }} style={{ width: '100%', height: 190, borderRadius: 14, marginTop: 4 }} />
+      <Text style={{ fontWeight: '800', fontSize: 18, color: C.ink, marginTop: 4 }}>{x.nota}/10</Text>
+      <Text style={T.small}>{fechaCorta(x.fecha)}</Text>
+    </Press>
+  );
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.h3}>📸 Antes y después</Text>
+      {hist.length > 1 ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}><Foto x={primero} t="ANTES" /><Foto x={ultimo} t="AHORA" /></View>
+          <Text style={{ textAlign: 'center', marginTop: 8, fontWeight: '700', color: dif >= 0 ? C.good : C.bad }}>{dif > 0 ? `▲ Subiste ${dif} puntos desde tu primera foto 💪` : dif === 0 ? 'Misma nota que al principio: ¡sigue así!' : `▼ ${-dif} puntos menos que la primera. ¡Tú puedes!`}</Text>
+        </>
+      ) : <Text style={[T.small, { marginTop: 4 }]}>Esta es tu primera foto. Cada vez que uses "Antes de salir" se guarda aquí para que veas cómo mejoras.</Text>}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        {hist.map((x) => (
+          <Press key={x.id} onPress={() => verImagen({ uri: x.uri }, `${fechaCorta(x.fecha)} · ${x.nota}/10`)} style={{ marginRight: 8, alignItems: 'center' }}>
+            <Image source={{ uri: x.uri }} style={{ width: 60, height: 80, borderRadius: 8 }} />
+            <Text style={{ fontSize: 11, color: C.muted }}>{x.nota}</Text>
+          </Press>
+        ))}
+      </ScrollView>
+    </FadeIn>
+  );
+}
+
 const ESTADO = { bien: ['✓', 'good'], grande: ['↔ Grande', 'warn'], 'pequeño': ['↔ Pequeño', 'warn'], largo: ['↕ Largo', 'warn'], corto: ['↕ Corto', 'warn'] };
 
 export default function Experto({ modo, onClose }) {
@@ -54,6 +93,8 @@ export default function Experto({ modo, onClose }) {
   const [err, setErr] = useState('');
   const [sinClave, setSinClave] = useState(false);
   const info = INFO[modo] || INFO.espejo;
+  const [hist, setHist] = useState([]);
+  useEffect(() => { if (modo === 'espejo') AsyncStorage.getItem(K_HIST).then((t) => setHist(t ? JSON.parse(t) : [])).catch(() => {}); }, [modo]);
   useEffect(() => { setUri(null); setR(null); setErr(''); }, [modo]);
   useEffect(() => { if (modo) setPantalla(`IA › ${info.t}`, r ? JSON.stringify(r).slice(0, 900) : 'Esperando foto'); }, [modo, r]);
 
@@ -78,6 +119,15 @@ export default function Experto({ modo, onClose }) {
         }
       }
       setR(d);
+      if (modo === 'espejo' && d.nota != null) {
+        try {
+          const id = 'espejo-' + Date.now();
+          const guardada = await guardarFoto(u, id);
+          const n = [{ id, uri: guardada, nota: Math.round(Number(d.nota) * 10) / 10, fecha: Date.now(), resumen: d.resumen || '' }, ...hist].slice(0, 60);
+          setHist(n); await AsyncStorage.setItem(K_HIST, JSON.stringify(n));
+          anotar({ espejo: 1 });
+        } catch (e) {}
+      }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
       if (e.message === SIN_CLAVE) setSinClave(true); else setErr(e.message || 'Algo salió mal.');
@@ -107,7 +157,7 @@ export default function Experto({ modo, onClose }) {
         {r && modo === 'espejo' ? (
           <FadeIn>
             <View style={[card, { padding: 16, marginTop: 14, backgroundColor: C.panel, borderColor: C.panel }]}>
-              {nota != null ? <Text style={{ color: C.panelText, fontSize: 40, fontWeight: '800' }}>{nota}<Text style={{ fontSize: 18, color: C.panelMuted }}>/10</Text></Text> : null}
+              {nota != null ? <NotaAnimada nota={nota} style={{ color: C.panelText, fontSize: 40, fontWeight: '800' }} /> : null}
               <Text style={{ color: C.panelText, fontSize: 15, lineHeight: 22 }}>{r.resumen}</Text>
               {r.arreglo ? <Text style={{ color: C.panelText, fontWeight: '700', marginTop: 10 }}>👉 {r.arreglo}</Text> : null}
             </View>
@@ -136,6 +186,8 @@ export default function Experto({ modo, onClose }) {
             {r.accesorio ? <View style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={{ color: C.ink }}>💎 {r.accesorio}</Text></View> : null}
           </FadeIn>
         ) : null}
+
+        {modo === 'espejo' && !cargando ? <Evolucion hist={hist} /> : null}
 
         {r && modo === 'ajuste' ? (
           <FadeIn>

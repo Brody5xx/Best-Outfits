@@ -140,7 +140,7 @@ function FotosRopa({ v, armario }) {
   );
 }
 
-function Burbuja({ m, armario, delay }) {
+export function Burbuja({ m, armario, delay }) {
   const yo = m.rol === 'yo';
   return (
     <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
@@ -182,7 +182,7 @@ function Escribiendo() {
   );
 }
 
-async function contexto() {
+export async function contexto() {
   const armario = await leerArmario();
   const yo = await leerYo();
   const tallas = await leer(KEY_TALLAS, {});

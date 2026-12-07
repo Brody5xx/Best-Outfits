@@ -2,10 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
+import { leerYo } from '../yo';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
+import Progreso from '../Progreso';
+import Evento from '../Evento';
+import { progresoReto, marcarRetoCumplido } from '../retos';
 import { queMeFalta, olvidadas, estadoLavado, leerLavado, marcarLavado, cuidadoDe, GUIA } from '../cuidado';
 import { C, T, card } from '../theme';
-import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text, Reglas, MediasLinea } from '../ui';
+import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text, Reglas, MediasLinea, NotaAnimada, Barra } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
 import { SelectorColor, NombreColor } from '../SelectorColor';
 import { TENIS } from '../tenis';
@@ -269,7 +273,7 @@ function Hoy({ items, onUso, diario }) {
             </View>
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
-          <Text style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]}>Nota: {res.rev.nota}/10</Text>
+          <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
           <Reglas rev={res.rev} />
           <MediasLinea m={res.rev.medias} />
           {(() => {
@@ -320,7 +324,7 @@ function MiniOutfit({ o, titulo, diario, onUso }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
             {o.piezas.map((p) => <Foto key={p.id} it={p} w={40} h={46} r={6} />)}
           </View>
-          <Text style={{ fontWeight: '700', marginTop: 6, color: nota >= 8.5 ? C.good : nota >= 7 ? C.warn : C.bad }}>Nota {nota}/10</Text>
+          <NotaAnimada nota={nota} prefijo="Nota " style={{ fontWeight: '700', marginTop: 6, color: nota >= 8.5 ? C.good : nota >= 7 ? C.warn : C.bad }} />
           <Reglas rev={o.rev} max={abierto ? 99 : 2} soloMal={!abierto} />
           {!abierto && o.rev.reglas.every((r) => r.ok) ? <Text style={{ fontSize: 12, color: C.good }}>✓ {o.rev.reglas.find((r) => r.t.includes('zapatos') || r.t.includes('protagonista'))?.t || 'Todo combina'}</Text> : null}
           <Press onPress={() => setAbierto(!abierto)}><Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700', marginTop: 4 }}>{abierto ? 'Ver menos ▲' : 'Ver revisión completa ▼'}</Text></Press>
@@ -513,15 +517,112 @@ function Tallas() {
 }
 
 
+
+// ---------- 🏆 Reto de la semana ----------
+function RetoSemana({ items, diario }) {
+  const p = React.useMemo(() => progresoReto(items, diario), [items, diario]);
+  const brillo = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!p.listo) return;
+    marcarRetoCumplido(p.semana).then((nuevo) => { if (nuevo) { anotar({ retos: 1 }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); } });
+    Animated.loop(Animated.sequence([Animated.timing(brillo, { toValue: 1, duration: 900, useNativeDriver: true }), Animated.timing(brillo, { toValue: 0, duration: 900, useNativeDriver: true })])).start();
+  }, [p.listo]);
+  const hoy = new Date();
+  const quedan = 7 - ((hoy.getDay() + 6) % 7) - 1;
+  return (
+    <View style={[card, { padding: 14, marginTop: 14, borderColor: p.listo ? C.good : C.line, borderWidth: p.listo ? 2 : 1 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Animated.View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: p.listo ? C.good : C.chip, alignItems: 'center', justifyContent: 'center', transform: [{ scale: brillo.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+          <Text style={{ fontSize: 26 }}>{p.listo ? '🏆' : p.reto.i}</Text>
+        </Animated.View>
+        <View style={{ flex: 1 }}>
+          <Text style={T.label}>Reto de la semana{p.listo ? ' · ¡CUMPLIDO!' : quedan > 0 ? ` · quedan ${quedan} días` : ' · último día'}</Text>
+          <Text style={T.h3}>{p.reto.t}</Text>
+        </View>
+      </View>
+      <Text style={[T.small, { marginTop: 8 }]}>{p.reto.d}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
+        <View style={{ flex: 1 }}><Barra valor={p.valor / p.reto.meta} color={p.listo ? C.good : C.accent} alto={12} /></View>
+        <Text style={{ fontWeight: '700', color: p.listo ? C.good : C.ink }}>{p.valor}/{p.reto.meta}</Text>
+      </View>
+      {p.listo ? <Text style={{ color: C.good, fontWeight: '600', marginTop: 8 }}>🎉 ¡Lo lograste! El lunes te espera un reto nuevo.</Text> : null}
+    </View>
+  );
+}
+
 // ---------- 🛍️ ¿Qué me falta comprar? ----------
+const PRIO = { alta: ['🔴 Alta', '#C62828'], media: ['🟡 Media', '#B8860B'], baja: ['🟢 Baja', '#2E7D32'] };
 function QueMeFalta({ visible, onClose, items }) {
   const [l, setL] = useState(null);
-  useEffect(() => { if (!visible) return; setL(null); const t = setTimeout(() => setL(queMeFalta(items)), 80); return () => clearTimeout(t); }, [visible]);
+  const [tab, setTab] = useState('sug');
+  const [lista, setLista] = useState([]);
+  const [deseos, setDeseos] = useState([]);
+  const [yo, setYoP] = useState({});
+  useEffect(() => {
+    if (!visible) return;
+    setL(null);
+    leer('compras:lista', []).then(setLista); leer('escaner:deseos', []).then(setDeseos); leerYo().then(setYoP);
+    const t = setTimeout(() => setL(queMeFalta(items)), 80);
+    return () => clearTimeout(t);
+  }, [visible]);
+  const guardarL = (n) => { setLista(n); guardar('compras:lista', n); };
+  const agregarL = (x, i) => {
+    if (lista.some((y) => y.nombre === x.nombre)) return;
+    guardarL([...lista, { id: String(Date.now()), nombre: x.nombre, tipo: x.tipo, hex: x.hex, prioridad: i < 2 ? 'alta' : i < 5 ? 'media' : 'baja', nuevos: x.nuevos, precio: '' }]);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  const todos = [
+    ...lista.map((x) => ({ ...x, fuente: 'lista' })),
+    ...deseos.map((d) => ({ id: 'd' + d.id, nombre: d.nombre, uri: d.uri, hex: d.colores?.[0]?.hex, prioridad: /S[IÍ]/i.test(d.veredicto || '') ? 'media' : 'baja', precio: d.precio || '', fuente: 'deseo', veredicto: d.veredicto, did: d.id })),
+  ].sort((a, b) => ['alta', 'media', 'baja'].indexOf(a.prioridad) - ['alta', 'media', 'baja'].indexOf(b.prioridad));
+  const total = todos.reduce((s2, x) => s2 + (parseFloat(String(x.precio).replace(/[^0-9.]/g, '')) || 0), 0);
+  const cambiarPrio = (x) => { if (x.fuente !== 'lista') return; const sig = { alta: 'media', media: 'baja', baja: 'alta' }[x.prioridad]; guardarL(lista.map((y) => (y.id === x.id ? { ...y, prioridad: sig } : y))); Haptics.selectionAsync().catch(() => {}); };
+  const comprado = (x) => Alert.alert('🛍️ ¿Lo compraste?', `Quito "${x.nombre}" de la lista. Luego agrégalo a tu armario con el botón + para combinarlo.`, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: '✅ Sí, lo compré', onPress: async () => {
+      if (x.fuente === 'lista') guardarL(lista.filter((y) => y.id !== x.id));
+      else { const n = deseos.filter((d) => d.id !== x.did); setDeseos(n); guardar('escaner:deseos', n); }
+      anotar({ compras: 1 });
+    } },
+  ]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
-        <Text style={[T.h1, { marginTop: 14 }]}>🛍️ ¿Qué me falta?</Text>
+        <Text style={[T.h1, { marginTop: 14 }]}>🛍️ Compras</Text>
+        <View style={{ flexDirection: 'row', marginTop: 10 }}>
+          <Chip label="✨ ¿Qué me falta?" active={tab === 'sug'} onPress={() => setTab('sug')} />
+          <Chip label={`🛒 Mi lista (${todos.length})`} active={tab === 'lista'} onPress={() => setTab('lista')} />
+        </View>
+        {tab === 'lista' ? (
+          <View>
+            <View style={[card, { padding: 14, marginTop: 8, backgroundColor: C.panel, borderColor: C.panel }]}>
+              <Text style={{ color: C.panelMuted, fontSize: 12, fontWeight: '700' }}>TOTAL ESTIMADO</Text>
+              <Text style={{ color: C.panelText, fontSize: 28, fontWeight: '800' }}>${total.toFixed(0)}</Text>
+              <Text style={{ color: C.panelMuted, fontSize: 13 }}>{yo.presupuesto ? `Tu presupuesto: ${yo.presupuesto}. ` : ''}Compra primero lo 🔴 Alta: es lo que más outfits te da.</Text>
+            </View>
+            {!todos.length ? <Text style={[T.body, { marginTop: 14 }]}>Tu lista está vacía. Agrega prendas desde "¿Qué me falta?" o guarda deseos con el Escáner de tienda ⭐.</Text> : todos.map((x, i) => (
+              <FadeIn key={x.id} delay={i * 40} style={[card, { padding: 12, marginTop: 10 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  {x.uri ? <Image source={{ uri: x.uri }} style={{ width: 52, height: 58, borderRadius: 8 }} /> : <View style={{ backgroundColor: C.bg, borderRadius: 8, padding: 2 }}><Prenda tipo={x.tipo || 'camiseta'} hex={x.hex || '#999999'} size={52} /></View>}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.ink, fontWeight: '700' }} numberOfLines={2}>{x.nombre}</Text>
+                    <Text style={T.small}>{x.fuente === 'deseo' ? '⭐ De tu escáner · ' + (x.veredicto || '') : `+${x.nuevos || 0} outfits nuevos`}</Text>
+                    <Press onPress={() => cambiarPrio(x)} style={{ alignSelf: 'flex-start', marginTop: 4 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: PRIO[x.prioridad][1] }}>{PRIO[x.prioridad][0]}{x.fuente === 'lista' ? ' ↻' : ''}</Text></Press>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    {x.fuente === 'lista' ? (
+                      <TextInput value={String(x.precio || '')} onChangeText={(v) => guardarL(lista.map((y) => (y.id === x.id ? { ...y, precio: v.replace(/[^0-9.]/g, '') } : y)))} placeholder="$ precio" keyboardType="numeric" placeholderTextColor={C.muted}
+                        style={{ width: 80, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 4, paddingHorizontal: 8, color: C.ink, textAlign: 'right' }} />
+                    ) : x.precio ? <Text style={{ color: C.ink, fontWeight: '700' }}>${x.precio}</Text> : null}
+                    <Press onPress={() => comprado(x)} style={{ backgroundColor: C.chip, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>✅ Comprado</Text></Press>
+                  </View>
+                </View>
+              </FadeIn>
+            ))}
+          </View>
+        ) : (
+          <View>
         <Text style={[T.body, { marginTop: 6 }]}>Revisé tu armario y estas son las prendas que más outfits nuevos te darían. La primera es la mejor compra.</Text>
         {!l ? <Text style={[T.body, { marginTop: 20 }]}>Calculando combinaciones… ⏳</Text> : !l.length ? <Text style={[T.body, { marginTop: 20 }]}>¡Tu armario ya está muy completo! 🎉</Text> : l.map((x, i) => (
           <FadeIn key={x.tipo + x.hex} delay={i * 60} style={[card, { padding: 14, marginTop: 12 }]}>
@@ -544,9 +645,12 @@ function QueMeFalta({ visible, onClose, items }) {
                 </View>
               </View>
             ) : null}
+            <Button title={lista.some((y) => y.nombre === x.nombre) ? '✓ En tu lista' : '➕ Agregar a mi lista'} kind="light" onPress={() => agregarL(x, i)} style={{ marginTop: 10 }} />
           </FadeIn>
         ))}
         <Text style={[T.small, { marginTop: 16 }]}>💡 Cuando lo compres, agrégalo con el botón + y la app lo combina con todo.</Text>
+          </View>
+        )}
       </ScrollView>
     </Modal>
   );
@@ -639,6 +743,8 @@ export default function Armario() {
   const [calendario, setCalendario] = useState(false);
   const [diasCopia, setDiasCopia] = useState(0);
   const [falta, setFalta] = useState(false);
+  const [progresoV, setProgresoV] = useState(false);
+  const [evento, setEvento] = useState(false);
   const [cuidado, setCuidado] = useState(false);
   const [lavadoMap, setLavadoMap] = useState({});
   useEffect(() => { leerLavado().then(setLavadoMap); }, [cuidado]);
@@ -708,14 +814,19 @@ export default function Armario() {
           </Press>
         </FadeIn>
         <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
+        {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
           <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
           <Button title="📅" kind="light" onPress={() => setCalendario(true)} style={{ width: 56 }} />
         </FadeIn>
         <FadeIn delay={115} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="🛍️ ¿Qué me falta?" kind="light" onPress={() => setFalta(true)} style={{ flex: 1 }} />
+          <Button title="🛍️ Compras" kind="light" onPress={() => setFalta(true)} style={{ flex: 1 }} />
           <Button title={porLavar ? `🧺 Cuidado (${porLavar})` : '🧺 Cuidado'} kind="light" onPress={() => setCuidado(true)} style={{ flex: 1 }} />
+        </FadeIn>
+        <FadeIn delay={120} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <Button title="📈 Mi progreso" kind="light" onPress={() => setProgresoV(true)} style={{ flex: 1 }} />
+          <Button title="🎉 Evento" kind="light" onPress={() => setEvento(true)} style={{ flex: 1 }} />
         </FadeIn>
         <FadeIn delay={125}><Olvidadas items={items} diario={diario} onVerOutfit={(x) => setCombos({ it: x.it, l: outfitsCon(x.it, items) })} /></FadeIn>
         <FadeIn delay={130}><Diario items={items} lista={diario} /></FadeIn>
@@ -782,6 +893,8 @@ export default function Armario() {
       </Modal>
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <Progreso visible={progresoV} onClose={() => setProgresoV(false)} items={items} diario={diario} />
+      <Evento visible={evento} onClose={() => setEvento(false)} />
       <QueMeFalta visible={falta} onClose={() => setFalta(false)} items={items} />
       <Cuidado visible={cuidado} onClose={() => setCuidado(false)} items={items} diario={diario} />
       <Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} />

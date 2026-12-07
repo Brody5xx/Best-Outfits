@@ -5,13 +5,15 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import * as Haptics from 'expo-haptics';
 import { C, aplicarTema, oscuro } from './src/theme';
 import { DialogoHost } from './src/Dialogo';
-import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso } from './src/Extras';
+import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso, programarAviso } from './src/Extras';
 import Estilista from './src/screens/Estilista';
 import { setPantalla, setCaptura } from './src/contexto';
 import { captureRef } from 'react-native-view-shot';
 import { Visor } from './src/Visor';
 import { setPerfilMuneco } from './src/dibujos';
 import { leerYo } from './src/yo';
+import { copiaAutomatica } from './src/respaldo';
+const aviso = { h: null };
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
 import Outfits from './src/screens/Outfits';
@@ -117,7 +119,7 @@ function Main({ onTema, ajustesAbiertos }) {
 export default function App() {
   const [listo, setListo] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { leerYo(); leerAjustes().then((a) => { aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
+  useEffect(() => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (

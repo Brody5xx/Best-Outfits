@@ -25,6 +25,10 @@ export const LOGROS = [
   { id: 'racha-7', i: '🔥', t: 'Semana perfecta', d: 'Anota tu outfit 7 días seguidos.', p: 40, ok: (c) => c.racha >= 7 },
   { id: 'semana', i: '🗓️', t: 'Organizado', d: 'Planea los outfits de tu semana.', p: 15, ok: (c) => c.semana >= 1 },
   { id: 'maleta', i: '🧳', t: 'Viajero', d: 'Arma una maleta de viaje.', p: 15, ok: (c) => c.maleta >= 1 },
+  { id: 'reto-1', i: '🏆', t: 'Retador', d: 'Cumple tu primer reto de la semana.', p: 20, ok: (c) => c.retos >= 1 },
+  { id: 'reto-5', i: '🥇', t: 'Campeón de estilo', d: 'Cumple 5 retos de la semana.', p: 50, ok: (c) => c.retos >= 5 },
+  { id: 'espejo-1', i: '🪞', t: 'Listo para salir', d: 'Revisa tu outfit en el espejo con la IA.', p: 10, ok: (c) => c.espejo >= 1 },
+  { id: 'evento-1', i: '🎉', t: 'De fiesta', d: 'Arma un outfit para un evento.', p: 10, ok: (c) => c.eventos >= 1 },
 ];
 
 export const NIVELES = [

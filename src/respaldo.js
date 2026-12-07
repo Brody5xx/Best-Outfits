@@ -13,7 +13,8 @@ export async function ultimaCopia() {
   return Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
 }
 
-export async function exportarTodo() {
+// Arma el texto de la copia (todo + fotos)
+async function armarCopia() {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => !NO_GUARDAR.includes(k));
   const pares = await AsyncStorage.multiGet(keys);
   const claves = Object.fromEntries(pares.filter(([, v]) => v != null));
@@ -25,12 +26,22 @@ export async function exportarTodo() {
   };
   try { await juntar(JSON.parse(claves['armario:items'] || '[]'), ''); } catch (e) {}
   try { await juntar(JSON.parse(claves['looks:lista'] || '[]'), 'look-'); } catch (e) {}
-  const data = { app: 'Best Outfits', version: 2, fecha: new Date().toISOString(), claves, fotos };
+  try { await juntar(JSON.parse(claves['espejo:historial'] || '[]'), 'esp-'); } catch (e) {}
+  try { await juntar(JSON.parse(claves['escaner:deseos'] || '[]'), 'des-'); } catch (e) {}
+  try {
+    const m = JSON.parse(claves['diario:fotos'] || '{}');
+    await juntar(Object.entries(m).map(([f, uri]) => ({ id: f, uri })), 'dia-');
+  } catch (e) {}
+  return { texto: JSON.stringify({ app: 'Best Outfits', version: 2, fecha: new Date().toISOString(), claves, fotos }), claves, fotos };
+}
+
+export async function exportarTodo() {
+  const { texto, claves, fotos } = await armarCopia();
   const hoy = new Date().toISOString().slice(0, 10);
   const f = new File(Paths.cache, `best-outfits-copia-${hoy}.json`);
   if (f.exists) f.delete();
   f.create();
-  await f.write(JSON.stringify(data));
+  await f.write(texto);
   await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Guarda la copia (Google Drive o Archivos)' });
   await AsyncStorage.setItem(KEY_ULTIMA, new Date().toISOString());
   return { prendas: JSON.parse(claves['armario:items'] || '[]').length, fotos: Object.keys(fotos).length };
@@ -69,6 +80,49 @@ export async function importarTodo() {
   };
   const prendas = await arreglar('armario:items', '');
   await arreglar('looks:lista', 'look-');
+  await arreglar('espejo:historial', 'esp-');
+  await arreglar('escaner:deseos', 'des-');
+  if (claves['diario:fotos']) {
+    const m = JSON.parse(claves['diario:fotos']);
+    for (const f of Object.keys(m)) {
+      const b = data.fotos?.['dia-' + f];
+      if (b) m[f] = await escribir('dia-' + f + '.jpg', b); else delete m[f];
+    }
+    claves['diario:fotos'] = JSON.stringify(m);
+  }
   await AsyncStorage.multiSet(Object.entries(claves).filter(([k]) => !NO_GUARDAR.includes(k)));
   return { prendas, todo: !!data.claves };
+}
+
+// ---------- 🔒 Copia automática semanal en una carpeta del teléfono ----------
+export const KEY_CARPETA = 'respaldo:carpeta';
+const NOMBRE_AUTO = 'best-outfits-copia-automatica.json';
+export async function elegirCarpeta() {
+  const dir = await Directory.pickDirectoryAsync();
+  if (!dir?.uri) return null;
+  await AsyncStorage.setItem(KEY_CARPETA, dir.uri);
+  await copiaAutomatica(true);
+  return dir.uri;
+}
+export const carpetaCopia = () => AsyncStorage.getItem(KEY_CARPETA).catch(() => null);
+export async function quitarCarpeta() { await AsyncStorage.removeItem(KEY_CARPETA); }
+let corriendo = false;
+export async function copiaAutomatica(forzar = false) {
+  if (corriendo) return false;
+  const uri = await carpetaCopia();
+  if (!uri) return false;
+  const dias = await ultimaCopia();
+  if (!forzar && dias !== null && dias < 7) return false;
+  corriendo = true;
+  try {
+    const { texto } = await armarCopia();
+    const dir = new Directory(uri);
+    try { dir.list().forEach((x) => { if (x.name === NOMBRE_AUTO && x instanceof File) x.delete(); }); } catch (e) {}
+    const f = dir.createFile(NOMBRE_AUTO, 'application/json');
+    await f.write(texto);
+    await AsyncStorage.setItem(KEY_ULTIMA, new Date().toISOString());
+    return true;
+  } catch (e) {
+    return false;
+  } finally { corriendo = false; }
 }
