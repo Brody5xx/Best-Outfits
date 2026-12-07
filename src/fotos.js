@@ -31,11 +31,13 @@ export async function achicar(uri, ancho = 720, base64 = false) {
 }
 
 // Guarda la foto para siempre dentro de la app (carpeta "armario")
-export async function guardarFoto(uri, id) {
-  const chica = await achicar(uri, 900);
+export async function guardarFoto(uri, id, png = false) {
+  let chica;
+  if (png) { const ctx = ImageManipulator.manipulate(uri); ctx.resize({ width: 900 }); chica = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.PNG }); }
+  else chica = await achicar(uri, 900);
   const dir = new Directory(Paths.document, 'armario');
   if (!dir.exists) dir.create({ intermediates: true });
-  const dest = new File(dir, id + '.jpg');
+  const dest = new File(dir, id + (png ? '.png' : '.jpg'));
   if (dest.exists) dest.delete();
   new File(chica.uri).copySync(dest);
   return dest.uri;
@@ -43,4 +45,15 @@ export async function guardarFoto(uri, id) {
 
 export function borrarFoto(uri) {
   try { const f = new File(uri); if (f.exists) f.delete(); } catch (e) {}
+}
+
+// ✂️ Quita el fondo de la foto de una prenda (inteligencia del teléfono, sin internet). Devuelve null si no se pudo.
+export async function quitarFondo(uri) {
+  try {
+    const { removeBackground } = require('@six33/react-native-bg-removal');
+    const r = await removeBackground(uri, { trim: true });
+    return typeof r === 'string' && r ? r : null;
+  } catch (e) {
+    return null;
+  }
 }

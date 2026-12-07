@@ -3,6 +3,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TIPOS } from './armario';
 import { esMujer } from './estado';
+import { enIngles, setTraductor } from './idioma';
+const EN = '\n\nIMPORTANT: write ALL the text of your answer in natural, simple ENGLISH (for a beginner). Keep JSON keys, ids, codes and hex values exactly as specified.';
 import { textoPaleta } from './perfil';
 import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS, COLORES, colorCercano } from './data';
 
@@ -153,6 +155,7 @@ function limpiar(t) {
 }
 
 async function preguntar(content) {
+  if (enIngles()) content = Array.isArray(content) ? content.map((c, i) => (i === 0 && c.type === 'text' ? { ...c, text: c.text + EN } : c)) : content + EN;
   const clave = await leerClave();
   const body = { model: 'openai', seed: 7, temperature: 0, messages: [{ role: 'user', content }] };
   const ctls = [conTiempo(90000), conTiempo(90000)];
@@ -216,23 +219,33 @@ export async function analizarSelfie(base64) {
 
 // Para el armario: reconoce la prenda de la foto
 const TIPOS_IA = () => Object.values(TIPOS).flat().map(([k, n]) => `${k} (${n})`).join(', ');
-export async function reconocerPrenda(base64) {
+export async function reconocerPrenda(base64, opciones = {}) {
   const colores = COLORES.map((c) => `${c.name} ${c.hex}`).join(' | ');
   const texto =
     'Eres un experto en color textil. Mira con MUCHO cuidado la prenda principal de la foto (ignora el fondo, el piso, la pared y la luz). ' +
     'Corrige mentalmente la luz: si la foto está amarilla, azulada u oscura, di el color REAL de la tela. ' +
     'Detecta TODOS los colores de la prenda (fondo de la tela, rayas, logos, cuadros, costuras de otro color, suela, cordones), del que más ocupa al que menos. ' +
     'Para cada color da su código hex lo más exacto posible y el nombre más parecido de esta lista: ' + colores + '. ' +
+    (opciones.hoja ? 'IMPORTANTE: en la foto hay una HOJA DE PAPEL BLANCA como referencia. Dime el color hex EXACTO con el que se VE la hoja en la foto (sin corregir) en "papel", y los colores de la prenda TAMBIÉN tal como se ven en la foto (sin corregir): yo corrijo la luz con la hoja. ' : '') +
     'Responde SOLO con JSON válido: ' +
     '{"tipo":"uno de: ' + TIPOS_IA() + '","nombre":"nombre corto en español, ej. Polo de punto",' +
     '"estampado":"liso | rayas | cuadros | logo | estampado | dos tonos",' +
-    '"colores":[{"nombre":"Verde Kelly","hex":"#2E9E4F","porcentaje":60},{"nombre":"Blanco óptico","hex":"#FFFFFF","porcentaje":40}]}';
+    '"colores":[{"nombre":"Verde Kelly","hex":"#2E9E4F","porcentaje":60},{"nombre":"Blanco óptico","hex":"#FFFFFF","porcentaje":40}]' + (opciones.hoja ? ',"papel":"#hex de la hoja tal como se ve"' : '') + '}';
   const t = await preguntar([
     { type: 'text', text: texto },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
   const i = t.indexOf('{'), j = t.lastIndexOf('}');
   const d = JSON.parse(t.slice(i, j + 1));
+  // 📄 Corrección con hoja blanca: si la hoja se ve amarillenta u oscura, corrijo cada color igual
+  const papel = opciones.hoja && /^#[0-9a-f]{6}$/i.test(d.papel || '') ? d.papel : null;
+  const corregir = (hex) => {
+    if (!papel || !/^#[0-9a-f]{6}$/i.test(hex || '')) return hex;
+    const p = [1, 3, 5].map((k) => Math.max(40, parseInt(papel.slice(k, k + 2), 16)));
+    const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+    return '#' + c.map((v, i) => Math.max(0, Math.min(255, Math.round((v * 245) / p[i])))).map((v) => v.toString(16).padStart(2, '0')).join('');
+  };
+  if (papel && Array.isArray(d.colores)) d.colores = d.colores.map((c) => ({ ...c, hex: corregir(c.hex), nombre: '' }));
   const lista = (Array.isArray(d.colores) ? d.colores : []).map((c) => {
     const porNombre = COLORES.find((x) => x.name.toLowerCase() === String(c.nombre || '').toLowerCase());
     const porHex = colorCercano(c.hex);
@@ -242,7 +255,7 @@ export async function reconocerPrenda(base64) {
   // sin repetidos
   const vistos = new Set();
   const unicos = lista.filter((c) => (vistos.has(c.hex) ? false : vistos.add(c.hex)));
-  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), colores: unicos };
+  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), colores: unicos, papel };
 }
 
 // ---------- 💬 Estilista: chat con memoria ----------
@@ -291,6 +304,7 @@ export function instruccionesEstilista(ctx) {
     'sin palabras raras (si usas una palabra de moda, explícala entre paréntesis). Usa emojis con moderación.\n\n' +
     (ctx.dueno ? 'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Quiere aprender a vestir bien con CUALQUIER tipo de ropa y estilo: Casual, Old Money, Sport/Street (tiene MUCHA ropa deportiva), Verano/Lino (usa mucho lino), Elegante e Invierno. Dale variedad y nuevas ideas. Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' : `SOBRE ${persona().El}: ${persona().hm}. ${estacionIA()} Quiere aprender a vestir bien con cualquier estilo. Dale variedad y nuevas ideas.\n`) +
     (ctx.yo ? `LO QUE SABES DE ${persona().El} (úsalo para personalizar todo): ${ctx.yo}.\n` : '') +
+    (ctx.agenda ? `SU CALENDARIO: ${ctx.agenda}. Si pregunta qué ponerse, tenlo en cuenta (evento, hora, código de vestimenta).\n` : '') +
     (ctx.dueno ? `Su paleta: ${PALETA_F()}.\nColores a evitar cerca de la cara: ${EVITAR_F()}.\n` : '') +
     `Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal ${persona().m || !ctx.dueno ? 'según su estación' : 'dorado'}; ` +
     'camisa de botones y polo de punto por dentro con cinturón; camiseta y suéter por fuera; pantalón que toque apenas el zapato.\n' +
@@ -322,7 +336,7 @@ export async function preguntarEstilista(mensajes, ctx) {
   if (!clave) throw new Error(SIN_CLAVE);
   const ultimos = mensajes.slice(-16);
   const conFoto = !!ultimos[ultimos.length - 1]?.foto64;
-  const msgs = [{ role: 'system', content: instruccionesEstilista(ctx) }];
+  const msgs = [{ role: 'system', content: instruccionesEstilista(ctx) + (enIngles() ? '\n\nIMPORTANT: the user reads ENGLISH. Answer ALWAYS in natural, simple English (keep the [[OUTFIT ...]] block format and ids exactly the same).' : '') }];
   ultimos.forEach((m, i) => {
     if (m.rol === 'ia') msgs.push({ role: 'assistant', content: m.texto });
     else if (m.foto64 && i === ultimos.length - 1) {
@@ -334,6 +348,12 @@ export async function preguntarEstilista(mensajes, ctx) {
 
 // ---------- 🪞 Espejo · 📏 Cómo me queda · 😎 Mi cara ----------
 const PEDIR_EXPERTO = {
+  cuerpo:
+    'Es una foto de cuerpo entero, de frente. Eres estilista experta en TIPOS DE CUERPO. Mira proporciones: ancho de hombros vs cadera, cintura, largo de piernas vs torso, altura aparente. ' +
+    'Tipos para hombre: triángulo invertido, rectángulo, trapecio, triángulo, óvalo. Tipos para mujer: reloj de arena, pera (triángulo), triángulo invertido, rectángulo, manzana (óvalo). Sé respetuosa y positiva. ' +
+    'Responde SOLO JSON válido: {"tipo":"nombre del tipo","porque":"qué viste, 1-2 frases","objetivo":"qué buscamos equilibrar o resaltar, 1 frase",' +
+    '"favorecen":[{"prenda":"…","porque":"…"} (5 prendas o cortes que le favorecen)],"evitar":[{"prenda":"…","porque":"…"} (3)],' +
+    '"cortes":{"arriba":"cortes y cuellos ideales","abajo":"cortes de pantalón/falda ideales","zapatos":"qué zapatos alargan o equilibran"},"proporcion":"truco de proporción (ej. largo de la camisa, tiro alto)","tips":["3 consejos cortos"]}',
   espejo:
     'Es una foto de la persona en el espejo ANTES DE SALIR. Revisa TODO con muchísimo detalle, como su estilista personal (mujer) que quiere que salga perfecto. ' +
     'Identifica cada prenda visible con su color REAL (corrige la luz). Revisa: colores (contraste, cuántos colores fuertes, si chocan, si le favorecen cerca de la cara), ' +
@@ -391,3 +411,18 @@ export async function analizarColorimetria(base64, genero) {
     return d;
   } catch (e) { throw new Error('No pude leer bien tu cara. Prueba con otra selfie: de frente, sin filtros, con luz de ventana.'); }
 }
+
+// 🌎 Traductor de la app (lo usa idioma.js)
+async function traducirLote(lista) {
+  const clave = await leerClave();
+  if (!clave) throw new Error(SIN_CLAVE);
+  const msgs = [
+    { role: 'system', content: 'You translate the user interface of a fashion and color-analysis app from Spanish to natural, short, friendly US English. Keep emojis, numbers, symbols, hex codes and brand names. Answer ONLY with a JSON array of strings, same order and same length as the input.' },
+    { role: 'user', content: JSON.stringify(lista) },
+  ];
+  const t = await groqChat(msgs, clave, false);
+  const i = t.indexOf('['), j = t.lastIndexOf(']');
+  const r = JSON.parse(t.slice(i, j + 1));
+  return Array.isArray(r) && r.length === lista.length ? r : lista.map((x, k) => r[k] || null);
+}
+setTraductor(traducirLote);

@@ -127,7 +127,7 @@ export function usoDe(ids, diario) {
   return m[k] || Object.values(m).find((x) => ids.every((id) => x.ids.includes(id))) || null;
 }
 
-export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
+export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = [], extra = {}) {
   const memo = memoriaCombos(diario);
   const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
@@ -159,6 +159,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
     if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
+    if (extra.lluvia) { if (['sandalias', 'slides', 'alpargatas', 'sandalias-tacon', 'mules'].includes(z.tipo)) s -= 6; if (z.tipo.startsWith('tenis') && luz(z.hex) > 80) s -= 3; if (['lino', 'lino-pantalon'].includes(a.tipo + '') && luz(a.hex) > 80) s -= 2; if (['botas', 'botines', 'chukka', 'botas-trabajo'].includes(z.tipo)) s += 2; }
     const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
@@ -172,8 +173,10 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
   const o = pick(ops.filter((x) => x.s >= ops[0].s - 1.5));
   const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);
   let encima = null;
-  if (encimas.length && (oc.encima || climaK === 'frio') && climaK !== 'calor') {
-    encima = encimas.find((e) => new Set([o.a.hex, o.b.hex, o.z.hex, e.hex]).size <= 3) || null;
+  if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia) && (climaK !== 'calor' || extra.capa)) {
+    const pref = extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington'].includes(e.tipo)) : [];
+    const prueba = (l) => l.map((e) => ({ e, n: revisar({ ...o.r, encima: { tipo: e.tipo, hex: e.hex } }).nota })).sort((x, y) => y.n - x.n)[0]?.e;
+    encima = prueba(pref) || prueba(encimas) || null;
     if (encima) { piezas.unshift(encima); o.r.encima = { tipo: encima.tipo, hex: encima.hex }; }
   }
   if (o.c) piezas.push(o.c);

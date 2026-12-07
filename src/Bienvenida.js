@@ -12,6 +12,7 @@ import { guardarPerfil, leerPerfil } from './perfil';
 import { leerYo, guardarYo } from './yo';
 import { setPerfilMuneco } from './dibujos';
 import { COL } from './data';
+import { getIdioma, setIdioma } from './idioma';
 
 const ORIG_COLORES = ['#1F4D2B', '#6D1A2A', '#B5835A', '#6B6B2E', '#B5502E', '#4A2C1F', '#EFE6D2', '#1B2A4A'];
 const coloresDe = (id) => { const e = ESTACIONES[id]; if (!e) return []; return e.original ? ORIG_COLORES : [...e.mejores.slice(0, 6), ...e.neutros.slice(0, 2)].map(([, h]) => h); };
@@ -128,6 +129,7 @@ export default function Bienvenida({ onListo }) {
   const [res, setRes] = useState(null);
   const [manual, setManual] = useState(false);
   const [estacion, setEstacion] = useState(null);
+  const [idi, setIdi] = useState(getIdioma());
   const logo = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     leerClave().then((c) => setTieneClave(!!c));
@@ -161,7 +163,11 @@ export default function Bienvenida({ onListo }) {
               <FadeIn key={t} delay={300 + i * 120}><Text style={{ color: C.ink, fontSize: 16, marginTop: 8 }}>{t}</Text></FadeIn>
             ))}
           </View>
-          <Button title="Empezar →" onPress={() => ir(1)} style={{ alignSelf: 'stretch', marginTop: 28 }} />
+          <View style={{ flexDirection: 'row', marginTop: 22 }}>
+            <Chip label="🇪🇸 Español" active={idi === 'es'} onPress={async () => { await setIdioma('es'); setIdi('es'); }} />
+            <Chip label="🇺🇸 English" active={idi === 'en'} onPress={async () => { await setIdioma('en'); setIdi('en'); }} />
+          </View>
+          <Button title="Empezar →" onPress={() => ir(1)} style={{ alignSelf: 'stretch', marginTop: 12 }} />
         </FadeIn>
       ) : null}
 

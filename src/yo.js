@@ -56,6 +56,7 @@ export function textoYo(y = cache) {
   if (y.noGusta) p.push(`NO le gusta: ${y.noGusta} (no se lo recomiendes)`);
   if (y.metas) p.push(`lo que quiere lograr con su estilo: ${y.metas}`);
   if (y.notas) p.push(`otras cosas: ${y.notas}`);
+  if (y.cuerpoTipo) p.push(`tipo de cuerpo: ${y.cuerpoTipo}${y.cuerpoTips ? ' (' + y.cuerpoTips + ')' : ''}`);
   if ((y.trabajoDias || []).length) {
     p.push(`trabaja ${y.trabajoDias.join(', ')}${y.entrada ? ' de ' + y.entrada : ''}${y.salida ? ' a ' + y.salida : ''}`);
     if (y.uniforme === 'Sí, uso uniforme') p.push(`en el trabajo usa UNIFORME${y.uniformeDesc ? ' (' + y.uniformeDesc + ')' : ''}: los días de trabajo arma ropa para ir y volver (cómoda, fácil de cambiar) o para después del trabajo, no para el trabajo`);

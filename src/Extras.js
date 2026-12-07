@@ -12,9 +12,12 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { esMujer } from './estado';
+import { eventosDelDia, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
 import { leerPerfil } from './perfil';
 import { ESTACIONES } from './estaciones';
 import { MiColorimetria } from './Bienvenida';
+import { bloqueoActivo, activarBloqueo } from './Candado';
+import { getIdioma, setIdioma } from './idioma';
 import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
 import { leerArmario, leer, KEY_DIARIO, queMePongo } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
@@ -56,12 +59,15 @@ export async function programarAviso(h) {
     let body = 'Toca para ver el outfit de hoy según el clima y tu armario.';
     const yo = await leerYo().catch(() => ({}));
     const tr = trabajoDe(f, yo);
+    const evs = await eventosDelDia(f).catch(() => []);
+    const ev = evs.find((e) => ocasionDe(e.titulo)) || evs[0];
+    const ocEv = ev ? ocasionDe(ev.titulo) : null;
     try {
-      const oc = tr.trabaja ? tr.ocasion : 'casual';
+      const oc = ocEv && !tr.trabaja ? ocEv.oc : tr.trabaja ? tr.ocasion : 'casual';
       const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario) : null;
       if (o) {
         o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
-        body = `${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
+        body = `${ev ? '📅 ' + (ev.todoElDia ? '' : hora(ev.inicio) + ' ') + ev.titulo + ' → ' : ''}${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
       } else if (tr.trabaja && !oc) body = `💼 Hoy trabajas${tr.entrada ? ' a las ' + tr.entrada : ''}. ¡Que tengas un gran día!`;
     } catch (e) {}
     await Notifications.scheduleNotificationAsync({
@@ -119,6 +125,7 @@ export function Ajustes({ visible, onClose, onTema, onPerfil }) {
             <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Mándale la app a quien quieras. Cada persona hace su propio análisis con una selfie.</Text>
           </View>
         </Press>
+        <SeguridadIdioma visible={visible} />
         <MiColorimetria visible={color} onClose={() => { setColor(false); if (cambioPerfil.current) { cambioPerfil.current = false; onPerfil && setTimeout(onPerfil, 50); } }} onCambio={() => { cambioPerfil.current = true; }} />
 
         <View style={[card, { padding: 16, marginTop: 16, flexDirection: 'row', alignItems: 'center' }]}>
@@ -365,6 +372,42 @@ function CopiaAuto({ visible }) {
       </View>
       {msg ? <Text style={{ color: C.ink, marginTop: 8 }}>{msg}</Text> : null}
       <Text style={[T.small, { marginTop: 8 }]}>Para recuperar: Armario → 💾 Copia → Recuperar, y eliges el archivo "best-outfits-copia-automatica".</Text>
+    </View>
+  );
+}
+
+// 🔐 Bloqueo, 🌎 idioma y 📅 calendario
+function SeguridadIdioma({ visible }) {
+  const [bloq, setBloq] = useState(false);
+  const [cal, setCal] = useState(false);
+  const [lang, setLang] = useState(getIdioma());
+  const [msg, setMsg] = useState('');
+  useEffect(() => { if (visible) { bloqueoActivo().then(setBloq); agendaActiva().then(setCal); setLang(getIdioma()); setMsg(''); } }, [visible]);
+  return (
+    <View style={[card, { padding: 16, marginTop: 10 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={T.h3}>🔐 Bloquear con huella</Text>
+          <Text style={T.small}>Pide tu huella, cara o PIN para abrir la app y proteger tus fotos.</Text>
+        </View>
+        <Switch value={bloq} onValueChange={async (v) => { const r = await activarBloqueo(v); if (r.ok) setBloq(v); else setMsg(r.msg); }} />
+      </View>
+      <View style={{ height: 1, backgroundColor: C.line, marginVertical: 12 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={T.h3}>📅 Mi calendario</Text>
+          <Text style={T.small}>Leo tus eventos (también los de Google Calendar del teléfono) para vestirte según tu agenda.</Text>
+        </View>
+        <Switch value={cal} onValueChange={async (v) => { if (v) { const ok = await conectarAgenda(); setCal(ok); if (!ok) setMsg('Sin permiso del calendario.'); } else { await desconectarAgenda(); setCal(false); } }} />
+      </View>
+      <View style={{ height: 1, backgroundColor: C.line, marginVertical: 12 }} />
+      <Text style={T.h3}>🌎 Idioma / Language</Text>
+      <View style={{ flexDirection: 'row', marginTop: 6 }}>
+        <Chip label="🇪🇸 Español" active={lang === 'es'} onPress={async () => { await setIdioma('es'); setLang('es'); }} />
+        <Chip label="🇺🇸 English" active={lang === 'en'} onPress={async () => { await setIdioma('en'); setLang('en'); }} />
+      </View>
+      {lang === 'en' ? <Text style={[T.small, { marginTop: 4 }]}>English is translated automatically by the AI the first time you open each screen (it needs your AI key). After that it stays saved.</Text> : null}
+      {msg ? <Text style={{ color: C.bad, marginTop: 8 }}>{msg}</Text> : null}
     </View>
   );
 }

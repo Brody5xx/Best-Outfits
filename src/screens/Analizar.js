@@ -398,6 +398,7 @@ export default function Analizar() {
       <Chip label="🛒 Escáner tienda" active={false} onPress={() => setEsc(true)} />
       <Chip label="🪞 Antes de salir" active={false} onPress={() => setExperto('espejo')} />
       <Chip label="📏 ¿Cómo me queda?" active={false} onPress={() => setExperto('ajuste')} />
+      <Chip label="🧍 Mi tipo de cuerpo" active={false} onPress={() => setExperto('cuerpo')} />
       <Chip label="😎 Mi cara: gafas, pelo y más" active={false} onPress={() => setExperto('cara')} />
     </View>
   );

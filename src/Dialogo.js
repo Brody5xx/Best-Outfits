@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, serif } from './theme';
+import { t } from './idioma';
 
 let mostrar = null;
 const cola = [];
@@ -74,7 +75,7 @@ export function DialogoHost() {
     return (
       <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); cerrar(b); }}
         style={({ pressed }) => ({ flex: enFila ? 1 : undefined, backgroundColor: bg, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', marginTop: enFila ? 0 : 8, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{b.text || 'OK'}</Text>
+        <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{t(b.text || 'OK')}</Text>
       </Pressable>
     );
   };
@@ -93,10 +94,10 @@ export function DialogoHost() {
             <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 12 }}>
               <Text style={{ fontSize: 32 }}>{icono}</Text>
             </View>
-            {titulo ? <Text style={{ fontFamily: serif, fontSize: 22, fontWeight: '700', color: C.ink, textAlign: 'center' }}>{titulo}</Text> : null}
+            {titulo ? <Text style={{ fontFamily: serif, fontSize: 22, fontWeight: '700', color: C.ink, textAlign: 'center' }}>{t(titulo)}</Text> : null}
             {d.mensaje ? (
               <ScrollView style={{ maxHeight: 320, marginTop: 8 }}>
-                <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted, textAlign: 'center' }}>{d.mensaje}</Text>
+                <Text style={{ fontSize: 15, lineHeight: 22, color: C.muted, textAlign: 'center' }}>{t(d.mensaje)}</Text>
               </ScrollView>
             ) : null}
             <View style={{ marginTop: 18, flexDirection: enFila ? 'row' : 'column', gap: enFila ? 10 : 0 }}>

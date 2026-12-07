@@ -2,20 +2,23 @@
   "expo": {
     "name": "Best Outfits",
     "slug": "best-outfits",
-    "version": "1.18.0",
+    "version": "1.19.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F2E8",
     "android": {
       "package": "com.luisell.bestoutfits",
-      "versionCode": 23,
+      "versionCode": 24,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2B1E16"
       },
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_CALENDAR",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "plugins": [
@@ -68,6 +71,18 @@
         "expo-audio",
         {
           "microphonePermission": "Best Outfits usa el micrófono para que hables con tu estilista."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Best Outfits lee tu calendario para vestirte según tus eventos."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Best Outfits usa tu rostro o huella para proteger tus fotos."
         }
       ]
     ]

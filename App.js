@@ -14,7 +14,9 @@ import { setPerfilMuneco } from './src/dibujos';
 import { leerYo } from './src/yo';
 import { copiaAutomatica } from './src/respaldo';
 import { perfilInicial } from './src/perfil';
+import { cargarIdioma, t as tr, useIdioma } from './src/idioma';
 import Bienvenida from './src/Bienvenida';
+import { Candado } from './src/Candado';
 const aviso = { h: null };
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
@@ -34,6 +36,7 @@ const TABS = [
 
 function Main({ onTema, ajustesAbiertos, onPerfil }) {
   const insets = useSafeAreaInsets();
+  useIdioma();
   const [tab, setTab] = useState(0);
   const [teclado, setTeclado] = useState(false);
   const [ajustes, setAjustes] = useState(!!ajustesAbiertos);
@@ -93,7 +96,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil }) {
         {TABS.map((t, i) => (
           <Pressable key={t.key} style={styles.tab} onPress={() => go(i)}>
             <Text style={{ fontSize: 19 }}>{t.icon}</Text>
-            <Text style={[styles.tabText, { color: i === tab ? C.bg : C.muted }]}>{t.label}</Text>
+            <Text style={[styles.tabText, { color: i === tab ? C.bg : C.muted }]}>{tr(t.label)}</Text>
           </Pressable>
         ))}
       </View>}
@@ -122,7 +125,7 @@ export default function App() {
   const [listo, setListo] = useState(false);
   const [necesita, setNecesita] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { perfilInicial().then((p) => setNecesita(!p?.listo)).catch(() => {}).finally(() => arrancar()); }, []);
+  useEffect(() => { cargarIdioma().catch(() => {}); perfilInicial().then((p) => setNecesita(!p?.listo)).catch(() => {}).finally(() => arrancar()); }, []);
   const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
@@ -135,7 +138,7 @@ export default function App() {
   );
   return (
     <SafeAreaProvider>
-      <Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} />
+      <Candado><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} /></Candado>
     </SafeAreaProvider>
   );
 }

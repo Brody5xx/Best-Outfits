@@ -10,7 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { anotar } from './logros';
 import { analizarExperto, SIN_CLAVE } from './ia';
 import { revisar, TIPOS, POR_DENTRO } from './armario';
-import { leerYo, textoYo, nombreEstilista } from './yo';
+import { leerYo, textoYo, nombreEstilista, guardarYo } from './yo';
 import ClaveIA from './ClaveIA';
 import { verImagen } from './Visor';
 import { setPantalla } from './contexto';
@@ -19,6 +19,7 @@ import { esMujer } from './estado';
 const INFO = {
   espejo: { t: '🪞 Antes de salir', d: 'Tómate una foto en el espejo con el outfit puesto (de cuerpo entero). Te reviso todo: colores, talla, largo del pantalón, camisa por dentro o por fuera, medias, accesorios, pelo y barba.', cam: 'camara' },
   ajuste: { t: '📏 ¿Cómo me queda?', d: 'Foto de cuerpo entero, de frente, con buena luz y la ropa que quieras revisar. Te digo zona por zona si te queda grande, pequeña o perfecta, y qué arreglar.', cam: 'camara' },
+  cuerpo: { t: '🧍 Mi tipo de cuerpo', d: 'Foto de cuerpo entero, de frente, con ropa ajustada (o la que uses normal) y brazos a los lados. Te digo tu tipo de cuerpo y qué cortes te favorecen más.', cam: 'camara' },
   cara: { t: '😎 Gafas, pelo, barba o maquillaje y reloj', d: 'Tómate una selfie de frente, con el pelo hacia atrás si puedes y buena luz. Veo la forma de tu cara y te digo qué gafas, barba, corte de pelo y reloj te quedan.', cam: 'selfie' },
 };
 
@@ -120,6 +121,10 @@ export default function Experto({ modo, onClose }) {
         }
       }
       setR(d);
+      if (modo === 'cuerpo' && d.tipo) {
+        const y2 = await leerYo();
+        await guardarYo({ ...y2, cuerpoTipo: d.tipo, cuerpoTips: [d.objetivo, d.cortes?.arriba, d.cortes?.abajo, d.proporcion].filter(Boolean).join(' | ') });
+      }
       if (modo === 'espejo' && d.nota != null) {
         try {
           const id = 'espejo-' + Date.now();
@@ -210,6 +215,40 @@ export default function Experto({ modo, onClose }) {
             })}
             {r.sastre ? <View style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={{ color: C.ink }}>✂️ Sastre: {r.sastre}</Text></View> : null}
             {(r.tips || []).map((t, i) => <Text key={i} style={[T.small, { marginTop: 6 }]}>💡 {t}</Text>)}
+          </FadeIn>
+        ) : null}
+
+        {r && modo === 'cuerpo' ? (
+          <FadeIn>
+            <View style={[card, { padding: 16, marginTop: 14, backgroundColor: C.panel, borderColor: C.panel }]}>
+              <Text style={{ color: C.panelMuted, fontSize: 12, fontWeight: '700' }}>TU TIPO DE CUERPO</Text>
+              <Text style={{ color: C.panelText, fontSize: 26, fontWeight: '800', textTransform: 'capitalize' }}>{r.tipo}</Text>
+              <Text style={{ color: C.panelText, fontSize: 14, lineHeight: 20 }}>{r.porque}</Text>
+              {r.objetivo ? <Text style={{ color: C.panelText, fontWeight: '700', marginTop: 8 }}>🎯 {r.objetivo}</Text> : null}
+            </View>
+            {r.cortes ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>✂️ Tus cortes ideales</Text>
+                {[['👕 Arriba', r.cortes.arriba], ['👖 Abajo', r.cortes.abajo], ['👞 Zapatos', r.cortes.zapatos]].filter(([, v]) => v).map(([t, v]) => (
+                  <View key={t} style={{ marginTop: 6 }}><Text style={{ fontWeight: '700', color: C.ink }}>{t}</Text><Text style={{ fontSize: 13, color: C.muted }}>{v}</Text></View>
+                ))}
+              </View>
+            ) : null}
+            {(r.favorecen || []).length ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>✓ Te favorece</Text>
+                {r.favorecen.map((x, i) => <Text key={i} style={{ fontSize: 13, color: C.ink, marginTop: 5 }}><Text style={{ fontWeight: '700', color: C.good }}>✓ {x.prenda}: </Text>{x.porque}</Text>)}
+              </View>
+            ) : null}
+            {(r.evitar || []).length ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>✕ Mejor evitar</Text>
+                {r.evitar.map((x, i) => <Text key={i} style={{ fontSize: 13, color: C.ink, marginTop: 5 }}><Text style={{ fontWeight: '700', color: C.bad }}>✕ {x.prenda}: </Text>{x.porque}</Text>)}
+              </View>
+            ) : null}
+            {r.proporcion ? <View style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={{ color: C.ink }}>📐 {r.proporcion}</Text></View> : null}
+            {(r.tips || []).map((t, i) => <Text key={i} style={[T.small, { marginTop: 6 }]}>💡 {t}</Text>)}
+            <Text style={[T.small, { marginTop: 10, color: C.good }]}>✓ Guardé tu tipo de cuerpo: {nombreEstilista()} lo va a usar en sus consejos.</Text>
           </FadeIn>
         ) : null}
 

@@ -4,11 +4,13 @@ import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop } from 're
 import { prenda, muneco } from './dibujos';
 import { verImagen } from './Visor';
 import { mediasPara } from './estiloReglas';
+import { t, tHijos, useIdioma } from './idioma';
 import { C, T, card } from './theme';
 
 // Todo el texto se puede seleccionar y copiar (mantén presionado)
 export function Text(props) {
-  return <RNText selectable {...props} />;
+  useIdioma();
+  return <RNText selectable {...props}>{tHijos(props.children)}</RNText>;
 }
 
 const FIG = { path: Path, circle: Circle, rect: Rect, ellipse: Ellipse };
@@ -125,7 +127,7 @@ export function Button({ title, onPress, kind = 'dark', style, disabled }) {
   const dark = kind === 'dark';
   return (
     <Press onPress={onPress} disabled={disabled} style={[styles.btn, { backgroundColor: dark ? C.ink : C.chip }, style]}>
-      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{title}</RNText>
+      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{t(title)}</RNText>
     </Press>
   );
 }
@@ -134,7 +136,7 @@ export function Chip({ label, active, onPress, dot }) {
   return (
     <Press onPress={onPress} style={[styles.chip, { backgroundColor: active ? C.ink : C.chip }]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot, borderColor: C.line }]} /> : null}
-      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{label}</RNText>
+      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{t(label)}</RNText>
     </Press>
   );
 }

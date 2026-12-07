@@ -7,6 +7,7 @@ import { FadeIn, Press, Muneco, ColorBar, Text, Reglas, MediasLinea } from '../u
 import { nombreColor } from '../estiloReglas';
 import { nombreEstilista, getYo, leerYo, textoYo } from '../yo';
 import { leerPerfil } from '../perfil';
+import { textoAgenda } from '../agenda';
 import { getEstado, esMujer } from '../estado';
 import { transcribir, hablar, callar } from '../voz';
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
@@ -197,6 +198,7 @@ export async function contexto() {
   return {
     armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     yo: textoYo(yo),
+    agenda: await textoAgenda().catch(() => ''),
     dueno: !!(await leerPerfil())?.dueno && getEstado().estacion === 'otono-profundo' && !esMujer(),
     estilista: nombreEstilista(),
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),

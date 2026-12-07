@@ -3,6 +3,7 @@ import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, 
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
+import { agendaActiva, conectarAgenda, eventosDelDia, ocasionDe, hora, climaPorHoras } from '../agenda';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
 import Evento from '../Evento';
@@ -18,7 +19,7 @@ import Escaner from '../Escaner';
 import Calendario from '../Calendario';
 import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
-import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
+import { tomarFoto, guardarFoto, borrarFoto, achicar, quitarFondo } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
 import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo } from '../armario';
 import { anotar } from '../logros';
@@ -28,7 +29,8 @@ const W = Dimensions.get('window').width;
 const CELL = (W - 40 - 20) / 3;
 
 function Foto({ it, w, h, r = 12, zoom = true }) {
-  const img = it.uri ? <Image source={{ uri: it.uri }} style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip }} /> : (
+  const png = (it.uri || '').toLowerCase().endsWith('.png');
+  const img = it.uri ? <Image source={{ uri: it.uri }} resizeMode={png ? 'contain' : 'cover'} style={{ width: w, height: h, borderRadius: r, backgroundColor: png ? '#F3EFE7' : C.chip }} /> : (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
       <Prenda tipo={tipoDe(it)} hex={it.hex} hex2={it.hex2} alto={it.alto} suela={it.suela} size={Math.min(w, h) * 0.85} />
     </View>
@@ -59,6 +61,11 @@ function Hoja({ visible, onClose, onSave, editar }) {
   const [modelo, setModelo] = useState(null);
   const [otros, setOtros] = useState([]);
   const [modoColor, setModoColor] = useState('principal');
+  const [hojaB, setHojaB] = useState(false);
+  const [sinFondo, setSinFondo] = useState(true);
+  const [limpia, setLimpia] = useState(false);
+  useEffect(() => { leer('opc:foto', {}).then((o) => { setHojaB(!!o.hoja); setSinFondo(o.sinFondo !== false); }); }, []);
+  const opc = (k, v) => { const n = { hoja: hojaB, sinFondo, [k]: v }; setHojaB(n.hoja); setSinFondo(n.sinFondo); guardar('opc:foto', n).catch(() => {}); Haptics.selectionAsync().catch(() => {}); };
   const y = useRef(new Animated.Value(700)).current;
 
   useEffect(() => {
@@ -78,7 +85,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
     setIa('✨ La IA está mirando la prenda…');
     try {
       const img = await achicar(u, 800, true);
-      const d = await reconocerPrenda(img.base64);
+      const d = await reconocerPrenda(img.base64, { hoja: hojaB });
       const c = catDe(d.tipo);
       const valido = TIPOS[c].some(([t]) => t === d.tipo);
       setCat(c); if (valido) setTipo(d.tipo);
@@ -86,14 +93,24 @@ function Hoja({ visible, onClose, onSave, editar }) {
       setCol(cc);
       setOtros(d.colores.slice(1));
       if (d.nombre) setNombre(d.nombre);
-      setIa(`✨ La IA dice: ${d.nombre || d.tipo}${d.estampado && d.estampado !== 'liso' ? ' (' + d.estampado + ')' : ''}. Colores: ${d.colores.map((x) => x.name + (x.pct ? ' ' + x.pct + '%' : '')).join(', ') || cc.name}. Revisa y corrige si hace falta.`);
+      setIa(`${d.papel ? '📄 Corregí la luz con tu hoja blanca. ' : ''}✨ La IA dice: ${d.nombre || d.tipo}${d.estampado && d.estampado !== 'liso' ? ' (' + d.estampado + ')' : ''}. Colores: ${d.colores.map((x) => x.name + (x.pct ? ' ' + x.pct + '%' : '')).join(', ') || cc.name}. Revisa y corrige si hace falta.`);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
       setIa('La IA no pudo reconocerla. Elige tú la categoría y el color.');
     }
   };
 
-  const foto = async (desde) => { if (editar) return; const u = await tomarFoto(desde); if (u) { setUri(u); detectar(u); } };
+  const foto = async (desde) => {
+    if (editar) return;
+    const u = await tomarFoto(desde);
+    if (!u) return;
+    setUri(u); setLimpia(false);
+    detectar(u); // la IA mira la foto original (con la hoja blanca si la pusiste)
+    if (sinFondo) {
+      const l = await quitarFondo(u);
+      if (l) { setUri(l); setLimpia(true); }
+    }
+  };
   const elegirCat = (c) => { setCat(c); setTipo(TIPOS[c][0][0]); };
 
   const guardarPrenda = async () => {
@@ -108,7 +125,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
         return;
       }
       const id = Date.now().toString(36);
-      const saved = await guardarFoto(uri, id);
+      const saved = await guardarFoto(uri, id, limpia);
       const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
       await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extra });
       onClose();
@@ -129,7 +146,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
 
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
-              <Image source={{ uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
+              <Image source={{ uri }} resizeMode={limpia ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: limpia ? '#F3EFE7' : undefined }} />
               {!editar ? <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text> : null}
             </Press>
           ) : (
@@ -138,6 +155,14 @@ function Hoja({ visible, onClose, onSave, editar }) {
               <Button title="🖼️ Galería" kind="light" onPress={() => foto('galeria')} style={{ flex: 1 }} />
             </View>
           )}
+          {!editar ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+              <Chip label={sinFondo ? '✂️ Quitar fondo: Sí' : '✂️ Quitar fondo: No'} active={sinFondo} onPress={() => opc('sinFondo', !sinFondo)} />
+              <Chip label={hojaB ? '📄 Hoja blanca: Sí' : '📄 Hoja blanca: No'} active={hojaB} onPress={() => opc('hoja', !hojaB)} />
+            </View>
+          ) : null}
+          {!editar && hojaB && !uri ? <Text style={[T.small, { marginTop: 4 }]}>📄 Pon una hoja de papel blanca al lado de la prenda, con la misma luz. Así corrijo la luz y los colores salen exactos.</Text> : null}
+          {limpia ? <Text style={[T.small, { marginTop: 4, color: C.good }]}>✂️ Fondo quitado. Si no te gusta, apaga "Quitar fondo" y toma la foto otra vez.</Text> : null}
           {ia ? <FadeIn key={ia}><Text style={[T.body, { marginTop: 10, color: C.ink, fontWeight: '600' }]}>{ia}</Text></FadeIn> : null}
 
           <Text style={[T.label, { marginTop: 18, marginBottom: 8 }]}>¿Qué es?</Text>
@@ -205,7 +230,19 @@ function Hoy({ items, onUso, diario }) {
   const tr = trabajoDe(new Date(), getYo());
   const [oc, setOc] = useState(tr.ocasion || 'casual');
   const [clima, setClima] = useState(null);
+  const [horas, setHoras] = useState(null);
+  const [agenda, setAgenda] = useState([]);
+  const [agendaOn, setAgendaOn] = useState(true);
   const [cargando, setCargando] = useState(false);
+  const cargarAgenda = async () => {
+    const on = await agendaActiva(); setAgendaOn(on);
+    if (!on) return;
+    const ev = (await eventosDelDia(new Date())).filter((e) => e.todoElDia || e.fin > new Date());
+    setAgenda(ev);
+    const primero = ev.map((e) => ocasionDe(e.titulo)).find(Boolean);
+    if (primero && !tr.trabaja) setOc(primero.oc);
+  };
+  useEffect(() => { cargarAgenda(); }, []);
   const [res, setRes] = useState(null);
   const pop = useRef(new Animated.Value(0)).current;
 
@@ -220,6 +257,7 @@ function Hoy({ items, onUso, diario }) {
       const j = await r.json();
       const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code };
       setClima(c);
+      climaPorHoras(la, lo).then((h) => { setHoras(h); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; }).catch(() => {});
       guardar('clima:ultimo', { ...c, la, lo, fecha: Date.now() }).catch(() => {});
       return c;
     } catch (e) {
@@ -233,7 +271,8 @@ function Hoy({ items, onUso, diario }) {
   const armar = async () => {
     const c = clima && !clima.error ? clima : await verClima();
     const ck = climaDe(c ? c.max : null).k;
-    const o = queMePongo(items, oc, ck, {}, diario);
+    const hh = horas || (c && c.lluvia != null ? { lluvia: c.lluvia, cambio: c.cambio } : null);
+    const o = queMePongo(items, oc, ck, {}, diario, { lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -251,6 +290,36 @@ function Hoy({ items, onUso, diario }) {
       ) : clima?.error ? <Text style={[T.small, { marginTop: 4 }]}>{clima.error}</Text> : (
         <Text style={[T.small, { marginTop: 4 }]}>Elige a dónde vas. Miro el clima de tu zona y te visto con tu propia ropa.</Text>
       )}
+      {horas ? (
+        <FadeIn style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
+          {[['🌅', 'Mañana', horas.partes.manana], ['☀️', 'Tarde', horas.partes.tarde], ['🌙', 'Noche', horas.partes.noche]].filter(([, , p]) => p).map(([i, t, p]) => (
+            <View key={t} style={{ flex: 1, backgroundColor: C.chip, borderRadius: 12, padding: 8, alignItems: 'center' }}>
+              <Text style={{ fontSize: 11, color: C.muted, fontWeight: '700' }}>{i} {t}</Text>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: C.ink }}>{p.temp}°</Text>
+              {p.lluvia >= 20 ? <Text style={{ fontSize: 11, color: p.lluvia >= 40 ? C.bad : C.muted }}>💧 {p.lluvia}%</Text> : null}
+            </View>
+          ))}
+        </FadeIn>
+      ) : null}
+      {horas?.consejos?.map((t) => <Text key={t} style={[T.small, { marginTop: 4, color: C.ink }]}>{t}</Text>)}
+      {agenda.length ? (
+        <View style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 8 }}>
+          <Text style={{ color: C.ink, fontWeight: '700' }}>📅 Hoy en tu agenda</Text>
+          {agenda.slice(0, 4).map((e, i) => {
+            const o = ocasionDe(e.titulo);
+            return (
+              <Press key={i} onPress={() => o && setOc(o.oc)} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                <Text selectable={false} style={{ flex: 1, color: C.ink, fontSize: 13 }}>{o ? o.i + ' ' : '• '}{e.todoElDia ? 'Todo el día' : hora(e.inicio)} · {e.titulo}</Text>
+                {o ? <Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700' }}>{oc === o.oc ? '✓' : 'Vestirme →'}</Text> : null}
+              </Press>
+            );
+          })}
+        </View>
+      ) : !agendaOn ? (
+        <Press onPress={async () => { if (await conectarAgenda()) cargarAgenda(); }} style={{ marginTop: 8 }}>
+          <Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>📅 Conectar mi calendario (te visto según tus eventos)</Text>
+        </Press>
+      ) : null}
       {tr.trabaja ? (
         <View style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 8 }}>
           <Text style={{ color: C.ink, fontWeight: '700' }}>💼 Hoy trabajas{tr.entrada ? ` de ${tr.entrada}${tr.salida ? ' a ' + tr.salida : ''}` : ''}</Text>
