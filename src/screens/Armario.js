@@ -295,8 +295,10 @@ function Hoy({ items, onUso, diario }) {
     <View style={[card, { padding: 16, marginTop: 14 }]}>
       <Text style={T.h3}>☀️ ¿Qué me pongo hoy?</Text>
       {clima && !clima.error ? (
+        <>
         <Text style={[T.body, { marginTop: 4 }]}>{CLIMA_TXT(clima.code)} Ahora {clima.temp}°C, máxima {clima.max}°C · {(climaTemp(clima.sens) || climaDe(clima.max)).t}</Text>
         {clima.sens != null ? <Text style={{ color: clima.sens < 10 ? C.bad : clima.sens < 18 ? C.warn : C.good, fontWeight: '700', marginTop: 2 }}>🌡️ Sensación más fría hoy: {clima.sens}°{clima.cuandoMin != null ? ` (${clima.cuandoMin > 12 ? clima.cuandoMin - 12 + ' pm' : clima.cuandoMin + ' am'})` : ''} — te visto para eso</Text> : null}
+        </>
       ) : clima?.error ? <Text style={[T.small, { marginTop: 4 }]}>{clima.error}</Text> : (
         <Text style={[T.small, { marginTop: 4 }]}>Elige a dónde vas. Miro el clima de tu zona y te visto con tu propia ropa.</Text>
       )}
