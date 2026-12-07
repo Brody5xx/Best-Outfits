@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
-import { leerYo } from '../yo';
+import { leerYo, getYo, trabajoDe } from '../yo';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
 import Evento from '../Evento';
@@ -202,7 +202,8 @@ function Hoja({ visible, onClose, onSave, editar }) {
 // ---------- ¿Qué me pongo hoy? ----------
 const CLIMA_TXT = (c) => (c >= 95 ? '⛈️' : c >= 61 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️');
 function Hoy({ items, onUso, diario }) {
-  const [oc, setOc] = useState('casual');
+  const tr = trabajoDe(new Date(), getYo());
+  const [oc, setOc] = useState(tr.ocasion || 'casual');
   const [clima, setClima] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [res, setRes] = useState(null);
@@ -250,6 +251,12 @@ function Hoy({ items, onUso, diario }) {
       ) : clima?.error ? <Text style={[T.small, { marginTop: 4 }]}>{clima.error}</Text> : (
         <Text style={[T.small, { marginTop: 4 }]}>Elige a dónde vas. Miro el clima de tu zona y te visto con tu propia ropa.</Text>
       )}
+      {tr.trabaja ? (
+        <View style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 8 }}>
+          <Text style={{ color: C.ink, fontWeight: '700' }}>💼 Hoy trabajas{tr.entrada ? ` de ${tr.entrada}${tr.salida ? ' a ' + tr.salida : ''}` : ''}</Text>
+          <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{tr.uniforme ? `Usas uniforme${tr.desc ? ' (' + tr.desc + ')' : ''}: te armo algo cómodo para ir y volver.` : tr.quiere === 'No hace falta' ? 'Elige a dónde vas después.' : `Código: ${tr.codigo || 'trabajo'}. Ya elegí la ocasión por ti.`}</Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
         {OCASIONES.map((o) => <Chip key={o.k} label={o.t} active={oc === o.k} onPress={() => setOc(o.k)} />)}
       </View>

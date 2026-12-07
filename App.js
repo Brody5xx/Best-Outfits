@@ -13,6 +13,8 @@ import { Visor } from './src/Visor';
 import { setPerfilMuneco } from './src/dibujos';
 import { leerYo } from './src/yo';
 import { copiaAutomatica } from './src/respaldo';
+import { perfilInicial } from './src/perfil';
+import Bienvenida from './src/Bienvenida';
 const aviso = { h: null };
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
@@ -30,7 +32,7 @@ const TABS = [
   { key: 'test', label: 'Test', icon: '🧪', Screen: Test },
 ];
 
-function Main({ onTema, ajustesAbiertos }) {
+function Main({ onTema, ajustesAbiertos, onPerfil }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
   const [teclado, setTeclado] = useState(false);
@@ -110,7 +112,7 @@ function Main({ onTema, ajustesAbiertos }) {
       <AvisoLogro top={insets.top} />
       <Visor top={insets.top} />
       <DialogoHost />
-      <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} />
+      <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} onPerfil={onPerfil} />
       <Logros visible={logros} onClose={() => setLogros(false)} />
     </View>
   );
@@ -118,13 +120,22 @@ function Main({ onTema, ajustesAbiertos }) {
 
 export default function App() {
   const [listo, setListo] = useState(false);
+  const [necesita, setNecesita] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); }, []);
+  useEffect(() => { perfilInicial().then((p) => setNecesita(!p?.listo)).catch(() => {}).finally(() => arrancar()); }, []);
+  const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (necesita) return (
+    <SafeAreaProvider>
+      <StatusBar style={oscuro ? 'light' : 'dark'} />
+      <Bienvenida onListo={() => { setNecesita(false); setV((x) => x + 1000); }} />
+      <DialogoHost />
+    </SafeAreaProvider>
+  );
   return (
     <SafeAreaProvider>
-      <Main key={v} onTema={onTema} ajustesAbiertos={v > 0} />
+      <Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} />
     </SafeAreaProvider>
   );
 }

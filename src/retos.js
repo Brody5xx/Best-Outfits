@@ -5,7 +5,7 @@ import { hsl, esNeutro, formalidad, nombreColor } from './estiloReglas';
 // Arma el outfit (ropa) de un día del diario a partir de los ids de las prendas
 export function ropaDeIds(ids, byId) {
   const p = ids.map((id) => byId[id]).filter(Boolean).map((x) => ({ ...x, tipo: tipoDe(x) }));
-  const a = p.find((x) => x.cat === 'Arriba'), b = p.find((x) => x.cat === 'Abajo'), z = p.find((x) => x.cat === 'Zapatos'), e = p.find((x) => x.cat === 'Encima');
+  const a = p.find((x) => x.cat === 'Arriba'), b = p.find((x) => x.cat === 'Abajo') || (a && (a.tipo || '').startsWith('vestido') ? a : null), z = p.find((x) => x.cat === 'Zapatos'), e = p.find((x) => x.cat === 'Encima');
   if (!a || !b || !z) return null;
   const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
   if (e) r.encima = { tipo: e.tipo, hex: e.hex };

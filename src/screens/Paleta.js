@@ -56,7 +56,7 @@ export default function Paleta() {
   const cuantos = Object.values(tengo).filter(Boolean).length;
   useEffect(() => {
     if (sel) setPantalla(`Paleta › color ${sel.name} (${sel.hex})`, `Úsalo en: ${sel.use} ${sel.tip}`);
-    else setPantalla('Paleta de colores (Otoño Profundo)', `Base: ${BASE.map((c) => c.name).join(', ')}. Acentos: ${ACCENTS.map((c) => c.name).join(', ')}. Evitar: ${AVOID.map((c) => c.name).join(', ')}. Lista de compras: tiene ${cuantos} de ${SHOP.length}.`);
+    else setPantalla(`Paleta de colores (${SEASON.name})`, `Base: ${BASE.map((c) => c.name).join(', ')}. Acentos: ${ACCENTS.map((c) => c.name).join(', ')}. Evitar: ${AVOID.map((c) => c.name).join(', ')}. Lista de compras: tiene ${cuantos} de ${SHOP.length}.`);
   }, [sel, cuantos]);
   const pop = useRef(new Animated.Value(0)).current;
   const open = (c) => {

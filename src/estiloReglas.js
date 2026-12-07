@@ -1,5 +1,7 @@
 // Motor de colores y medias: revisa cada outfit con mucho detalle
 import { colorCercano } from './data';
+import { getEstado, esMujer } from './estado';
+import { ESTACIONES } from './estaciones';
 
 // ---------- Herramientas de color ----------
 export function hsl(hex) {
@@ -58,6 +60,8 @@ const FORMAL = {
   overshirt: 3, bomber: 3, 'chaqueta-jean': 3, cuero: 3, harrington: 3, 'chaleco-puffer': 3, quarterzip: 3, sueter: 3, cardigan: 3, 'chaleco-sueter': 3, pana: 3, lino: 3,
   oxford: 4, 'polo-ml': 4, guayabera: 4, 'cuello-alto': 4, plisado: 4, mocasines: 4, chukka: 4, botas: 4, 'blazer-lino': 4, abrigo: 4, trench: 4,
   vestir: 5, 'vestir-pantalon': 5, derby: 5, blazer: 5,
+  blusa: 4, top: 2, crop: 2, body: 3, 'vestido-corto': 3, 'vestido-midi': 4, 'vestido-largo': 4, 'falda-mini': 3, 'falda-midi': 4, 'falda-larga': 3, leggings: 1,
+  tacones: 5, 'sandalias-tacon': 5, bailarinas: 4, mules: 4, botines: 4, 'botas-altas': 4,
 };
 export const formalidad = (t) => FORMAL[t] || 3;
 export const esShorts = (t) => (t || '').startsWith('shorts') || t === 'bermuda-cargo';
@@ -67,6 +71,12 @@ export const esShorts = (t) => (t || '').startsWith('shorts') || t === 'bermuda-
 export function mediasPara(r) {
   const z = r.zapatos?.tipo || 'tenis';
   const b = r.abajo?.tipo || 'chino';
+  const piernas = (r.arriba?.tipo || '').startsWith('vestido') || b.startsWith('falda');
+  if (['tacones', 'sandalias-tacon', 'mules', 'bailarinas'].includes(z) || (esMujer() && piernas)) {
+    if (['botines', 'botas-altas'].includes(z)) return { largo: 'sin', titulo: 'Medias pantys (opcional)', porque: 'Con falda o vestido y botas: piernas al aire o medias pantys opacas del color de las botas si hace frío.' };
+    if (piernas) return { largo: 'sin', titulo: z === 'sandalias-tacon' ? 'Sin medias' : 'Sin medias (o pantys color piel)', porque: z === 'sandalias-tacon' ? 'Con sandalias nunca medias. Pedicura lista 💅.' : 'Con falda o vestido: piernas al aire, o pantys transparentes color piel para la oficina o el frío.' };
+    return { largo: 'invisible', hex: '#D9C7A7', color: 'color piel', titulo: 'Medias invisibles (tipo "no show")', porque: 'Con pantalón y tacones, bailarinas o mules: que no se vean. Si es sandalia, sin medias.' };
+  }
   const zl = luz(r.zapatos?.hex);
   const bhex = r.abajo?.hex || '#1B2A4A';
   const blanca = '#F4F1EA', negra = '#1F1F1F', gris = '#8A8A8A';
@@ -120,11 +130,14 @@ export function revisarDetalle(r, { esEvitar }) {
   // 2) Contraste claro / oscuro (2 pts)
   const dl = Math.abs(luz(cara) - luz(abajo));
   const tono = parecidos(cara, abajo) || (difH(hsl(cara).h, hsl(abajo).h) < 20 && dl >= 8);
-  const mono = dl < 18 && esNeutro(cara) && esNeutro(abajo);
+  const esVest = (r.arriba?.tipo || '').startsWith('vestido');
+  const mono = !esVest && dl < 18 && esNeutro(cara) && esNeutro(abajo);
   const zapContrasta = Math.abs(luz(zap) - luz(abajo)) >= 30;
-  const g2 = dl >= 30 ? 2 : dl >= 18 ? 1.5 : mono && zapContrasta ? 1.7 : mono ? 1.2 : tono && dl >= 8 ? 1.6 : dl >= 10 ? 0.8 : 0.3;
-  add(2, g2,
-    dl >= 30 ? 'Buen contraste: claro con oscuro (va con tu cabello oscuro)' : mono ? 'Look de un solo tono (monocromático) con zapatos que contrastan: muy elegante' : tono && dl < 18 ? 'Tono sobre tono: mismo color en dos intensidades, se ve elegante' : 'Contraste medio: está bien',
+  const dz = Math.abs(luz(zap) - luz(arriba));
+  const g2 = esVest ? (dz >= 25 || zap2 ? 2 : dz >= 12 ? 1.6 : 1.2) : dl >= 30 ? 2 : dl >= 18 ? 1.5 : mono && zapContrasta ? 1.7 : mono ? 1.2 : tono && dl >= 8 ? 1.6 : dl >= 10 ? 0.8 : 0.3;
+  if (esVest) add(2, g2, 'Vestido de una pieza: los zapatos y accesorios dan el contraste', `Vestido y zapatos casi del mismo tono (${nombreColor(arriba)}): unos zapatos más claros u oscuros lo harían resaltar`);
+  else add(2, g2,
+    dl >= 30 ? 'Buen contraste: claro con oscuro, se ve definido' : mono ? 'Look de un solo tono (monocromático) con zapatos que contrastan: muy elegante' : tono && dl < 18 ? 'Tono sobre tono: mismo color en dos intensidades, se ve elegante' : 'Contraste medio: está bien',
     mono ? `Todo del mismo tono (${nombreColor(cara)} y ${nombreColor(abajo)}): funciona, pero ponte zapatos o cinturón que contrasten para que no se vea plano` : dl < 10 ? `Arriba (${nombreColor(cara)}) y abajo (${nombreColor(abajo)}) son casi igual de claros: parece pijama. Pon uno más oscuro` : `Poco contraste entre ${nombreColor(cara)} y ${nombreColor(abajo)}: uno más claro u oscuro se vería mejor`);
 
   // 3) Cuántos colores (2 pts) — los neutros no cuentan
@@ -149,8 +162,12 @@ export function revisarDetalle(r, { esEvitar }) {
       else if (complem && fuerte(acentos[i]) && fuerte(acentos[j])) { g4 = Math.min(g4, 0.7); mal4 = `${nombreColor(acentos[i])} y ${nombreColor(acentos[j])} son opuestos y los dos muy fuertes: apaga uno`; }
     }
   }
-  if (temps.size > 1) { g4 = Math.min(g4, 0.6); mal4 = mal4 || 'Mezclas colores cálidos con fríos: a ti te van mejor los cálidos (tierra, oliva, vino)'; }
-  add(1.5, g4, acentos.length >= 2 ? 'Los colores se llevan bien entre sí' : temps.has('frio') ? 'Colores tranquilos' : 'Colores cálidos, como tu piel', mal4);
+  const est = ESTACIONES[getEstado().estacion] || {};
+  const fria = /frío/.test(est.temp || '');
+  if (temps.size > 1) { g4 = Math.min(g4, 0.6); mal4 = mal4 || `Mezclas colores cálidos con fríos: a ti te van mejor los ${fria ? 'fríos' : 'cálidos'}`; }
+  // un acento de temperatura contraria a tu estación cerca de la cara
+  if (acentos.length && temps.size === 1 && !temps.has(fria ? 'frio' : 'calido') && arriba && !esNeutro(arriba) && temperatura(arriba) !== 'neutro') { g4 = Math.min(g4, 1); mal4 = mal4 || `El color de arriba es ${fria ? 'cálido' : 'frío'} y tu estación (${est.nombre || ''}) es ${fria ? 'fría' : 'cálida'}: úsalo mejor abajo`; }
+  add(1.5, g4, acentos.length >= 2 ? 'Los colores se llevan bien entre sí' : temps.has(fria ? 'frio' : 'calido') ? `Colores ${fria ? 'fríos' : 'cálidos'}, como tu estación` : 'Colores tranquilos', mal4);
 
   // 5) Zapatos (1.5 pts): ecos de color y que vayan con el pantalón
   let g5 = 1.5, t5 = 'Zapatos que van con el resto', mal5 = '';

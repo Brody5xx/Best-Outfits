@@ -7,7 +7,14 @@ import { mediasPara } from '../estiloReglas';
 import { OUTFITS, GEN, GEN_SPORT, GEN_OLDMONEY, GEN_VERANO, GEN_ELEGANTE, GEN_INVIERNO, COL } from '../data';
 import Vestidor from '../Vestidor';
 import { TENIS, MODELOS, combinarTenis, outfitSportAlAzar } from '../tenis';
-import { leerArmario } from '../armario';
+import { leerArmario, nombreTipo } from '../armario';
+import { esMujer } from '../estado';
+import { esOriginal, estacionActual, adaptarOutfit } from '../perfil';
+import { nombreColor } from '../estiloReglas';
+import { OUTFITS_MUJER, GEN_MUJER } from '../mujer';
+const adaptar = (o) => adaptarOutfit(o, nombreTipo, (h) => nombreColor(h));
+const luzH = (hex) => { const n = parseInt(hex.slice(1), 16); return Math.round(((0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255) * 100); };
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 import { setPantalla, ropaTxt } from '../contexto';
 import { Modal, ScrollView as SV } from 'react-native';
 
@@ -15,6 +22,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // Arma un outfit que cumple las reglas: claro + oscuro, máximo 3 colores
 export function makeOutfit(estilo = 'casual') {
+  if (esMujer() || !esOriginal()) return makeOutfitPaleta(estilo);
   if (estilo === 'sport') return outfitSportAlAzar();
   const G = { oldmoney: GEN_OLDMONEY, verano: GEN_VERANO, elegante: GEN_ELEGANTE, invierno: GEN_INVIERNO }[estilo] || GEN;
   for (let i = 0; i < 200; i++) {
@@ -41,6 +49,35 @@ export function makeOutfit(estilo = 'casual') {
     };
   }
   return OUTFITS.casual[0];
+}
+
+// Generador para cualquier estación y para mujer: prendas del estilo + colores de SU paleta
+function makeOutfitPaleta(estilo) {
+  const e = estacionActual();
+  const col = ([n, h]) => ({ name: n, hex: h, L: luzH(h) });
+  const mejores = e.original ? [COL.oliva, COL.bosque, COL.vino, COL.terra, COL.crema, COL.camel, COL.mostaza, COL.teal] : e.mejores.map(col);
+  const neutros = e.original ? [COL.crema, COL.camel, COL.choco, COL.marino, COL.khaki, COL.carbon, COL.jean] : e.neutros.map(col);
+  const G = esMujer() ? (GEN_MUJER[estilo] || GEN_MUJER.casual) : (() => { const g = { oldmoney: GEN_OLDMONEY, verano: GEN_VERANO, elegante: GEN_ELEGANTE, invierno: GEN_INVIERNO, sport: GEN_SPORT }[estilo] || GEN; return { arriba: g.arriba.map(([n, , t]) => [n, t]), abajo: g.abajo.map(([n, , t]) => [n, t]), zapatos: g.zapatos.map(([n, , t]) => [n, t]) }; })();
+  for (let i = 0; i < 300; i++) {
+    const top = pick(G.arriba), bot = pick(G.abajo), shoe = pick(G.zapatos);
+    const vest = top[1].startsWith('vestido');
+    const cTop = pick(mejores), cBot = vest ? cTop : pick(Math.random() < 0.75 ? neutros : mejores), cZap = pick(neutros);
+    if (!vest && (cTop.hex === cBot.hex || Math.abs(cTop.L - cBot.L) < 25)) continue;
+    if (Math.abs(cZap.L - (vest ? cTop.L : cBot.L)) < 12) continue;
+    const ropa = { arriba: { tipo: top[1], hex: cTop.hex }, abajo: { tipo: vest ? top[1] : bot[1], hex: cBot.hex }, zapatos: { tipo: shoe[1], hex: cZap.hex } };
+    if (!esMujer() && ['oxford', 'polo', 'vestir'].includes(top[1])) ropa.cinturon = cZap.hex;
+    const pieces = [
+      { part: vest ? 'Vestido' : 'Arriba', item: `${top[0]} ${cTop.name.toLowerCase()}`, hex: cTop.hex, tipo: top[1] },
+      ...(vest ? [] : [{ part: 'Abajo', item: `${bot[0]} ${cBot.name.toLowerCase()}`, hex: cBot.hex, tipo: bot[1] }]),
+      { part: 'Zapatos', item: `${shoe[0]} ${cZap.name.toLowerCase()}`, hex: cZap.hex, tipo: shoe[1] },
+    ];
+    return {
+      when: 'Generado con tu paleta', name: vest ? `${top[0]} ${cTop.name.toLowerCase()}` : `${cap(cTop.name.split(' /')[0])} con ${cBot.name.split(' /')[0].toLowerCase()}`,
+      tip: vest ? 'Vestido de tu paleta: el color cerca de la cara te ilumina. Zapatos que contrastan.' : cTop.L > cBot.L ? 'Claro arriba y oscuro abajo: ilumina tu cara y se ve elegante.' : 'Oscuro arriba y claro abajo: un look más atrevido.',
+      ropa, pieces,
+    };
+  }
+  return adaptar((esMujer() ? OUTFITS_MUJER : OUTFITS).casual[0]);
 }
 
 // ---------- 👟 Combina tus tenis ----------
@@ -202,7 +239,7 @@ export default function Outfits() {
       ) : null}
 
       <View key={mode + n * 0}>
-        {OUTFITS[mode].map((o, i) => <OutfitCard key={mode + i} o={o} delay={i * 80} />)}
+        {((esMujer() ? OUTFITS_MUJER : OUTFITS)[mode] || []).map(adaptar).map((o, i) => <OutfitCard key={mode + i} o={o} delay={i * 80} />)}
       </View>
       <CombinaTenis visible={tenisV} onClose={() => setTenisV(false)} />
     </ScrollView>

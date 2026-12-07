@@ -1,6 +1,6 @@
 // Ajustes (modo oscuro, aviso de la mañana, IA), pantalla de logros y aviso animado de logro ganado
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
+import { Animated, Modal, Platform, ScrollView, Share, Switch, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
@@ -10,7 +10,11 @@ import { LOGROS, estado, alGanar } from './logros';
 import ClaveIA from './ClaveIA';
 import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
-import { leerYo, guardarYo, OPCIONES_YO } from './yo';
+import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
+import { esMujer } from './estado';
+import { leerPerfil } from './perfil';
+import { ESTACIONES } from './estaciones';
+import { MiColorimetria } from './Bienvenida';
 import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
 import { leerArmario, leer, KEY_DIARIO, queMePongo } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
@@ -50,12 +54,15 @@ export async function programarAviso(h) {
     const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0);
     if (f <= ahora) continue;
     let body = 'Toca para ver el outfit de hoy según el clima y tu armario.';
+    const yo = await leerYo().catch(() => ({}));
+    const tr = trabajoDe(f, yo);
     try {
-      const o = limpios.length >= 3 ? queMePongo(limpios, f.getDay() === 0 || f.getDay() === 6 ? 'casual' : 'trabajo', null, evitar, diario) : null;
+      const oc = tr.trabaja ? tr.ocasion : 'casual';
+      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario) : null;
       if (o) {
         o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
-        body = `👔 ${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
-      }
+        body = `${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
+      } else if (tr.trabaja && !oc) body = `💼 Hoy trabajas${tr.entrada ? ' a las ' + tr.entrada : ''}. ¡Que tengas un gran día!`;
     } catch (e) {}
     await Notifications.scheduleNotificationAsync({
       content: { title: f.getDay() === 1 ? '☀️ ¡Buen lunes! Tu outfit de hoy' : '☀️ Tu outfit de hoy', body, data: { ir: 'armario' } },
@@ -66,8 +73,16 @@ export async function programarAviso(h) {
   return true;
 }
 
-export function Ajustes({ visible, onClose, onTema }) {
+export const ENLACE_APK = 'https://github.com/Brody5xx/Best-Outfits/releases/download/apk/BestOutfits.apk';
+export function compartirApp() {
+  return Share.share({ message: '👗👔 Te recomiendo Best Outfits: una estilista con IA que con una selfie te dice tus colores (tu paleta) y te arma outfits con tu propia ropa. Es gratis para Android. Descárgala aquí:\n' + ENLACE_APK + '\n\nCuando la abras: toca "Instalar" (si te pide permiso, activa "Permitir de esta fuente").' });
+}
+export function Ajustes({ visible, onClose, onTema, onPerfil }) {
   const [a, setA] = useState({});
+  const [color, setColor] = useState(false);
+  const cambioPerfil = useRef(false);
+  const [perfilTxt, setPerfilTxt] = useState('');
+  useEffect(() => { if (visible) leerPerfil().then((p) => setPerfilTxt(p ? `${(ESTACIONES[p.estacion] || {}).nombre || ''} · ${p.genero === 'mujer' ? 'Mujer' : 'Hombre'}` : '')); }, [visible, color]);
   const [msg, setMsg] = useState('');
   useEffect(() => { if (visible) { leerAjustes().then(setA); setMsg(''); } }, [visible]);
 
@@ -89,6 +104,22 @@ export function Ajustes({ visible, onClose, onTema }) {
       <ScrollView style={{ backgroundColor: C.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 320 }}>
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
         <Text style={[T.h1, { marginTop: 14 }]}>⚙️ Ajustes</Text>
+        <Press onPress={() => setColor(true)} style={[card, { padding: 16, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+          <Text style={{ fontSize: 30 }}>🎨</Text>
+          <View style={{ flex: 1 }}>
+            <Text selectable={false} style={T.h3}>Mi colorimetría</Text>
+            <Text selectable={false} style={T.small}>{perfilTxt || 'Tu estación y cómo te visto'} · Toca para cambiar o repetir el análisis</Text>
+          </View>
+          <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
+        </Press>
+        <Press onPress={() => compartirApp().catch(() => {})} style={[card, { padding: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
+          <Text style={{ fontSize: 30 }}>📤</Text>
+          <View style={{ flex: 1 }}>
+            <Text selectable={false} style={[T.h3, { color: C.panelText }]}>Comparte Best Outfits</Text>
+            <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Mándale la app a quien quieras. Cada persona hace su propio análisis con una selfie.</Text>
+          </View>
+        </Press>
+        <MiColorimetria visible={color} onClose={() => { setColor(false); if (cambioPerfil.current) { cambioPerfil.current = false; onPerfil && setTimeout(onPerfil, 50); } }} onCambio={() => { cambioPerfil.current = true; }} />
 
         <View style={[card, { padding: 16, marginTop: 16, flexDirection: 'row', alignItems: 'center' }]}>
           <View style={{ flex: 1 }}>
@@ -117,7 +148,7 @@ export function Ajustes({ visible, onClose, onTema }) {
               </View>
             </View>
           </View>
-          {[['pelo', 'Pelo', [['rizado', 'Rizado corto'], ['fade', 'Fade'], ['corto', 'Corto liso'], ['rapado', 'Rapado'], ['largo', 'Largo']]], ['barba', 'Barba', [['candado', 'Candado'], ['completa', 'Completa'], ['sombra', 'Sombra'], ['ninguna', 'Sin barba']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgado'], ['normal', 'Normal'], ['robusto', 'Robusto']]]].map(([k, t, ops]) => (
+          {(esMujer() ? [['pelo', 'Pelo', [['largo', 'Largo liso'], ['ondulado', 'Largo ondulado'], ['rizado', 'Largo rizado'], ['recogido', 'Recogido'], ['bob', 'Corto (bob)']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgada'], ['normal', 'Normal'], ['robusto', 'Con curvas']]]] : [['pelo', 'Pelo', [['rizado', 'Rizado corto'], ['fade', 'Fade'], ['corto', 'Corto liso'], ['rapado', 'Rapado'], ['largo', 'Largo']]], ['barba', 'Barba', [['candado', 'Candado'], ['completa', 'Completa'], ['sombra', 'Sombra'], ['ninguna', 'Sin barba']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgado'], ['normal', 'Normal'], ['robusto', 'Robusto']]]]).map(([k, t, ops]) => (
             <View key={k} style={{ marginTop: 10 }}>
               <Text style={[T.label, { marginBottom: 6 }]}>{t}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -255,9 +286,9 @@ function SobreTi({ visible }) {
     t.current = setTimeout(() => { guardarYo(n).then(() => setOk(true)); }, 500);
   };
   const toggle = (k, v) => { const l = y[k] || []; cambiar(k, l.includes(v) ? l.filter((x) => x !== v) : [...l, v]); Haptics.selectionAsync().catch(() => {}); };
-  const chips = (k, multi) => (
+  const chips = (k, multi, campo = k) => (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
-      {OPCIONES_YO[k].map((v) => <Chip key={v} label={v} active={multi ? (y[k] || []).includes(v) : y[k] === v} onPress={() => (multi ? toggle(k, v) : cambiar(k, y[k] === v ? '' : v))} />)}
+      {OPCIONES_YO[k].map((v) => <Chip key={v} label={v} active={multi ? (y[campo] || []).includes(v) : y[campo] === v} onPress={() => (multi ? toggle(campo, v) : cambiar(campo, y[campo] === v ? '' : v))} />)}
     </View>
   );
   const est = (y.estilista || '').trim() || 'Valeria';
@@ -288,6 +319,26 @@ function SobreTi({ visible }) {
       <Campo t="Lo que NO te gusta" v={y.noGusta} on={(v) => cambiar('noGusta', v)} ph="Ej. ropa muy apretada, el color rosado" />
       <Campo t="¿Qué quieres lograr con tu estilo?" v={y.metas} on={(v) => cambiar('metas', v)} ph="Ej. verme más elegante en citas" multi />
       <Campo t="Algo más que deba saber" v={y.notas} on={(v) => cambiar('notas', v)} ph="Lo que quieras contarle" multi />
+      <View style={{ height: 1, backgroundColor: C.line, marginTop: 16 }} />
+      <Text style={[T.h3, { marginTop: 12 }]}>💼 Tu trabajo</Text>
+      <Text style={T.small}>Así, los días que trabajas te armo el outfit correcto (o ropa para ir y volver si usas uniforme).</Text>
+      <Text style={[T.label, { marginTop: 8 }]}>¿Qué días trabajas?</Text>
+      {chips('dias', true, 'trabajoDias')}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Campo t="Entras a las" v={y.entrada} on={(v) => cambiar('entrada', v)} ph="7:00 a. m." />
+        <Campo t="Sales a las" v={y.salida} on={(v) => cambiar('salida', v)} ph="3:30 p. m." />
+      </View>
+      <Text style={[T.label, { marginTop: 10 }]}>¿Usas uniforme?</Text>
+      {chips('uniforme')}
+      {y.uniforme === 'Sí, uso uniforme' ? <Campo t="¿Cómo es tu uniforme?" v={y.uniformeDesc} on={(v) => cambiar('uniformeDesc', v)} ph="Ej. pantalón negro y polo azul con logo" /> : (
+        <>
+          <Text style={[T.label, { marginTop: 10 }]}>¿Cómo se visten en tu trabajo?</Text>
+          {chips('codigo')}
+        </>
+      )}
+      <Text style={[T.label, { marginTop: 10 }]}>Los días de trabajo…</Text>
+      {chips('outfitTrabajo')}
+      <View style={{ height: 1, backgroundColor: C.line, marginTop: 16 }} />
       <Campo t="Nombre de tu estilista" v={y.estilista} on={(v) => cambiar('estilista', v)} ph="Valeria" />
       {ok ? <Text style={{ color: C.good, fontWeight: '600', marginTop: 8 }}>✓ Guardado</Text> : null}
     </View>

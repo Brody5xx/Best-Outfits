@@ -6,6 +6,8 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Muneco, ColorBar, Text, Reglas, MediasLinea } from '../ui';
 import { nombreColor } from '../estiloReglas';
 import { nombreEstilista, getYo, leerYo, textoYo } from '../yo';
+import { leerPerfil } from '../perfil';
+import { getEstado, esMujer } from '../estado';
 import { transcribir, hablar, callar } from '../voz';
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
@@ -71,9 +73,10 @@ function leerOutfit(v) {
   });
   const ids = (c) => TIPOS[c].map(([k]) => k);
   const okArriba = ids('Arriba');
+  if (r.arriba && (r.arriba.tipo || '').startsWith('vestido') && (!r.abajo || !(r.abajo.tipo || '').startsWith('vestido'))) r.abajo = { ...r.arriba };
   if (!r.arriba || !r.abajo || !r.zapatos) return null;
   if (!okArriba.includes(r.arriba.tipo)) r.arriba.tipo = 'camiseta';
-  if (!ids('Abajo').includes(r.abajo.tipo) && r.abajo.tipo !== 'pantalon') r.abajo.tipo = 'chino';
+  if (!ids('Abajo').includes(r.abajo.tipo) && r.abajo.tipo !== 'pantalon' && !r.abajo.tipo.startsWith('vestido')) r.abajo.tipo = esMujer() ? 'jeans' : 'chino';
   if (!ids('Zapatos').includes(r.zapatos.tipo)) r.zapatos.tipo = 'tenis';
   if (r.encima && !ids('Encima').includes(r.encima.tipo)) r.encima.tipo = 'overshirt';
   return r;
@@ -194,6 +197,7 @@ export async function contexto() {
   return {
     armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     yo: textoYo(yo),
+    dueno: !!(await leerPerfil())?.dueno && getEstado().estacion === 'otono-profundo' && !esMujer(),
     estilista: nombreEstilista(),
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),
     diario: diario.slice(0, 14).map((d) => `${d.fecha}: ${d.ids.map((id) => { const x = armario.find((y) => y.id === id); return x ? x.nombre || x.color : '?'; }).join(' + ')}`).join('; '),

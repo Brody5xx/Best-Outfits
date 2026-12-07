@@ -35,11 +35,35 @@ export const TIPOS = {
   Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['gafas', 'Gafas'], ['gorra', 'Gorra'],
     ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bufanda', 'Bufanda'], ['mochila', 'Mochila'], ['bolso', 'Bolso cruzado'], ['calcetines', 'Medias']],
 };
+// Copia de la ropa de hombre y lista de ropa de mujer (se cambian en el mismo objeto para que todas las pantallas lo vean)
+const TIPOS_HOMBRE = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, [...v]]));
+const TIPOS_MUJER = {
+  Arriba: [['blusa', 'Blusa'], ['top', 'Top de tirantes'], ['crop', 'Crop top'], ['body', 'Body'], ['camiseta', 'Camiseta'], ['oversize', 'Camiseta oversize'], ['manga-larga', 'Camiseta manga larga'],
+    ['tank', 'Camiseta sin mangas'], ['polo', 'Polo'], ['oxford', 'Camisa'], ['vestir', 'Camisa de seda / vestir'], ['lino', 'Camisa de lino'], ['estampada', 'Blusa estampada'], ['camisa-jean', 'Camisa de mezclilla'],
+    ['sueter', 'Suéter'], ['cardigan', 'Cárdigan'], ['cuello-alto', 'Cuello alto'], ['crewneck', 'Sudadera'], ['hoodie', 'Hoodie'],
+    ['vestido-corto', 'Vestido corto'], ['vestido-midi', 'Vestido midi'], ['vestido-largo', 'Vestido largo']],
+  Encima: [['blazer', 'Blazer'], ['blazer-lino', 'Blazer de lino'], ['chaqueta-jean', 'Chaqueta de mezclilla'], ['cuero', 'Chaqueta de cuero'], ['bomber', 'Bomber'], ['overshirt', 'Sobrecamisa'],
+    ['trench', 'Gabardina (trench)'], ['abrigo', 'Abrigo largo'], ['puffer', 'Chaqueta acolchada'], ['chaleco-puffer', 'Chaleco acolchado'], ['track', 'Chaqueta deportiva']],
+  Abajo: [['jeans', 'Jeans recto'], ['jeans-slim', 'Jeans skinny / slim'], ['jeans-ancho', 'Jeans anchos (wide leg)'], ['vestir-pantalon', 'Pantalón de vestir'], ['plisado', 'Pantalón palazzo / ancho'],
+    ['lino-pantalon', 'Pantalón de lino'], ['chino', 'Pantalón chino'], ['cargo', 'Cargo'], ['joggers', 'Joggers'], ['leggings', 'Leggings'],
+    ['falda-mini', 'Falda corta'], ['falda-midi', 'Falda midi'], ['falda-larga', 'Falda larga'], ['shorts', 'Shorts'], ['shorts-jean', 'Shorts de mezclilla'], ['shorts-lino', 'Shorts de lino'], ['shorts-deporte', 'Shorts deportivos']],
+  Zapatos: [['tenis', 'Tenis'], ['tenis-alto', 'Tenis altos'], ['tacones', 'Tacones'], ['sandalias-tacon', 'Sandalias de tacón'], ['bailarinas', 'Bailarinas / flats'], ['mocasines', 'Mocasines'],
+    ['mules', 'Mules'], ['botines', 'Botines'], ['botas-altas', 'Botas altas'], ['sandalias', 'Sandalias'], ['alpargatas', 'Alpargatas / espadrilles'], ['slides', 'Chancletas / slides']],
+  Accesorio: [['cartera', 'Cartera'], ['bolso', 'Bolso cruzado'], ['collar', 'Collar'], ['aretes', 'Aretes'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['reloj', 'Reloj'], ['gafas', 'Gafas'],
+    ['cinturon', 'Cinturón'], ['panuelo', 'Pañuelo'], ['sombrero', 'Sombrero'], ['bufanda', 'Bufanda'], ['calcetines', 'Medias']],
+};
+export function setGeneroTipos(genero) {
+  const fuente = genero === 'mujer' ? TIPOS_MUJER : TIPOS_HOMBRE;
+  Object.keys(TIPOS).forEach((k) => TIPOS[k].splice(0, TIPOS[k].length, ...fuente[k]));
+}
+// todos los nombres (para que una prenda guardada siempre tenga nombre)
+const TODOS_NOMBRES = Object.fromEntries([...Object.values(TIPOS_HOMBRE).flat(), ...Object.values(TIPOS_MUJER).flat()].map(([k, n]) => [k, n]));
+export const esVestido = (t) => (t || '').startsWith('vestido');
 // Camisas que van por dentro del pantalón (con cinturón)
 export const CALIENTE = ['sueter', 'quarterzip', 'hoodie', 'crewneck', 'cardigan', 'cuello-alto', 'manga-larga', 'rugby', 'franela'];
 export const FRESCO = ['lino', 'cubana', 'guayabera', 'estampada', 'tank', 'shorts', 'shorts-lino', 'shorts-jean', 'shorts-deporte', 'bermuda-cargo', 'lino-pantalon'];
 export const POR_DENTRO = ['polo', 'polo-ml', 'oxford', 'vestir', 'lino', 'camisa-jean', 'franela', 'rugby'];
-export const nombreTipo = (t) => { for (const c of Object.keys(TIPOS)) { const x = TIPOS[c].find(([k]) => k === t); if (x) return x[1]; } return t; };
+export const nombreTipo = (t) => { for (const c of Object.keys(TIPOS)) { const x = TIPOS[c].find(([k]) => k === t); if (x) return x[1]; } return TODOS_NOMBRES[t] || t; };
 
 export function catDe(tipo) {
   for (const c of Object.keys(TIPOS)) if (TIPOS[c].some(([t]) => t === tipo)) return c;
@@ -52,8 +76,7 @@ export function luz(hex) {
   const n = parseInt((hex || '#888888').slice(1), 16);
   return Math.round(((0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255) * 100);
 }
-const EVITAR = [...AVOID.map((a) => a.hex), ...COLORES.filter((c) => c.tipo === 'evitar').map((c) => c.hex)].map((h) => h.toLowerCase());
-export const esEvitar = (hex) => EVITAR.includes((hex || '').toLowerCase());
+export const esEvitar = (hex) => { const h = (hex || '').toLowerCase(); return AVOID.some((a) => a.hex.toLowerCase() === h) || COLORES.some((c) => c.tipo === 'evitar' && c.hex.toLowerCase() === h); };
 
 // ---------- Revisión de reglas (para el vestidor y "qué me pongo hoy") ----------
 export function revisar(r) {
@@ -64,10 +87,10 @@ export function revisar(r) {
 // ---------- ¿Qué me pongo hoy? ----------
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const OCASIONES = [
-  { k: 'trabajo', t: '💼 Trabajo', arriba: ['polo', 'oxford', 'quarterzip', 'sueter'], abajo: ['chino'], zapatos: ['mocasines', 'tenis'] },
-  { k: 'cita', t: '❤️ Cita', arriba: ['polo', 'oxford', 'lino', 'quarterzip'], abajo: ['chino', 'jeans'], zapatos: ['mocasines', 'botas'] },
-  { k: 'noche', t: '🌙 Salir de noche', arriba: ['camiseta', 'polo', 'oxford'], abajo: ['jeans', 'chino'], zapatos: ['botas', 'mocasines', 'tenis'], encima: true },
-  { k: 'casual', t: '😎 Casual', arriba: ['camiseta', 'polo'], abajo: ['jeans', 'shorts', 'chino'], zapatos: ['tenis'] },
+  { k: 'trabajo', t: '💼 Trabajo', arriba: ['polo', 'oxford', 'quarterzip', 'sueter', 'blusa', 'vestir', 'vestido-midi'], abajo: ['chino', 'vestir-pantalon', 'plisado', 'falda-midi'], zapatos: ['mocasines', 'tenis', 'bailarinas', 'mules', 'tacones'] },
+  { k: 'cita', t: '❤️ Cita', arriba: ['polo', 'oxford', 'lino', 'quarterzip', 'blusa', 'body', 'vestido-corto', 'vestido-midi'], abajo: ['chino', 'jeans', 'falda-midi', 'falda-mini'], zapatos: ['mocasines', 'botas', 'sandalias-tacon', 'tacones', 'mules'] },
+  { k: 'noche', t: '🌙 Salir de noche', arriba: ['camiseta', 'polo', 'oxford', 'top', 'body', 'vestido-corto', 'vestido-largo'], abajo: ['jeans', 'chino', 'falda-mini', 'jeans-slim'], zapatos: ['botas', 'mocasines', 'tenis', 'tacones', 'sandalias-tacon', 'botines'], encima: true },
+  { k: 'casual', t: '😎 Casual', arriba: ['camiseta', 'polo', 'top', 'crop', 'blusa'], abajo: ['jeans', 'shorts', 'chino', 'jeans-ancho'], zapatos: ['tenis', 'sandalias', 'bailarinas'] },
   { k: 'street', t: '🛹 Street', arriba: ['hoodie', 'camiseta'], abajo: ['cargo', 'jeans', 'joggers'], zapatos: ['tenis', 'botas'], encima: true },
   { k: 'gym', t: '🏋️ Gym / deporte', arriba: ['camiseta', 'hoodie'], abajo: ['joggers', 'shorts'], zapatos: ['tenis'] },
   { k: 'casa', t: '🏠 Relajado', arriba: ['camiseta'], abajo: ['shorts', 'jeans'], zapatos: ['tenis'] },
@@ -113,9 +136,11 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
   const abajos = it.filter((x) => x.cat === 'Abajo');
   const zapatos = it.filter((x) => x.cat === 'Zapatos');
   const cintos = it.filter((x) => x.tipo === 'cinturon');
-  if (!arriba.length || !abajos.length || !zapatos.length) return null;
+  if (!arriba.length || (!abajos.length && !arriba.some((x) => esVestido(x.tipo))) || !zapatos.length) return null;
   const ops = [];
-  arriba.forEach((a) => abajos.forEach((b) => zapatos.forEach((z) => {
+  // un vestido es arriba y abajo a la vez
+  const abajosDe = (a) => (esVestido(a.tipo) ? [a] : abajos);
+  arriba.forEach((a) => abajosDe(a).forEach((b) => zapatos.forEach((z) => {
     let s = Math.random() * 3;
     if (oc.arriba.includes(a.tipo)) s += 4;
     if (oc.abajo.includes(b.tipo)) s += 3;
@@ -145,7 +170,7 @@ export function queMePongo(items, ocasionK, climaK, evitar = {}, diario = []) {
   })));
   ops.sort((x, y) => y.s - x.s);
   const o = pick(ops.filter((x) => x.s >= ops[0].s - 1.5));
-  const piezas = [o.a, o.b, o.z];
+  const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);
   let encima = null;
   if (encimas.length && (oc.encima || climaK === 'frio') && climaK !== 'calor') {
     encima = encimas.find((e) => new Set([o.a.hex, o.b.hex, o.z.hex, e.hex]).size <= 3) || null;
@@ -204,14 +229,15 @@ export function outfitsCon(item, items) {
   const enc = el.cat === 'Encima' ? el : null;
   const cintos = it.filter((x) => x.tipo === 'cinturon');
   const out = [];
-  arr.forEach((a) => abs.forEach((b) => zps.forEach((z) => {
+  const absDe = (a) => (esVestido(a.tipo) ? [a] : el.cat === 'Abajo' ? abs : abs);
+  arr.forEach((a) => (esVestido(a.tipo) && el.cat === 'Abajo' ? [] : absDe(a)).forEach((b) => zps.forEach((z) => {
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b) }, zapatos: zapRopa(z) };
     if (enc) r.encima = { tipo: enc.tipo, hex: enc.hex };
     const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 14) : null;
     if (c) r.cinturon = c.hex;
     const rev = revisar(r);
     r.medias = rev.medias;
-    out.push({ piezas: [enc, a, b, z, c].filter(Boolean), ropa: r, rev });
+    out.push({ piezas: [enc, a, b, z, c].filter(Boolean).filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i), ropa: r, rev });
   })));
   return out.sort((x, y) => y.rev.nota - x.rev.nota).slice(0, 10);
 }

@@ -1,4 +1,8 @@
+import { ESTACIONES, FAMILIA_A_ESTACION } from '../estaciones';
+import { getEstado } from '../estado';
+import { guardarPerfil } from '../perfil';
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import { Animated, Image, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -173,12 +177,15 @@ export default function Test({ goTo }) {
               </FadeIn>
             ))}
           </View>
-          {key === 'otono' ? (
-            <Text style={[T.body, { marginTop: 16, color: C.good, fontWeight: '600' }]}>¡Coincide con tu guía! Toda tu paleta y tus outfits están en la pestaña Paleta.</Text>
+          {(ESTACIONES[getEstado().estacion] || {}).familia === s.name.split(' ')[0] ? (
+            <Text style={[T.body, { marginTop: 16, color: C.good, fontWeight: '600' }]}>¡Coincide con tu estación ({ESTACIONES[getEstado().estacion].nombre})! Toda tu paleta está en la pestaña Paleta.</Text>
           ) : (
-            <Text style={[T.body, { marginTop: 16 }]}>
-              Te salió diferente a Otoño Profundo. Revisa las venas otra vez con luz natural: si de verdad se ven azules, pídeme y ajusto la app a esta estación.
-            </Text>
+            <>
+              <Text style={[T.body, { marginTop: 16 }]}>
+                Te salió diferente a tu estación actual ({(ESTACIONES[getEstado().estacion] || {}).nombre}). El test es una guía; el análisis con selfie es más preciso (⚙️ Ajustes → 🎨 Mi colorimetría).
+              </Text>
+              <Button title={`Usar ${ESTACIONES[FAMILIA_A_ESTACION[key]].nombre} en mi app`} kind="light" onPress={async () => { await guardarPerfil({ estacion: FAMILIA_A_ESTACION[key] }); Alert.alert('✅ Listo', 'Cambié tu estación. Cierra y abre la app para ver todo con tus nuevos colores.'); }} style={{ marginTop: 10 }} />
+            </>
           )}
         </Animated.View>
         <Button title="Ver mi paleta" onPress={() => goTo('paleta')} style={{ marginTop: 16 }} />

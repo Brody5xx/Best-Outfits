@@ -2,6 +2,8 @@
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TIPOS } from './armario';
+import { esMujer } from './estado';
+import { textoPaleta } from './perfil';
 import { BASE, ACCENTS, EXTRAS, AVOID, QUIZ, WARDROBE_COLORS, COLORES, colorCercano } from './data';
 
 // ---------- Clave gratis de Groq (IA rápida que sí puede ver fotos) ----------
@@ -58,14 +60,21 @@ async function groq(content, clave) {
   throw new Error(ultimo);
 }
 
-const PALETA = [...BASE, ...ACCENTS, ...EXTRAS].map((c) => `${c.name} (${c.hex})`).join(', ');
-const EVITAR = AVOID.map((c) => c.name).join(', ');
-
-const CONTEXTO =
-  `Eres un estilista profesional experto en colorimetría. Hablas con un hombre principiante en moda. ` +
-  `Su estación es Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). ` +
-  `Su paleta: ${PALETA}. Colores a evitar cerca de la cara: ${EVITAR}. ` +
-  `Le gusta vestir casual y un poco Old Money. Responde SIEMPRE en español, en frases cortas y fáciles, sin markdown, sin asteriscos ni #.`;
+// Todo depende de la persona (hombre/mujer y su estación)
+const PALETA_F = () => [...BASE, ...ACCENTS, ...EXTRAS].map((c) => `${c.name} (${c.hex})`).join(', ');
+const EVITAR_F = () => AVOID.map((c) => c.name).join(', ');
+export function persona() {
+  const m = esMujer();
+  return { m, el: m ? 'ella' : 'él', El: m ? 'ELLA' : 'ÉL', hm: m ? 'mujer' : 'hombre', moda: m ? 'moda femenina' : 'moda masculina', trato: m ? 'femenino' : 'masculino' };
+}
+export function estacionIA() {
+  return textoPaleta() || 'Su estación es Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). ' + `Su paleta: ${PALETA_F()}. Colores a evitar cerca de la cara: ${EVITAR_F()}.`;
+}
+const contextoIA = () => {
+  const p = persona();
+  return `Eres un estilista profesional experto en colorimetría y ${p.moda}. Hablas con ${p.m ? 'una mujer principiante' : 'un hombre principiante'} en moda. ` +
+    estacionIA() + ` Háblale en ${p.trato}. Responde SIEMPRE en español, en frases cortas y fáciles, sin markdown, sin asteriscos ni #.`;
+};
 
 export const MODOS = {
   prenda: {
@@ -165,7 +174,7 @@ async function preguntar(content) {
 
 export async function analizarFoto(base64, modo, extra = '') {
   const t = await preguntar([
-    { type: 'text', text: CONTEXTO + (extra ? '\n\n' + extra : '') + '\n\n' + MODOS[modo].pedir },
+    { type: 'text', text: contextoIA() + (extra ? '\n\n' + extra : '') + '\n\n' + MODOS[modo].pedir },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
   if (MODOS[modo].json) {
@@ -182,9 +191,9 @@ export async function analizarFoto(base64, modo, extra = '') {
 export async function analizarSelfie(base64) {
   const preguntas = QUIZ.map((q, i) => `${i + 1}. ${q.q}\n` + q.a.map((a, j) => `   ${j}) ${a.t}`).join('\n')).join('\n');
   const texto =
-    'Eres un experto en colorimetría personal. Mira con atención esta foto de la cara de un hombre: ' +
+    `Eres un experto en colorimetría personal. Mira con atención esta foto de la cara de ${persona().m ? 'una mujer' : 'un hombre'}: ` +
     'su tono y subtono de piel, el color de sus ojos, de su cabello y de su barba, y el contraste entre ellos. ' +
-    'Para cada pregunta elige el número de la opción más probable para él y explica por qué en una frase corta y sencilla en español, ' +
+    `Para cada pregunta elige el número de la opción más probable para ${persona().el} y explica` + ' por qué en una frase corta y sencilla en español, ' +
     'como si se lo explicaras a alguien que está aprendiendo (menciona lo que ves en la foto). ' +
     'Si la luz de la foto es muy fría, amarilla o oscura, tenlo en cuenta.\n\n' + preguntas +
     '\n\nResponde SOLO con JSON válido, sin nada más, con esta forma exacta:\n' +
@@ -275,15 +284,18 @@ async function groqChat(messages, clave, conFoto) {
 
 export function instruccionesEstilista(ctx) {
   return (
-    `Eres "${ctx.estilista || 'Valeria'}", la estilista personal de la app Best Outfits. Eres MUJER: habla de ti en femenino ("estoy segura", "encantada"). Él es HOMBRE: háblale en masculino y vístelo SIEMPRE con moda masculina. Eres experta en colorimetría y moda masculina (casual, Old Money, street, elegante). ` +
-    'Hablas en español, en tono cercano y alegre, como una amiga que sabe muchísimo de ropa y lo conoce bien, y explicas como a un principiante: frases cortas, paso a paso, ' +
+    `Eres "${ctx.estilista || 'Valeria'}", la estilista personal de la app Best Outfits. Eres MUJER: habla de ti en femenino ("estoy segura", "encantada"). ` +
+    (persona().m ? 'Ella es MUJER: háblale en femenino y vístela SIEMPRE con moda femenina (vestidos, faldas, blusas, pantalones, tacones, bailarinas, carteras, joyería). Eres experta en colorimetría y moda femenina (casual, elegante, Old Money, street, oficina). '
+      : 'Él es HOMBRE: háblale en masculino y vístelo SIEMPRE con moda masculina. Eres experta en colorimetría y moda masculina (casual, Old Money, street, elegante). ') +
+    `Hablas en español, en tono cercano y alegre, como una amiga que sabe muchísimo de ropa y ${persona().m ? 'la' : 'lo'} conoce bien, y explicas como a un principiante: frases cortas, paso a paso, ` +
     'sin palabras raras (si usas una palabra de moda, explícala entre paréntesis). Usa emojis con moderación.\n\n' +
-    'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Quiere aprender a vestir bien con CUALQUIER tipo de ropa y estilo: Casual, Old Money, Sport/Street (tiene MUCHA ropa deportiva), Verano/Lino (usa mucho lino), Elegante e Invierno. Dale variedad y nuevas ideas. Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' +
-    (ctx.yo ? `LO QUE SABES DE ÉL (úsalo para personalizar todo): ${ctx.yo}.\n` : '') +
-    `Su paleta: ${PALETA}.\nColores a evitar cerca de la cara: ${EVITAR}.\n` +
-    'Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal dorado; ' +
+    (ctx.dueno ? 'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Quiere aprender a vestir bien con CUALQUIER tipo de ropa y estilo: Casual, Old Money, Sport/Street (tiene MUCHA ropa deportiva), Verano/Lino (usa mucho lino), Elegante e Invierno. Dale variedad y nuevas ideas. Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' : `SOBRE ${persona().El}: ${persona().hm}. ${estacionIA()} Quiere aprender a vestir bien con cualquier estilo. Dale variedad y nuevas ideas.\n`) +
+    (ctx.yo ? `LO QUE SABES DE ${persona().El} (úsalo para personalizar todo): ${ctx.yo}.\n` : '') +
+    (ctx.dueno ? `Su paleta: ${PALETA_F()}.\nColores a evitar cerca de la cara: ${EVITAR_F()}.\n` : '') +
+    `Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal ${persona().m || !ctx.dueno ? 'según su estación' : 'dorado'}; ` +
     'camisa de botones y polo de punto por dentro con cinturón; camiseta y suéter por fuera; pantalón que toque apenas el zapato.\n' +
     'SÉ EXTREMADAMENTE DETALLISTA CON LOS COLORES: di el tono exacto de cada prenda (ej. "verde bosque", no solo "verde"); revisa contraste claro/oscuro, cuántos colores fuertes hay (los neutros no cuentan), si los colores son cálidos o fríos, si chocan, y si los zapatos tienen un segundo color, haz que se repita en la ropa (eco de color). Si algo no combina, dilo con honestidad y propone el cambio exacto.\n' +
+    (persona().m ? 'Para ella: con falda o vestido piernas al aire o pantys; con tacones, bailarinas o mules medias invisibles si lleva pantalón. Sugiere cartera y joyería del metal de su estación. ' : '') +
     'MEDIAS (siempre dilo en cada outfit): invisibles (que se vea el tobillo 🦶) con mocasines, náuticos, alpargatas, o tenis bajos con chino/lino/shorts elegantes; tobilleras cortas del color del tenis con jeans o shorts casuales; media caña (crew) con look deportivo/street, joggers o tenis altos; largas del color del pantalón con zapatos de vestir o botas; nunca medias con sandalias ni medias blancas deportivas con mocasines o zapatos de vestir. Colores: blancas, negras, grises, azul marino, café o del color del pantalón.\n\n' +
     `SU ARMARIO (id: prenda): ${ctx.armario}\n` +
     (ctx.tallas ? `SUS TALLAS: ${ctx.tallas}\n` : '') +
@@ -294,9 +306,9 @@ export function instruccionesEstilista(ctx) {
     'CÓMO RESPONDER:\n' +
     '- Responde exactamente lo que pregunta. Respuestas cortas (máximo unas 12 líneas) salvo que pida detalle.\n' +
     '- Cuando recomiendes un outfit, agrega en una línea aparte un bloque para que la app lo dibuje, con este formato exacto:\n' +
-    '  [[OUTFIT nombre=Nombre corto; estilo=Casual|Old Money|Sport/Street; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex; medias=invisible|corta|media|larga|sin:#hex; gorra=#hex]]\n' +
+    '  [[OUTFIT nombre=Nombre corto; estilo=Casual|Old Money|Sport/Street|Elegante; arriba=tipo:#hex; encima=tipo:#hex; abajo=tipo:#hex; zapatos=tipo:#hex; cinturon=#hex; medias=invisible|corta|media|larga|sin:#hex; gorra=#hex]]\n' +
     '  tipos de arriba: ' + TIPOS.Arriba.map(([k]) => k).join(', ') + '. encima (opcional): ' + TIPOS.Encima.map(([k]) => k).join(', ') + '. abajo: ' + TIPOS.Abajo.map(([k]) => k).join(', ') + '. zapatos: ' + TIPOS.Zapatos.map(([k]) => k).join(', ') + '. Opcional: gorra=#hex. Para tenis de dos colores usa zapatos=tenis:#base+#detalle (ej. Amiri verde y blanco: tenis:#FFFFFF+#2E9E4F).\n' +
-    '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van.\n' +
+    '  Usa los códigos hex de su paleta. Omite encima o cinturon si no van. Si es un VESTIDO, pon arriba=vestido-…:#hex y abajo igual al vestido.\n' +
     '- Si el outfit usa ropa de SU armario, agrega también una línea [[ROPA id1,id2,id3]] con los id de esas prendas para que la app muestre sus fotos.\n' +
     '- Si le falta algo para un outfit, dile qué comprar y de qué color.\n' +
     '- Si pregunta algo que no es de ropa, estilo, colores, cuidado personal o compras, responde amable y breve y vuelve al tema de estilo.\n' +
@@ -323,7 +335,7 @@ export async function preguntarEstilista(mensajes, ctx) {
 // ---------- 🪞 Espejo · 📏 Cómo me queda · 😎 Mi cara ----------
 const PEDIR_EXPERTO = {
   espejo:
-    'Es una foto de él en el espejo ANTES DE SALIR. Revisa TODO con muchísimo detalle, como su estilista personal (mujer) que quiere que salga perfecto. ' +
+    'Es una foto de la persona en el espejo ANTES DE SALIR. Revisa TODO con muchísimo detalle, como su estilista personal (mujer) que quiere que salga perfecto. ' +
     'Identifica cada prenda visible con su color REAL (corrige la luz). Revisa: colores (contraste, cuántos colores fuertes, si chocan, si le favorecen cerca de la cara), ' +
     'talla y ajuste, largo del pantalón (que toque apenas el zapato), camisa por dentro o por fuera y cinturón del color de los zapatos, arrugas o manchas, zapatos limpios, ' +
     'medias (si se ven: ¿son las correctas?), accesorios, pelo y barba. ' +
@@ -331,7 +343,7 @@ const PEDIR_EXPERTO = {
     '"checklist":[{"punto":"Colores","ok":true,"consejo":"…"},{"punto":"Talla y ajuste","ok":true,"consejo":"…"},{"punto":"Largo del pantalón","ok":true,"consejo":"…"},{"punto":"Por dentro o por fuera / cinturón","ok":true,"consejo":"…"},{"punto":"Arrugas y manchas","ok":true,"consejo":"…"},{"punto":"Zapatos","ok":true,"consejo":"…"},{"punto":"Medias","ok":true,"consejo":"…"},{"punto":"Accesorios","ok":true,"consejo":"…"},{"punto":"Pelo y barba","ok":true,"consejo":"…"}],' +
     '"arreglo":"lo MÁS importante que debe cambiar antes de salir, en 1 frase (o \\"¡Estás listo!\\")","accesorio":"un accesorio que le subiría el nivel"}',
   ajuste:
-    'Es una foto de cuerpo entero. Eres sastre y estilista experta en el CALCE de la ropa masculina. Revisa zona por zona si cada prenda le queda bien, grande o pequeña. ' +
+    'Es una foto de cuerpo entero. Eres sastre y estilista experta en el CALCE de la ropa. Revisa zona por zona si cada prenda le queda bien, grande o pequeña. ' +
     'Reglas: la costura del hombro debe caer justo en el hueso del hombro; la manga de camisa termina en la muñeca y la de camiseta a mitad del bíceps; el largo de la camisa por fuera cubre el cinturón y no pasa la mitad del cierre; ' +
     'el pecho no debe hacer arrugas en X entre botones; el pantalón toca apenas el zapato (poco o ningún quiebre); la pierna se va estrechando sin apretar; los shorts quedan arriba de la rodilla. ' +
     'Responde SOLO JSON válido: {"resumen":"1-2 frases","zonas":[{"zona":"Hombros","estado":"bien|grande|pequeño|largo|corto","consejo":"…"},{"zona":"Pecho y torso","estado":"…","consejo":"…"},{"zona":"Mangas","estado":"…","consejo":"…"},{"zona":"Largo de la camisa","estado":"…","consejo":"…"},{"zona":"Cintura","estado":"…","consejo":"…"},{"zona":"Largo del pantalón","estado":"…","consejo":"…"},{"zona":"Ancho de la pierna","estado":"…","consejo":"…"},{"zona":"Proporción general","estado":"…","consejo":"…"}],' +
@@ -345,11 +357,37 @@ const PEDIR_EXPERTO = {
     '"extras":"cadena, anillo, gorra o sombrero que le quedan, 1-2 frases"}',
 };
 export async function analizarExperto(base64, modo, yoTxt = '') {
-  const texto = CONTEXTO + (yoTxt ? `\n\nLo que sabes de él: ${yoTxt}.` : '') + '\nTipos de prenda (usa el id): ' + Object.values(TIPOS).flat().map(([k]) => k).join(', ') + '.\n\n' + PEDIR_EXPERTO[modo] + '\nEscribe en español, sencillo, como a un principiante, háblale en masculino.';
+  const extraM = persona().m ? (modo === 'cara' ? '\nES MUJER: en "barba" pon MAQUILLAJE según su estación (estilo = tonos de labial, rubor y sombras que le favorecen; como = cómo aplicarlo paso a paso). En "reloj" incluye también joyería (aretes y collar) en el metal de su estación.' : modo === 'ajuste' ? '\nES MUJER: revisa también largo de falda o vestido, escote y tiro del pantalón; en "Largo de la camisa" revisa blusa o top.' : '\nES MUJER: en lugar de barba revisa maquillaje y peinado; en accesorios revisa cartera y joyería.') : '';
+  const texto = contextoIA() + (yoTxt ? `\n\nLo que sabes de ${persona().el}: ${yoTxt}.` : '') + '\nTipos de prenda (usa el id): ' + Object.values(TIPOS).flat().map(([k]) => k).join(', ') + '.\n\n' + PEDIR_EXPERTO[modo] + extraM + '\nEscribe en español, sencillo, como a un principiante, háblale en ' + persona().trato + '.';
   const t = await preguntar([
     { type: 'text', text: texto },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
   ]);
   const i = t.indexOf('{'), j = t.lastIndexOf('}');
   try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error('La IA no entendió la foto. Prueba con otra con buena luz.'); }
+}
+
+
+// ---------- 🎨 Análisis de colorimetría completo (12 estaciones) ----------
+export async function analizarColorimetria(base64, genero) {
+  const ids = 'primavera-clara, primavera-calida, primavera-brillante, verano-claro, verano-frio, verano-suave, otono-suave, otono-calido, otono-profundo, invierno-profundo, invierno-frio, invierno-brillante';
+  const texto =
+    `Eres la mejor experta en colorimetría personal (sistema de 12 estaciones). Mira con muchísima atención esta selfie de ${genero === 'mujer' ? 'una mujer' : 'un hombre'}. ` +
+    'Analiza paso a paso: 1) subtono de la piel (cálido/dorado, frío/rosado o neutro; mira mandíbula, cuello y alrededor de la boca), 2) profundidad (qué tan clara u oscura es la piel), ' +
+    '3) color natural del cabello y de las cejas, 4) color de los ojos (iris), 5) contraste entre piel, cabello y ojos (bajo, medio o alto), 6) intensidad (colores suaves/apagados o brillantes/limpios). ' +
+    'Corrige la luz de la foto (si es amarilla, azul o muy oscura, dilo y compénsalo). No te dejes engañar por tinte de cabello o maquillaje. ' +
+    `Luego decide la estación. Ids válidos: ${ids}.\n` +
+    'Responde SOLO JSON válido: {"estacion":"id","segunda":"id de la segunda opción más probable","confianza":0-100,' +
+    '"piel":"tono y subtono en palabras sencillas","ojos":"…","cabello":"…","contraste":"bajo|medio|alto","intensidad":"suave|media|brillante",' +
+    '"porque":"2-3 frases sencillas explicando por qué es esa estación, mencionando lo que ves","luz":"cómo estaba la luz de la foto","consejo":"el consejo más importante para empezar, 1 frase"}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  try {
+    const d = JSON.parse(t.slice(i, j + 1));
+    if (!/^(primavera|verano|otono|invierno)-/.test(d.estacion || '')) throw new Error('x');
+    return d;
+  } catch (e) { throw new Error('No pude leer bien tu cara. Prueba con otra selfie: de frente, sin filtros, con luz de ventana.'); }
 }

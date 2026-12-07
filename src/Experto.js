@@ -14,11 +14,12 @@ import { leerYo, textoYo, nombreEstilista } from './yo';
 import ClaveIA from './ClaveIA';
 import { verImagen } from './Visor';
 import { setPantalla } from './contexto';
+import { esMujer } from './estado';
 
 const INFO = {
   espejo: { t: '🪞 Antes de salir', d: 'Tómate una foto en el espejo con el outfit puesto (de cuerpo entero). Te reviso todo: colores, talla, largo del pantalón, camisa por dentro o por fuera, medias, accesorios, pelo y barba.', cam: 'camara' },
   ajuste: { t: '📏 ¿Cómo me queda?', d: 'Foto de cuerpo entero, de frente, con buena luz y la ropa que quieras revisar. Te digo zona por zona si te queda grande, pequeña o perfecta, y qué arreglar.', cam: 'camara' },
-  cara: { t: '😎 Gafas, barba, pelo y reloj', d: 'Tómate una selfie de frente, con el pelo hacia atrás si puedes y buena luz. Veo la forma de tu cara y te digo qué gafas, barba, corte de pelo y reloj te quedan.', cam: 'selfie' },
+  cara: { t: '😎 Gafas, pelo, barba o maquillaje y reloj', d: 'Tómate una selfie de frente, con el pelo hacia atrás si puedes y buena luz. Veo la forma de tu cara y te digo qué gafas, barba, corte de pelo y reloj te quedan.', cam: 'selfie' },
 };
 
 // Dibujitos de gafas
@@ -230,11 +231,11 @@ export default function Experto({ modo, onClose }) {
                 {r.gafas.porque ? <Text style={[T.small, { marginTop: 4 }]}>{r.gafas.porque}</Text> : null}
               </View>
             ) : null}
-            {r.barba ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>🧔 Barba: {r.barba.estilo}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.barba.como}</Text></View> : null}
+            {r.barba ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>{esMujer() ? '💄 Maquillaje' : '🧔 Barba'}: {r.barba.estilo}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.barba.como}</Text></View> : null}
             {r.pelo ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>💈 Pelo: {r.pelo.corte}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.pelo.como}</Text></View> : null}
             {Array.isArray(r.reloj) ? (
               <View style={[card, { padding: 14, marginTop: 12 }]}>
-                <Text style={T.h3}>⌚ Reloj para cada estilo</Text>
+                <Text style={T.h3}>{esMujer() ? '⌚ Reloj y joyería' : '⌚ Reloj para cada estilo'}</Text>
                 {r.reloj.map((x, i) => (
                   <View key={i} style={{ marginTop: 8 }}>
                     <Text style={{ fontWeight: '700', color: C.ink }}>{x.estilo}</Text>
