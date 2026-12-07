@@ -1,3 +1,4 @@
+import './src/perfiles';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text, View, StyleSheet, BackHandler, Keyboard } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -10,13 +11,14 @@ import Estilista from './src/screens/Estilista';
 import { setPantalla, setCaptura } from './src/contexto';
 import { captureRef } from 'react-native-view-shot';
 import { Visor } from './src/Visor';
-import { setPerfilMuneco } from './src/dibujos';
+import { setPerfilMuneco, resetPerfilMuneco } from './src/dibujos';
 import { leerYo } from './src/yo';
 import { copiaAutomatica } from './src/respaldo';
 import { perfilInicial } from './src/perfil';
 import { cargarIdioma, t as tr, useIdioma } from './src/idioma';
 import Bienvenida from './src/Bienvenida';
 import { Candado } from './src/Candado';
+import { cargarPerfiles, cambiarPerfil, perfilActivo } from './src/perfiles';
 const aviso = { h: null };
 import Aprende from './src/screens/Aprende';
 import Paleta from './src/screens/Paleta';
@@ -34,7 +36,7 @@ const TABS = [
   { key: 'test', label: 'Test', icon: '🧪', Screen: Test },
 ];
 
-function Main({ onTema, ajustesAbiertos, onPerfil }) {
+function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
   const insets = useSafeAreaInsets();
   useIdioma();
   const [tab, setTab] = useState(0);
@@ -115,7 +117,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil }) {
       <AvisoLogro top={insets.top} />
       <Visor top={insets.top} />
       <DialogoHost />
-      <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} onPerfil={onPerfil} />
+      <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} onPerfil={onPerfil} onCambiarPerfil={onCambiarPerfil} />
       <Logros visible={logros} onClose={() => setLogros(false)} />
     </View>
   );
@@ -125,20 +127,25 @@ export default function App() {
   const [listo, setListo] = useState(false);
   const [necesita, setNecesita] = useState(false);
   const [v, setV] = useState(0);
-  useEffect(() => { cargarIdioma().catch(() => {}); perfilInicial().then((p) => setNecesita(!p?.listo)).catch(() => {}).finally(() => arrancar()); }, []);
+  const iniciar = () => { resetPerfilMuneco(); return cargarPerfiles().catch(() => {}).then(() => { cargarIdioma().catch(() => {}); return perfilInicial(); }).then((p) => setNecesita(!p?.listo)).catch(() => {})
+    .finally(() => arrancar()); };
+  useEffect(() => { iniciar(); }, []);
+  // al cambiar de perfil: se vuelve a cargar todo
+  const anterior = useRef('principal');
+  const alCambiarPerfil = (desde) => { if (desde) anterior.current = desde; setListo(false); iniciar(); setV((x) => x + 1000); };
   const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); if (aviso.h != null) programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
   const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (necesita) return (
     <SafeAreaProvider>
       <StatusBar style={oscuro ? 'light' : 'dark'} />
-      <Bienvenida onListo={() => { setNecesita(false); setV((x) => x + 1000); }} />
+      <Bienvenida onListo={() => { setNecesita(false); setV((x) => x + 1000); }} onVolver={perfilActivo() !== anterior.current ? async () => { await cambiarPerfil(anterior.current); alCambiarPerfil(); } : null} />
       <DialogoHost />
     </SafeAreaProvider>
   );
   return (
     <SafeAreaProvider>
-      <Candado><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} /></Candado>
+      <Candado><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} onCambiarPerfil={alCambiarPerfil} /></Candado>
     </SafeAreaProvider>
   );
 }

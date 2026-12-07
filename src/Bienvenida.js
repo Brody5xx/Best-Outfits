@@ -121,7 +121,7 @@ export function ResultadoColor({ d, onAceptar, onOtra }) {
   );
 }
 
-export default function Bienvenida({ onListo }) {
+export default function Bienvenida({ onListo, onVolver }) {
   const [paso, setPaso] = useState(0);
   const [nombre, setNombre] = useState('');
   const [genero, setGenero] = useState('');
@@ -168,6 +168,7 @@ export default function Bienvenida({ onListo }) {
             <Chip label="🇺🇸 English" active={idi === 'en'} onPress={async () => { await setIdioma('en'); setIdi('en'); }} />
           </View>
           <Button title="Empezar →" onPress={() => ir(1)} style={{ alignSelf: 'stretch', marginTop: 12 }} />
+          {onVolver ? <Button title="← Volver al perfil anterior" kind="light" onPress={onVolver} style={{ alignSelf: 'stretch', marginTop: 8 }} /> : null}
         </FadeIn>
       ) : null}
 

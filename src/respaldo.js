@@ -1,5 +1,6 @@
 // 💾 Copia de seguridad COMPLETA: armario + fotos, diario, looks, tallas, "Sobre ti", ajustes, logros, calendario, chat…
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { perfilActivo } from './perfiles';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Directory, Paths } from 'expo-file-system';
@@ -96,7 +97,7 @@ export async function importarTodo() {
 
 // ---------- 🔒 Copia automática semanal en una carpeta del teléfono ----------
 export const KEY_CARPETA = 'respaldo:carpeta';
-const NOMBRE_AUTO = 'best-outfits-copia-automatica.json';
+const nombreAuto = () => (perfilActivo() === 'principal' ? 'best-outfits-copia-automatica.json' : `best-outfits-copia-automatica-${perfilActivo()}.json`);
 export async function elegirCarpeta() {
   const dir = await Directory.pickDirectoryAsync();
   if (!dir?.uri) return null;
@@ -117,8 +118,8 @@ export async function copiaAutomatica(forzar = false) {
   try {
     const { texto } = await armarCopia();
     const dir = new Directory(uri);
-    try { dir.list().forEach((x) => { if (x.name === NOMBRE_AUTO && x instanceof File) x.delete(); }); } catch (e) {}
-    const f = dir.createFile(NOMBRE_AUTO, 'application/json');
+    try { dir.list().forEach((x) => { if (x.name === nombreAuto() && x instanceof File) x.delete(); }); } catch (e) {}
+    const f = dir.createFile(nombreAuto(), 'application/json');
     await f.write(texto);
     await AsyncStorage.setItem(KEY_ULTIMA, new Date().toISOString());
     return true;

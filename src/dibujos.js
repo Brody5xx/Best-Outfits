@@ -46,6 +46,7 @@ const PIEL = '#C68E62';
 // 🧍 Cómo es el muñeco (se cambia en Ajustes)
 let PERFIL = { piel: '#C68E62', pelo: 'rizado', barba: 'candado', cuerpo: 'normal' };
 export function setPerfilMuneco(p) { PERFIL = { ...PERFIL, ...(p || {}) }; }
+export function resetPerfilMuneco() { PERFIL = { piel: '#C68E62', pelo: 'rizado', barba: 'candado', cuerpo: 'normal' }; }
 export const getPerfilMuneco = () => PERFIL;
 const PELO = '#1E1611';
 const SUELA = '#F2EEE6';

@@ -1,6 +1,6 @@
 // Ajustes (modo oscuro, aviso de la mañana, IA), pantalla de logros y aviso animado de logro ganado
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, ScrollView, Share, Switch, TextInput, View } from 'react-native';
+import { Alert, Animated, Modal, Platform, ScrollView, Share, Switch, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
@@ -18,6 +18,7 @@ import { ESTACIONES } from './estaciones';
 import { MiColorimetria } from './Bienvenida';
 import { bloqueoActivo, activarBloqueo } from './Candado';
 import { getIdioma, setIdioma } from './idioma';
+import { listaPerfiles, perfilActivo, cambiarPerfil, crearPerfil, borrarPerfil, renombrarPerfil, asegurarLista } from './perfiles';
 import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
 import { leerArmario, leer, KEY_DIARIO, queMePongo } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
@@ -83,7 +84,7 @@ export const ENLACE_APK = 'https://github.com/Brody5xx/Best-Outfits/releases/dow
 export function compartirApp() {
   return Share.share({ message: '👗👔 Te recomiendo Best Outfits: una estilista con IA que con una selfie te dice tus colores (tu paleta) y te arma outfits con tu propia ropa. Es gratis para Android. Descárgala aquí:\n' + ENLACE_APK + '\n\nCuando la abras: toca "Instalar" (si te pide permiso, activa "Permitir de esta fuente").' });
 }
-export function Ajustes({ visible, onClose, onTema, onPerfil }) {
+export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil }) {
   const [a, setA] = useState({});
   const [color, setColor] = useState(false);
   const cambioPerfil = useRef(false);
@@ -110,7 +111,8 @@ export function Ajustes({ visible, onClose, onTema, onPerfil }) {
       <ScrollView style={{ backgroundColor: C.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 320 }}>
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
         <Text style={[T.h1, { marginTop: 14 }]}>⚙️ Ajustes</Text>
-        <Press onPress={() => setColor(true)} style={[card, { padding: 16, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+        <Perfiles visible={visible} onCambiar={(desde) => { onClose(); setTimeout(() => onCambiarPerfil && onCambiarPerfil(desde), 250); }} />
+        <Press onPress={() => setColor(true)} style={[card, { padding: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
           <Text style={{ fontSize: 30 }}>🎨</Text>
           <View style={{ flex: 1 }}>
             <Text selectable={false} style={T.h3}>Mi colorimetría</Text>
@@ -408,6 +410,56 @@ function SeguridadIdioma({ visible }) {
       </View>
       {lang === 'en' ? <Text style={[T.small, { marginTop: 4 }]}>English is translated automatically by the AI the first time you open each screen (it needs your AI key). After that it stays saved.</Text> : null}
       {msg ? <Text style={{ color: C.bad, marginTop: 8 }}>{msg}</Text> : null}
+    </View>
+  );
+}
+
+// 👥 Perfiles: varias personas en un mismo teléfono
+const EMOJIS = ['🙂', '😎', '👩', '👨', '👧', '👦', '👵', '👴', '💃', '🕺', '🦸', '🌸'];
+function Perfiles({ visible, onCambiar }) {
+  const [l, setL] = useState([]);
+  const [nuevo, setNuevo] = useState(false);
+  const [nombre, setNombre] = useState('');
+  const [emoji, setEmoji] = useState('🙂');
+  const cargar = async () => { const y = await leerYo(); await asegurarLista(y.nombre); setL(await listaPerfiles()); };
+  useEffect(() => { if (visible) { cargar(); setNuevo(false); } }, [visible]);
+  const act = perfilActivo();
+  const ir = async (id) => { if (id === act) return; const desde = act; await cambiarPerfil(id); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); onCambiar(desde); };
+  const crear = async () => { const id = await crearPerfil(nombre, emoji); setNombre(''); setNuevo(false); await ir(id); };
+  const opciones = (p) => Alert.alert(`${p.emoji} ${p.nombre}`, '¿Qué quieres hacer con este perfil?', [
+    { text: 'Cancelar', style: 'cancel' },
+    ...(p.id !== 'principal' ? [{ text: '🗑️ Borrar perfil', style: 'destructive', onPress: () => Alert.alert('¿Borrar el perfil?', `Se borra todo lo de ${p.nombre}: ropa, diario, análisis y ajustes. No se puede deshacer.`, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: async () => { await borrarPerfil(p.id); cargar(); } }]) }] : []),
+    { text: '🎭 Cambiar emoji', onPress: async () => { await renombrarPerfil(p.id, null, EMOJIS[(EMOJIS.indexOf(p.emoji) + 1) % EMOJIS.length]); cargar(); } },
+  ]);
+  return (
+    <View style={[card, { padding: 16, marginTop: 14 }]}>
+      <Text style={T.h3}>👥 Perfiles</Text>
+      <Text style={T.small}>Cada persona tiene su propia ropa, colores, diario y estilista. Toca uno para cambiar. Mantén presionado para opciones.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        {l.map((p) => (
+          <Press key={p.id} onPress={() => ir(p.id)} onLongPress={() => opciones(p)} style={{ alignItems: 'center', marginRight: 14, width: 70 }}>
+            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: p.id === act ? C.accent : C.chip, alignItems: 'center', justifyContent: 'center', borderWidth: p.id === act ? 3 : 0, borderColor: C.ink }}>
+              <Text style={{ fontSize: 30 }}>{p.emoji}</Text>
+            </View>
+            <Text selectable={false} numberOfLines={1} style={{ fontSize: 12, color: C.ink, marginTop: 4, fontWeight: p.id === act ? '700' : '400' }}>{p.nombre}</Text>
+          </Press>
+        ))}
+        <Press onPress={() => setNuevo(!nuevo)} style={{ alignItems: 'center', width: 70 }}>
+          <View style={{ width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderStyle: 'dashed', borderColor: C.muted, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 26, color: C.muted }}>+</Text></View>
+          <Text selectable={false} style={{ fontSize: 12, color: C.muted, marginTop: 4 }}>Nuevo</Text>
+        </Press>
+      </ScrollView>
+      {nuevo ? (
+        <FadeIn style={{ marginTop: 10 }}>
+          <TextInput value={nombre} onChangeText={setNombre} placeholder="Nombre (ej. Ana, mi hermano…)" placeholderTextColor={C.muted}
+            style={{ backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingVertical: 9, color: C.ink, fontSize: 15 }} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+            {EMOJIS.map((e) => <Press key={e} onPress={() => setEmoji(e)} style={{ padding: 6, borderRadius: 10, backgroundColor: emoji === e ? C.chip : 'transparent' }}><Text style={{ fontSize: 26 }}>{e}</Text></Press>)}
+          </ScrollView>
+          <Button title="✨ Crear y empezar su análisis" onPress={crear} disabled={!nombre.trim()} style={{ marginTop: 8 }} />
+          <Text style={[T.small, { marginTop: 4 }]}>La clave de la IA se comparte entre perfiles. Cada perfil hace su propia selfie.</Text>
+        </FadeIn>
+      ) : null}
     </View>
   );
 }
