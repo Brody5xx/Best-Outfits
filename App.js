@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { C, aplicarTema, oscuro } from './src/theme';
+import { DialogoHost } from './src/Dialogo';
 import { Ajustes, Logros, AvisoLogro, leerAjustes, alAbrirAviso } from './src/Extras';
 import Estilista from './src/screens/Estilista';
 import { setPantalla, setCaptura } from './src/contexto';
@@ -106,6 +107,7 @@ function Main({ onTema, ajustesAbiertos }) {
       ) : null}
       <AvisoLogro top={insets.top} />
       <Visor top={insets.top} />
+      <DialogoHost />
       <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} />
       <Logros visible={logros} onClose={() => setLogros(false)} />
     </View>
