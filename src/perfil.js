@@ -122,12 +122,8 @@ function textosDe(e, genero) {
 export function adaptarHex(hex) {
   if (!hex || esOriginal()) return hex;
   const e = estacionActual();
-  const L = lab(hex)[0], neutro = Math.hypot(lab(hex)[1], lab(hex)[2]) < 18;
-  if (neutro) {
-    // neutros: el de tu paleta con luz más parecida
-    return [...e.neutros].sort((a, b) => Math.abs(lab(a[1])[0] - L) - Math.abs(lab(b[1])[0] - L))[0][1];
-  }
-  return cercano(hex, e.mejores)[1];
+  // el color más parecido entre los que te favorecen y tus neutros
+  return cercano(hex, [...e.mejores, ...e.neutros])[1];
 }
 
 // Lista de nombres de la paleta para la IA
