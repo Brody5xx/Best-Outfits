@@ -12,7 +12,7 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { esMujer } from './estado';
-import { eventosDelDia, eventos, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
+import { pronosticoDias, eventosDelDia, eventos, ocasionDe, hora, agendaActiva, conectarAgenda, desconectarAgenda } from './agenda';
 import { leerPerfil } from './perfil';
 import { ESTACIONES } from './estaciones';
 import { MiColorimetria } from './Bienvenida';
@@ -20,7 +20,7 @@ import { bloqueoActivo, activarBloqueo } from './Candado';
 import { getIdioma, setIdioma } from './idioma';
 import { listaPerfiles, perfilActivo, cambiarPerfil, crearPerfil, borrarPerfil, renombrarPerfil, asegurarLista } from './perfiles';
 import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
-import { leerArmario, leer, KEY_DIARIO, queMePongo } from './armario';
+import { leerArmario, leer, KEY_DIARIO, queMePongo, hoyStr } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
 
 const K_AJ = 'ajustes';
@@ -53,6 +53,10 @@ export async function programarAviso(h) {
   const sucios = new Set(estadoLavado(items, diario, lav).filter((x) => x.toca && !x.zapato).map((x) => x.it.id));
   const limpios = items.filter((x) => !sucios.has(x.id));
   const ahora = new Date();
+  // 🌡️ pronóstico de la semana con tu última ubicación
+  let pron = {};
+  try { const u = await leer('clima:ultimo', null); if (u && u.la != null) pron = await pronosticoDias(u.la, u.lo, 9); } catch (e) {}
+  const pDe = (f) => pron[hoyStr(f)] || null;
   const evitar = {};
   let n = 0;
   for (let d = 0; d < 8 && n < 7 && h != null; d++) {
@@ -66,10 +70,11 @@ export async function programarAviso(h) {
     const ocEv = ev ? ocasionDe(ev.titulo) : null;
     try {
       const oc = ocEv && !tr.trabaja ? ocEv.oc : tr.trabaja ? tr.ocasion : 'casual';
-      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario) : null;
+      const pd = pDe(f);
+      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia }) : null;
       if (o) {
         o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
-        body = `${ev ? '📅 ' + (ev.todoElDia ? '' : hora(ev.inicio) + ' ') + ev.titulo + ' → ' : ''}${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
+        body = `${pd ? `🌡️ ${pd.min}°–${pd.max}°${pd.lluvia ? ' ☔' : ''} · ` : ''}${ev ? '📅 ' + (ev.todoElDia ? '' : hora(ev.inicio) + ' ') + ev.titulo + ' → ' : ''}${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
       } else if (tr.trabaja && !oc) body = `💼 Hoy trabajas${tr.entrada ? ' a las ' + tr.entrada : ''}. ¡Que tengas un gran día!`;
     } catch (e) {}
     await Notifications.scheduleNotificationAsync({
@@ -87,7 +92,8 @@ export async function programarAviso(h) {
       const oc = ocasionDe(e.titulo);
       let txt = '';
       try {
-        const o = limpios.length >= 3 ? queMePongo(items, oc.oc, null, evitarE, diario) : null;
+        const pe = pDe(e.inicio);
+        const o = limpios.length >= 3 ? queMePongo(items, oc.oc, null, evitarE, diario, { temp: pe?.sens ?? null, lluvia: !!pe?.lluvia }) : null;
         if (o) {
           o.piezas.forEach((x) => { evitarE[x.id] = 1; });
           const lavar = o.piezas.filter((x) => sucios.has(x.id)).map(nombreP);

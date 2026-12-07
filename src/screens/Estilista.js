@@ -201,6 +201,7 @@ export async function contexto() {
     yo: textoYo(yo),
     agenda: await textoAgenda().catch(() => ''),
     gustos: resumenGustos(armario),
+    clima: await (async () => { const c = await leer('clima:ultimo', null); if (!c || Date.now() - c.fecha > 8 * 3600000) return ''; return `ahora ${c.temp}°C, máxima ${c.max}°C, sensación más fría del día ${c.sens ?? c.temp}°C${c.lluvia ? ', con lluvia' : ''}`; })().catch(() => ''),
     dueno: !!(await leerPerfil())?.dueno && getEstado().estacion === 'otono-profundo' && !esMujer(),
     estilista: nombreEstilista(),
     tallas: Object.entries(tallas).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', '),

@@ -25,7 +25,7 @@ import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar, quitarFondo } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo, revisar, ESTADOS, votarOutfit, votoDe, setGustos, KEY_GUSTOS } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, climaTemp, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo, revisar, ESTADOS, votarOutfit, votoDe, setGustos, KEY_GUSTOS } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla, ropaTxt } from '../contexto';
 
@@ -260,8 +260,12 @@ function Hoy({ items, onUso, diario }) {
       const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,weather_code&daily=temperature_2m_max&forecast_days=1&timezone=auto`);
       const j = await r.json();
       const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code };
+      try {
+        const h = await climaPorHoras(la, lo);
+        setHoras(h); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; c.sens = h.sensMin; c.cuandoMin = h.cuandoMin;
+      } catch (e) {}
+      if (c.sens == null) c.sens = Math.min(c.temp, c.max);
       setClima(c);
-      climaPorHoras(la, lo).then((h) => { setHoras(h); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; }).catch(() => {});
       guardar('clima:ultimo', { ...c, la, lo, fecha: Date.now() }).catch(() => {});
       return c;
     } catch (e) {
@@ -272,11 +276,12 @@ function Hoy({ items, onUso, diario }) {
     }
   };
 
+  useEffect(() => { leer('clima:ultimo', null).then((c) => { if (c && Date.now() - c.fecha < 3 * 3600000) setClima(c); verClima(); }); }, []);
   const armar = async () => {
     const c = clima && !clima.error ? clima : await verClima();
     const ck = climaDe(c ? c.max : null).k;
     const hh = horas || (c && c.lluvia != null ? { lluvia: c.lluvia, cambio: c.cambio } : null);
-    const o = queMePongo(items, oc, ck, {}, diario, { lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
+    const o = queMePongo(items, oc, ck, {}, diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -290,7 +295,8 @@ function Hoy({ items, onUso, diario }) {
     <View style={[card, { padding: 16, marginTop: 14 }]}>
       <Text style={T.h3}>☀️ ¿Qué me pongo hoy?</Text>
       {clima && !clima.error ? (
-        <Text style={[T.body, { marginTop: 4 }]}>{CLIMA_TXT(clima.code)} Ahora {clima.temp}°C, máxima {clima.max}°C · {climaDe(clima.max).t}</Text>
+        <Text style={[T.body, { marginTop: 4 }]}>{CLIMA_TXT(clima.code)} Ahora {clima.temp}°C, máxima {clima.max}°C · {(climaTemp(clima.sens) || climaDe(clima.max)).t}</Text>
+        {clima.sens != null ? <Text style={{ color: clima.sens < 10 ? C.bad : clima.sens < 18 ? C.warn : C.good, fontWeight: '700', marginTop: 2 }}>🌡️ Sensación más fría hoy: {clima.sens}°{clima.cuandoMin != null ? ` (${clima.cuandoMin > 12 ? clima.cuandoMin - 12 + ' pm' : clima.cuandoMin + ' am'})` : ''} — te visto para eso</Text> : null}
       ) : clima?.error ? <Text style={[T.small, { marginTop: 4 }]}>{clima.error}</Text> : (
         <Text style={[T.small, { marginTop: 4 }]}>Elige a dónde vas. Miro el clima de tu zona y te visto con tu propia ropa.</Text>
       )}
@@ -354,6 +360,16 @@ function Hoy({ items, onUso, diario }) {
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
           <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
+          {res.temp ? (
+            <View style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 8 }}>
+              <Text style={{ color: res.temp.ok ? C.good : C.warn, fontWeight: '700' }}>🌡️ {res.temp.ok ? '✓' : '~'} Abrigo para {res.temp.sens}°: {res.temp.total} de {res.temp.meta[0]}–{res.temp.meta[1]}</Text>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: C.bg, marginTop: 6, overflow: 'hidden' }}>
+                <View style={{ position: 'absolute', left: `${(res.temp.meta[0] / 26) * 100}%`, width: `${((res.temp.meta[1] - res.temp.meta[0]) / 26) * 100}%`, top: 0, bottom: 0, backgroundColor: C.good, opacity: 0.25 }} />
+                <View style={{ width: `${Math.min(100, (res.temp.total / 26) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: res.temp.ok ? C.good : C.warn }} />
+              </View>
+              {res.temp.avisos.map((t) => <Text key={t} style={{ fontSize: 12, color: C.ink, marginTop: 4 }}>{t}</Text>)}
+            </View>
+          ) : null}
           <Reglas rev={res.rev} />
           <MediasLinea m={res.rev.medias} />
           <View style={{ marginTop: 10 }}><Voto key={res.piezas.map((p) => p.id).join()} piezas={res.piezas} /></View>
@@ -517,15 +533,15 @@ function Semana({ visible, onClose, items }) {
         if (p.granted) { const pos = await Location.getCurrentPositionAsync({ accuracy: 2 }); la = pos.coords.latitude; lo = pos.coords.longitude; }
       }
       if (la != null) {
-        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,weather_code&forecast_days=7&timezone=auto`);
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,weather_code,apparent_temperature_min,apparent_temperature_max,precipitation_probability_max&forecast_days=7&timezone=auto`);
         const j = await r.json();
-        maxs = j.daily.temperature_2m_max.map((t, i) => ({ max: Math.round(t), code: j.daily.weather_code[i], fecha: j.daily.time[i] }));
+        maxs = j.daily.temperature_2m_max.map((t, i) => { const mn = j.daily.apparent_temperature_min[i], mx = j.daily.apparent_temperature_max[i]; return { max: Math.round(t), code: j.daily.weather_code[i], fecha: j.daily.time[i], sens: Math.round(mn + (mx - mn) * 0.2), lluvia: (j.daily.precipitation_probability_max?.[i] ?? 0) >= 50 }; });
       }
     } catch (e) {}
     const hoy = new Date();
     const dias = [...Array(7)].map((_, i) => {
       const d = new Date(hoy); d.setDate(hoy.getDate() + i);
-      return { dow: d.getDay(), max: maxs ? maxs[i].max : null, code: maxs ? maxs[i].code : null };
+      return { dow: d.getDay(), max: maxs ? maxs[i].max : null, code: maxs ? maxs[i].code : null, sens: maxs ? maxs[i].sens : null, lluvia: maxs ? maxs[i].lluvia : false };
     });
     const p = planSemana(items, dias, await leer(KEY_DIARIO, []));
     if (!p[0].o) { setMsg('Necesitas al menos algo de Arriba, algo de Abajo y unos Zapatos.'); return; }
@@ -544,7 +560,7 @@ function Semana({ visible, onClose, items }) {
         {msg ? <Text style={[T.small, { marginTop: 8 }]}>{msg}</Text> : null}
         {plan ? plan.map((d, i) => d.o ? (
           <FadeIn key={i} delay={i * 80} style={{ marginTop: 12 }}>
-            <Text style={[T.label, { marginBottom: 4 }]}>{i === 0 ? 'Hoy' : DIAS[d.dow]}{d.max != null ? ` · ${CLIMA_TXT(d.code)} ${d.max}°C` : ''}</Text>
+            <Text style={[T.label, { marginBottom: 4 }]}>{i === 0 ? 'Hoy' : DIAS[d.dow]}{d.max != null ? ` · ${CLIMA_TXT(d.code)} ${d.max}°C${d.sens != null ? ` (se siente ${d.sens}°)` : ''}` : ''}</Text>
             <MiniOutfit o={d.o} />
           </FadeIn>
         ) : null) : null}

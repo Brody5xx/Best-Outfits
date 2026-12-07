@@ -56,25 +56,48 @@ export async function textoAgenda() {
 
 // 🌦️ Clima por partes del día (Open-Meteo, gratis)
 export async function climaPorHoras(la, lo) {
-  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&hourly=temperature_2m,precipitation_probability,weather_code&forecast_days=1&timezone=auto`);
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code&forecast_days=2&timezone=auto`);
   const j = await r.json();
   const h = j.hourly;
+  const hoy = h.time[0].slice(0, 10);
+  const sensDe = (i) => (h.apparent_temperature ? h.apparent_temperature[i] : h.temperature_2m[i]);
   const parte = (a, b) => {
-    const idx = h.time.map((t, i) => [new Date(t).getHours(), i]).filter(([x]) => x >= a && x <= b).map(([, i]) => i);
+    const idx = h.time.map((t, i) => [t, i]).filter(([t]) => t.slice(0, 10) === hoy).map(([t, i]) => [Number(t.slice(11, 13)), i]).filter(([x]) => x >= a && x <= b).map(([, i]) => i);
     if (!idx.length) return null;
     const temps = idx.map((i) => h.temperature_2m[i]);
+    const sens = idx.map(sensDe);
     const lluv = idx.map((i) => h.precipitation_probability?.[i] ?? 0);
     const max = Math.max(...lluv);
-    return { temp: Math.round(temps.reduce((s, x) => s + x, 0) / temps.length), lluvia: max, horaLluvia: max >= 40 ? new Date(h.time[idx[lluv.indexOf(max)]]).getHours() : null };
+    return { temp: Math.round(temps.reduce((s, x) => s + x, 0) / temps.length), sens: Math.round(Math.min(...sens)), lluvia: max, horaLluvia: max >= 40 ? new Date(h.time[idx[lluv.indexOf(max)]]).getHours() : null };
   };
   const partes = { manana: parte(6, 11), tarde: parte(12, 17), noche: parte(18, 23) };
   const temps = Object.values(partes).filter(Boolean).map((x) => x.temp);
   const lluvia = Object.values(partes).filter(Boolean).some((x) => x.lluvia >= 40);
   const cambio = temps.length ? Math.max(...temps) - Math.min(...temps) : 0;
+  // 🌡️ Sensación más fría mientras estás fuera (desde ahora hasta las 10 pm)
+  const ahoraH = new Date().getHours();
+  const fuera = h.time.map((t, i) => [t, i]).filter(([t]) => t.slice(0, 10) === hoy).map(([t, i]) => [Number(t.slice(11, 13)), i]).filter(([x]) => x >= Math.max(7, ahoraH < 22 ? ahoraH : 7) && x <= 22);
+  const sensL = fuera.map(([, i]) => sensDe(i));
+  const sensMin = sensL.length ? Math.round(Math.min(...sensL)) : null;
+  const cuandoMin = sensL.length ? fuera[sensL.indexOf(Math.min(...sensL))][0] : null;
   const consejos = [];
   if (lluvia) consejos.push('☔ Va a llover: lleva paraguas o chaqueta con capucha. Evita gamuza, alpargatas, tenis blancos de tela y lino claro.');
   if (cambio >= 7) consejos.push(`🧥 La temperatura cambia ${cambio}° en el día: lleva una capa (chaqueta, cárdigan o sobrecamisa) para la noche.`);
   if (partes.tarde && partes.tarde.temp >= 30) consejos.push('🥵 Mucho calor en la tarde: telas frescas (lino, algodón) y colores claros abajo.');
   if (partes.manana && partes.manana.temp <= 12) consejos.push('🥶 Mañana fría: empieza con capas que te puedas quitar.');
-  return { partes, lluvia, cambio, consejos };
+  if (sensMin != null && sensMin < 18) consejos.push('🚫 Con este frío no te sugiero lino, shorts, sandalias ni telas finas.');
+  return { partes, lluvia, cambio, consejos, sensMin, cuandoMin };
+}
+
+// Pronóstico de varios días (para avisos y widget): sensación aproximada cuando estás fuera
+export async function pronosticoDias(la, lo, dias = 8) {
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max&forecast_days=${dias}&timezone=auto`);
+  const j = await r.json();
+  const d = j.daily;
+  const out = {};
+  d.time.forEach((t, i) => {
+    const mn = d.apparent_temperature_min?.[i] ?? d.temperature_2m_min[i], mx = d.apparent_temperature_max?.[i] ?? d.temperature_2m_max[i];
+    out[t] = { sens: Math.round(mn + (mx - mn) * 0.2), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), lluvia: (d.precipitation_probability_max?.[i] ?? 0) >= 50 };
+  });
+  return out;
 }

@@ -96,6 +96,31 @@ export const OCASIONES = [
   { k: 'casa', t: '🏠 Relajado', arriba: ['camiseta'], abajo: ['shorts', 'jeans'], zapatos: ['tenis'] },
 ];
 
+// 🌡️ Qué tanto abriga cada prenda (0 = nada, 7 = muchísimo)
+export const ABRIGO = {
+  tank: 0, top: 0, crop: 0, cubana: 1, guayabera: 1, lino: 1, estampada: 1, 'vestido-corto': 1,
+  camiseta: 2, oversize: 2, polo: 2, henley: 2, body: 2, 'vestido-midi': 2,
+  oxford: 3, vestir: 3, 'camisa-jean': 3, 'polo-ml': 3, 'manga-larga': 3, blusa: 2, 'vestido-largo': 3,
+  franela: 4, rugby: 4, crewneck: 5, sueter: 6, cardigan: 5, hoodie: 6, quarterzip: 5, 'cuello-alto': 6, 'chaleco-sueter': 4,
+  shorts: 0, 'shorts-lino': 0, 'shorts-jean': 0, 'shorts-deporte': 0, 'bermuda-cargo': 0, 'falda-mini': 0, 'lino-pantalon': 1,
+  'falda-midi': 2, 'falda-larga': 2, chino: 3, plisado: 3, 'vestir-pantalon': 3, leggings: 3, jeans: 4, 'jeans-slim': 4, 'jeans-ancho': 4, joggers: 4, 'track-pantalon': 3, cargo: 4, pana: 5,
+  sandalias: 0, slides: 0, alpargatas: 0, 'sandalias-tacon': 0, mules: 1, nauticos: 1, mocasines: 1, bailarinas: 1, tacones: 1,
+  tenis: 2, 'tenis-correr': 2, 'tenis-alto': 3, derby: 3, chukka: 3, botas: 4, botines: 4, 'botas-trabajo': 4, 'botas-altas': 4,
+  overshirt: 2, 'blazer-lino': 2, blazer: 3, 'chaqueta-jean': 3, harrington: 3, track: 3, bomber: 4, varsity: 4, cuero: 4, trench: 4, 'chaleco-puffer': 4, puffer: 7, abrigo: 7,
+};
+export const abrigo = (t) => ABRIGO[t] ?? 2;
+// Prendas que NO se sugieren con frío (sensación de menos de 18°)
+export const NO_FRIO = ['shorts', 'shorts-lino', 'shorts-jean', 'shorts-deporte', 'bermuda-cargo', 'lino-pantalon', 'falda-mini', 'lino', 'cubana', 'guayabera', 'tank', 'top', 'crop', 'sandalias', 'slides', 'alpargatas', 'sandalias-tacon', 'vestido-corto', 'blazer-lino'];
+// sens = la sensación térmica más fría del día mientras estás fuera (7 am – 10 pm)
+export function climaTemp(sens) {
+  if (sens == null) return null;
+  if (sens >= 27) return { k: 'calor', t: 'Hace calor', meta: [3, 7], capa: false, fuerte: false };
+  if (sens >= 21) return { k: 'templado', t: 'Clima agradable', meta: [5, 10], capa: false, fuerte: false };
+  if (sens >= 16) return { k: 'fresco', t: 'Fresco', meta: [8, 12], capa: true, fuerte: false };
+  if (sens >= 10) return { k: 'frio', t: 'Hace frío', meta: [11, 15], capa: true, fuerte: false };
+  if (sens >= 4) return { k: 'muyfrio', t: 'Mucho frío', meta: [14, 19], capa: true, fuerte: true };
+  return { k: 'helado', t: 'Frío extremo', meta: [17, 24], capa: true, fuerte: true };
+}
 export function climaDe(t) {
   if (t == null) return { k: 'templado', t: 'Templado' };
   if (t >= 28) return { k: 'calor', t: 'Hace calor' };
@@ -168,8 +193,17 @@ export function resumenGustos(items) {
   return [si.length ? `outfits que le ENCANTARON: ${si.join('; ')}` : '', no.length ? `outfits que NO le gustaron: ${no.join('; ')}` : ''].filter(Boolean).join('. ');
 }
 
-export function queMePongo(itemsTodos, ocasionK, climaK, evitar = {}, diario = [], extra = {}) {
-  const items = disponibles(itemsTodos);
+export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = [], extra = {}) {
+  const tc = climaTemp(extra.temp);
+  const climaK = tc ? (tc.k === 'calor' ? 'calor' : tc.k === 'templado' ? 'templado' : 'frio') : climaK0;
+  const frioDuro = tc ? extra.temp < 18 : climaK0 === 'frio';
+  let items = disponibles(itemsTodos);
+  // con frío: fuera lino, shorts, sandalias… (si queda ropa suficiente sin ellas)
+  if (frioDuro) {
+    const sin = items.filter((x) => !NO_FRIO.includes(tipoDe(x)));
+    const hay = (c) => sin.some((x) => x.cat === c);
+    if (hay('Arriba') && (hay('Abajo') || sin.some((x) => esVestido(tipoDe(x)))) && hay('Zapatos')) items = sin.concat(items.filter((x) => x.cat === 'Encima' && !sin.includes(x)));
+  }
   const memo = memoriaCombos(diario);
   const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
@@ -201,6 +235,16 @@ export function queMePongo(itemsTodos, ocasionK, climaK, evitar = {}, diario = [
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
     if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
+    if (tc) {
+      const base = abrigo(a.tipo) + (b === a ? 0 : abrigo(b.tipo)) + abrigo(z.tipo);
+      const capaMax = tc.capa && encimas.length ? Math.max(...encimas.map((e) => abrigo(e.tipo))) : 0;
+      const [mn, mx] = tc.meta;
+      s -= 1.6 * Math.max(0, mn - (base + capaMax)) + 1.6 * Math.max(0, base - mx);
+      if (tc.fuerte && abrigo(a.tipo) >= 4) s += 3;
+      if ((tc.fuerte || tc.k === 'frio') && abrigo(z.tipo) >= 3) s += 2;
+      if (tc.k === 'calor' && abrigo(z.tipo) >= 4) s -= 4;
+      if (tc.k === 'calor' && abrigo(a.tipo) >= 4) s -= 6;
+    }
     if (extra.lluvia) { if (['sandalias', 'slides', 'alpargatas', 'sandalias-tacon', 'mules'].includes(z.tipo)) s -= 6; if (z.tipo.startsWith('tenis') && luz(z.hex) > 80) s -= 3; if (['lino', 'lino-pantalon'].includes(a.tipo + '') && luz(a.hex) > 80) s -= 2; if (['botas', 'botines', 'chukka', 'botas-trabajo'].includes(z.tipo)) s += 2; }
     const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
@@ -216,16 +260,31 @@ export function queMePongo(itemsTodos, ocasionK, climaK, evitar = {}, diario = [
   const o = pick(ops.filter((x) => x.s >= ops[0].s - 1.5));
   const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);
   let encima = null;
-  if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia) && (climaK !== 'calor' || extra.capa)) {
+  const baseO = abrigo(o.a.tipo) + (o.b === o.a ? 0 : abrigo(o.b.tipo)) + abrigo(o.z.tipo);
+  if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia || tc?.capa) && (climaK !== 'calor' || extra.capa)) {
     const pref = extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington'].includes(e.tipo)) : [];
-    const prueba = (l) => l.map((e) => ({ e, n: revisar({ ...o.r, encima: { tipo: e.tipo, hex: e.hex } }).nota })).sort((x, y) => y.n - x.n)[0]?.e;
-    encima = prueba(pref) || prueba(encimas) || null;
+    // con temperatura: la chaqueta que deja el abrigo total más cerca de lo ideal
+    const meta = tc ? (tc.meta[0] + tc.meta[1]) / 2 : null;
+    const prueba = (l) => l.map((e) => ({ e, n: revisar({ ...o.r, encima: { tipo: e.tipo, hex: e.hex } }).nota - (meta != null ? Math.abs(baseO + abrigo(e.tipo) - meta) * 0.9 : 0) - (tc?.fuerte && abrigo(e.tipo) < 4 ? 6 : 0) })).sort((x, y) => y.n - x.n)[0]?.e;
+    encima = prueba(pref.length && (!tc?.fuerte || pref.some((e) => abrigo(e.tipo) >= 4)) ? pref : encimas) || null;
     if (encima) { piezas.unshift(encima); o.r.encima = { tipo: encima.tipo, hex: encima.hex }; }
   }
   if (o.c) piezas.push(o.c);
   const rev = revisar(o.r);
   o.r.medias = rev.medias;
-  return { piezas, ropa: o.r, rev };
+  // 🌡️ Explicación del abrigo según la temperatura
+  let temp = null;
+  if (tc) {
+    const total = baseO + (encima ? abrigo(encima.tipo) : 0);
+    const [mn, mx] = tc.meta;
+    const avisos = [];
+    if (total < mn) avisos.push(tc.capa && !encimas.length ? 'No tienes chaquetas en tu armario: agrega una para días así.' : 'Te puede dar frío: ponte una camiseta térmica o un suéter debajo.');
+    if (total > mx) avisos.push('Puede darte calor: quítate la capa cuando suba la temperatura.');
+    if (tc.fuerte && !(encima && abrigo(encima.tipo) >= 4)) avisos.push('Con tanto frío lo ideal es un abrigo, puffer o chaqueta gruesa.');
+    if (extra.temp < 10) avisos.push('🧣 Bufanda, gorro y medias gruesas te van a ayudar.');
+    temp = { sens: extra.temp, texto: tc.t, total, meta: tc.meta, ok: total >= mn && total <= mx + 2, avisos };
+  }
+  return { piezas, ropa: o.r, rev, temp };
 }
 
 export function resumenArmario(items) {
@@ -294,7 +353,7 @@ export function planSemana(items, dias, diario = []) {
   const usados = {};
   return dias.map((d) => {
     const finde = d.dow === 0 || d.dow === 6;
-    const o = queMePongo(items, finde ? 'casual' : 'trabajo', climaDe(d.max).k, usados, diario);
+    const o = queMePongo(items, finde ? 'casual' : 'trabajo', climaDe(d.max).k, usados, diario, { temp: d.sens ?? null, lluvia: !!d.lluvia });
     if (o) o.piezas.forEach((p) => { usados[p.id] = (usados[p.id] || 0) + 1; });
     return { ...d, o };
   });
@@ -304,7 +363,7 @@ export function planSemana(items, dias, diario = []) {
 export function maleta(items, dias, climaK) {
   const it = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
     if (climaK === 'calor') return !['sueter', 'quarterzip', 'botas'].includes(x.tipo) && x.cat !== 'Encima' || x.tipo === 'overshirt';
-    if (climaK === 'frio') return x.tipo !== 'shorts';
+    if (climaK === 'frio') return !NO_FRIO.includes(x.tipo);
     return true;
   });
   const A = it.filter((x) => x.cat === 'Arriba'), B = it.filter((x) => x.cat === 'Abajo'), Z = it.filter((x) => x.cat === 'Zapatos');

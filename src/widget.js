@@ -4,6 +4,7 @@ import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { leerArmario, leer, KEY_DIARIO, hoyStr, queMePongo, climaDe, registrarUso, setGustos, KEY_GUSTOS } from './armario';
 import { cargarPerfiles } from './perfiles';
+import { pronosticoDias } from './agenda';
 import { perfilInicial } from './perfil';
 
 const K = 'widget:hoy';
@@ -52,14 +53,16 @@ export async function datosDeHoy(forzar) {
   } catch (e) {}
   const items = await leerArmario();
   const diario = await leer(KEY_DIARIO, []);
-  const clima = await leer('clima:ultimo', null);
+  let clima = await leer('clima:ultimo', null);
+  // si el clima guardado es viejo, pido el pronóstico de hoy
+  try { if (clima && clima.la != null && (!clima.fecha || Date.now() - clima.fecha > 6 * 3600000)) { const p = await pronosticoDias(clima.la, clima.lo, 1); const d = Object.values(p)[0]; if (d) clima = { ...clima, ...d, fecha: Date.now() }; } } catch (e) {}
   const dow = new Date().getDay();
   setGustos(await leer(KEY_GUSTOS, []));
   let evitar = {};
   try { const g = JSON.parse((await AsyncStorage.getItem(K)) || 'null'); if (forzar && g && g.piezas) g.piezas.forEach((p) => { if (p.id) evitar[p.id] = 3; }); } catch (e) {}
-  const o = queMePongo(items, dow === 0 || dow === 6 ? 'casual' : 'trabajo', climaDe(clima ? clima.max : null).k, evitar, diario);
+  const o = queMePongo(items, dow === 0 || dow === 6 ? 'casual' : 'trabajo', climaDe(clima ? clima.max : null).k, evitar, diario, { temp: clima?.sens ?? null, lluvia: !!clima?.lluvia });
   const fresco = clima && clima.fecha && Date.now() - clima.fecha < 12 * 3600000;
-  const datos = o ? { fecha: hoy, nota: o.rev.nota, piezas: o.piezas.map((p) => ({ id: p.id, cat: p.cat, nombre: p.nombre || p.color, hex: p.hex })), extra: `${fresco && clima.max != null ? `🌡️ Máx ${clima.max}°C · ` : ''}🧦 ${o.rev.medias?.titulo || ''}` } : { fecha: hoy, piezas: [] };
+  const datos = o ? { fecha: hoy, nota: o.rev.nota, piezas: o.piezas.map((p) => ({ id: p.id, cat: p.cat, nombre: p.nombre || p.color, hex: p.hex })), extra: `${clima && clima.sens != null ? `🌡️ Se siente ${clima.sens}° · ` : ''}🧦 ${o.rev.medias?.titulo || ''}` } : { fecha: hoy, piezas: [] };
   await AsyncStorage.setItem(K, JSON.stringify(datos));
   return datos;
 }
