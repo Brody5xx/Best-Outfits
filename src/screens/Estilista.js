@@ -6,6 +6,8 @@ import { C, T, card } from '../theme';
 import { FadeIn, Press, Muneco, ColorBar, Text, Reglas, MediasLinea } from '../ui';
 import { nombreColor } from '../estiloReglas';
 import { nombreEstilista, getYo, leerYo, textoYo } from '../yo';
+import { transcribir, hablar, callar } from '../voz';
+import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import { preguntarEstilista, leerClave, SIN_CLAVE } from '../ia';
 import { tomarFoto, achicar } from '../fotos';
 import { leer, leerArmario, tipoDe, revisar, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, POR_DENTRO, TIPOS } from '../armario';
@@ -142,7 +144,12 @@ function Burbuja({ m, armario, delay }) {
   const yo = m.rol === 'yo';
   return (
     <FadeIn delay={delay} from={10} style={{ alignItems: yo ? 'flex-end' : 'flex-start', marginBottom: 10 }}>
-      {!yo ? <Text style={[T.label, { marginBottom: 3, marginLeft: 4 }]}>👩‍🎨 {nombreEstilista()} · tu estilista</Text> : null}
+      {!yo ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3, marginLeft: 4 }}>
+          <Text style={[T.label, { flex: 1 }]}>👩‍🎨 {nombreEstilista()} · tu estilista</Text>
+          <Press onPress={() => hablar(m.texto)} hitSlop={8} style={{ paddingHorizontal: 8 }}><Text selectable={false} style={{ fontSize: 15 }}>🔊</Text></Press>
+        </View>
+      ) : null}
       <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4, maxWidth: '85%' } : [card, { borderBottomLeftRadius: 4, width: '100%' }], { padding: 12 }]}>
         {m.foto ? <Press onPress={() => verImagen({ uri: m.foto }, 'Tu foto')}><Image source={{ uri: m.foto }} style={{ width: 180, height: 200, borderRadius: 12, marginBottom: m.texto ? 8 : 0 }} /></Press> : null}
         {yo ? (m.texto ? <Text style={{ color: C.bg, fontSize: 15, lineHeight: 22 }}>{m.texto}</Text> : null) :
@@ -209,6 +216,42 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
   const [armario, setArmario] = useState([]);
   const scroll = useRef(null);
   const [teclado, setTeclado] = useState(0);
+  const grabadora = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+  const [grabando, setGrabando] = useState(false);
+  const [oyendo, setOyendo] = useState(false);
+  const [vozAuto, setVozAuto] = useState(false);
+  const pulso = useRef(new Animated.Value(0)).current;
+  useEffect(() => { AsyncStorage.getItem('voz:auto').then((v) => setVozAuto(v === '1')).catch(() => {}); return () => { callar(); }; }, []);
+  useEffect(() => {
+    if (!grabando) { pulso.stopAnimation(); pulso.setValue(0); return; }
+    Animated.loop(Animated.sequence([Animated.timing(pulso, { toValue: 1, duration: 600, useNativeDriver: true }), Animated.timing(pulso, { toValue: 0, duration: 600, useNativeDriver: true })])).start();
+  }, [grabando]);
+  const cambiarVoz = () => { const n = !vozAuto; setVozAuto(n); AsyncStorage.setItem('voz:auto', n ? '1' : '0').catch(() => {}); if (!n) callar(); Haptics.selectionAsync().catch(() => {}); };
+  const empezarGrabar = async () => {
+    try {
+      const p = await requestRecordingPermissionsAsync();
+      if (!p.granted) { Alert.alert('Micrófono', 'Necesito permiso del micrófono para escucharte.'); return; }
+      callar();
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await grabadora.prepareToRecordAsync();
+      grabadora.record();
+      setGrabando(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    } catch (e) { Alert.alert('Ups', 'No pude usar el micrófono.'); }
+  };
+  const pararGrabar = async (mandar = true) => {
+    try { await grabadora.stop(); } catch (e) {}
+    setGrabando(false);
+    setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    if (!mandar || !grabadora.uri) return;
+    setOyendo(true);
+    try {
+      const t = await transcribir(grabadora.uri);
+      if (t) enviar(t, true);
+    } catch (e) {
+      if (e.message === SIN_CLAVE) setSinClave(true); else setErr(e.message || 'No te pude entender.');
+    } finally { setOyendo(false); }
+  };
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', (e) => { const k = e.endCoordinates; setTeclado(Math.max(k.height, k.screenY ? Dimensions.get('screen').height - k.screenY : 0)); setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 150); });
     const b = Keyboard.addListener('keyboardDidHide', () => setTeclado(0));
@@ -225,7 +268,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
 
   const guardarMsgs = (l) => AsyncStorage.setItem(KEY_CHAT, JSON.stringify(l.slice(-60).map(({ foto64, ...x }) => x))).catch(() => {});
 
-  const enviar = async (texto) => {
+  const enviar = async (texto, porVoz = false) => {
     const t = (texto ?? txt).trim();
     if ((!t && !foto) || pensando) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -245,6 +288,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
       const resp = await preguntarEstilista(lista, ctx);
       const n = [...lista.map(({ foto64: _, ...x }) => x), { id: Date.now() + 1, rol: 'ia', texto: resp }];
       setMsgs(n); guardarMsgs(n);
+      if (porVoz || vozAuto) hablar(resp);
       anotar({ preguntas: 1 });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
@@ -294,6 +338,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             <Text style={T.h3}>{nombreEstilista()}, tu estilista</Text>
             <Text style={T.small}>Conoce tu paleta, tu armario y tus tallas.</Text>
           </View>
+          <Press onPress={cambiarVoz} style={{ backgroundColor: vozAuto ? C.accent : C.chip, borderRadius: 12, padding: 8, marginRight: 6 }}><Text selectable={false}>{vozAuto ? '🔊' : '🔇'}</Text></Press>
           {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false}>🗑️</Text></Press> : null}
           {onCerrar ? <Press onPress={onCerrar} style={{ backgroundColor: C.ink, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, marginLeft: 8 }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700' }}>✕ Cerrar</Text></Press> : null}
         </View>
@@ -345,6 +390,13 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             <Press onPress={() => setFoto(null)} style={{ padding: 8 }}><Text selectable={false} style={{ fontSize: 18 }}>✕</Text></Press>
           </View>
         ) : null}
+        {grabando || oyendo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <Animated.View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: C.bad, opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.3] }) }] }} />
+            <Text style={{ flex: 1, color: C.ink, fontWeight: '600' }}>{oyendo ? 'Entendiendo lo que dijiste…' : 'Te escucho… toca ✓ para enviar'}</Text>
+            {grabando ? <Press onPress={() => pararGrabar(false)} style={{ padding: 6 }}><Text selectable={false} style={{ fontSize: 16, color: C.muted }}>✕ Cancelar</Text></Press> : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
           <Press onPress={adjuntar} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
             <Text selectable={false} style={{ fontSize: 20 }}>📷</Text>
@@ -357,9 +409,15 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             multiline
             style={{ flex: 1, maxHeight: 120, minHeight: 44, backgroundColor: C.bg, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 10, fontSize: 15, color: C.ink, borderWidth: 1, borderColor: C.line }}
           />
-          <Press onPress={() => enviar()} disabled={pensando || (!txt.trim() && !foto)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Text selectable={false} style={{ color: C.white, fontSize: 20, fontWeight: '700' }}>↑</Text>
-          </Press>
+          {txt.trim() || foto ? (
+            <Press onPress={() => enviar()} disabled={pensando} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text selectable={false} style={{ color: C.white, fontSize: 20, fontWeight: '700' }}>↑</Text>
+            </Press>
+          ) : (
+            <Press onPress={() => (grabando ? pararGrabar(true) : empezarGrabar())} disabled={pensando || oyendo} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: grabando ? C.bad : C.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Text selectable={false} style={{ color: C.white, fontSize: grabando ? 20 : 19, fontWeight: '700' }}>{grabando ? '✓' : '🎙️'}</Text>
+            </Press>
+          )}
         </View>
       </View>
     </View>

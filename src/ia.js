@@ -319,3 +319,37 @@ export async function preguntarEstilista(mensajes, ctx) {
   });
   return groqChat(msgs, clave, conFoto);
 }
+
+// ---------- 🪞 Espejo · 📏 Cómo me queda · 😎 Mi cara ----------
+const PEDIR_EXPERTO = {
+  espejo:
+    'Es una foto de él en el espejo ANTES DE SALIR. Revisa TODO con muchísimo detalle, como su estilista personal (mujer) que quiere que salga perfecto. ' +
+    'Identifica cada prenda visible con su color REAL (corrige la luz). Revisa: colores (contraste, cuántos colores fuertes, si chocan, si le favorecen cerca de la cara), ' +
+    'talla y ajuste, largo del pantalón (que toque apenas el zapato), camisa por dentro o por fuera y cinturón del color de los zapatos, arrugas o manchas, zapatos limpios, ' +
+    'medias (si se ven: ¿son las correctas?), accesorios, pelo y barba. ' +
+    'Responde SOLO JSON válido con esta forma: {"nota":8.5,"resumen":"1-2 frases","prendas":[{"parte":"arriba|encima|abajo|zapatos","tipo":"id del tipo","hex":"#rrggbb","color":"nombre exacto del color"}],' +
+    '"checklist":[{"punto":"Colores","ok":true,"consejo":"…"},{"punto":"Talla y ajuste","ok":true,"consejo":"…"},{"punto":"Largo del pantalón","ok":true,"consejo":"…"},{"punto":"Por dentro o por fuera / cinturón","ok":true,"consejo":"…"},{"punto":"Arrugas y manchas","ok":true,"consejo":"…"},{"punto":"Zapatos","ok":true,"consejo":"…"},{"punto":"Medias","ok":true,"consejo":"…"},{"punto":"Accesorios","ok":true,"consejo":"…"},{"punto":"Pelo y barba","ok":true,"consejo":"…"}],' +
+    '"arreglo":"lo MÁS importante que debe cambiar antes de salir, en 1 frase (o \\"¡Estás listo!\\")","accesorio":"un accesorio que le subiría el nivel"}',
+  ajuste:
+    'Es una foto de cuerpo entero. Eres sastre y estilista experta en el CALCE de la ropa masculina. Revisa zona por zona si cada prenda le queda bien, grande o pequeña. ' +
+    'Reglas: la costura del hombro debe caer justo en el hueso del hombro; la manga de camisa termina en la muñeca y la de camiseta a mitad del bíceps; el largo de la camisa por fuera cubre el cinturón y no pasa la mitad del cierre; ' +
+    'el pecho no debe hacer arrugas en X entre botones; el pantalón toca apenas el zapato (poco o ningún quiebre); la pierna se va estrechando sin apretar; los shorts quedan arriba de la rodilla. ' +
+    'Responde SOLO JSON válido: {"resumen":"1-2 frases","zonas":[{"zona":"Hombros","estado":"bien|grande|pequeño|largo|corto","consejo":"…"},{"zona":"Pecho y torso","estado":"…","consejo":"…"},{"zona":"Mangas","estado":"…","consejo":"…"},{"zona":"Largo de la camisa","estado":"…","consejo":"…"},{"zona":"Cintura","estado":"…","consejo":"…"},{"zona":"Largo del pantalón","estado":"…","consejo":"…"},{"zona":"Ancho de la pierna","estado":"…","consejo":"…"},{"zona":"Proporción general","estado":"…","consejo":"…"}],' +
+    '"talla":"qué talla o corte debería buscar (slim, regular, etc.)","sastre":"qué le pediría a un sastre que arregle (o \\"Nada, te queda bien\\")","tips":["3 consejos cortos de calce para su cuerpo"]}',
+  cara:
+    'Es una selfie de su cara. Eres experta en visagismo (estilo según la forma de la cara) para hombres. Mira la forma de su cara (frente, pómulos, mandíbula, largo), su pelo y su barba. ' +
+    'Responde SOLO JSON válido: {"forma":"ovalada|redonda|cuadrada|rectangular|corazón|diamante|triangular","porque":"qué viste en su cara, 1 frase",' +
+    '"gafas":{"formas":["2-3 de: wayfarer, aviador, redondas, rectangulares, cuadradas, clubmaster, pantos, ovaladas"],"evitar":["1-2 formas que no le van"],"montura":"colores de montura que van con su paleta otoño profundo (carey, dorado, café…)","porque":"…"},' +
+    '"barba":{"estilo":"…","como":"cómo arreglarla paso a paso, corto"},"pelo":{"corte":"…","como":"qué pedirle al barbero, corto"},' +
+    '"reloj":[{"estilo":"Casual","reloj":"…","correa":"…"},{"estilo":"Old Money","reloj":"…","correa":"…"},{"estilo":"Sport/Street","reloj":"…","correa":"…"},{"estilo":"Elegante","reloj":"…","correa":"…"}],' +
+    '"extras":"cadena, anillo, gorra o sombrero que le quedan, 1-2 frases"}',
+};
+export async function analizarExperto(base64, modo, yoTxt = '') {
+  const texto = CONTEXTO + (yoTxt ? `\n\nLo que sabes de él: ${yoTxt}.` : '') + '\nTipos de prenda (usa el id): ' + Object.values(TIPOS).flat().map(([k]) => k).join(', ') + '.\n\n' + PEDIR_EXPERTO[modo] + '\nEscribe en español, sencillo, como a un principiante, háblale en masculino.';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw new Error('La IA no entendió la foto. Prueba con otra con buena luz.'); }
+}

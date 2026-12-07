@@ -1,0 +1,157 @@
+// 🛍️ ¿Qué me falta? · 😴 Prendas olvidadas · 🧺 Cuidado y lavado
+import { COL } from './data';
+import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr } from './armario';
+import { luz, esNeutro, hsl } from './estiloReglas';
+
+// ---------- 🛍️ ¿Qué me falta comprar? ----------
+const CANDIDATOS = {
+  Arriba: { tipos: ['camiseta', 'polo', 'oxford', 'lino', 'cubana', 'henley', 'sueter', 'polo-ml'], colores: ['crema', 'hueso', 'marino', 'oliva', 'bosque', 'camel', 'terra', 'vino', 'choco', 'mostaza', 'teal'] },
+  Abajo: { tipos: ['chino', 'jeans-slim', 'lino-pantalon', 'shorts', 'vestir-pantalon', 'joggers'], colores: ['khaki', 'crema', 'marino', 'choco', 'oliva', 'carbon', 'jean', 'camel'] },
+  Zapatos: { tipos: ['tenis', 'mocasines', 'botas', 'nauticos', 'derby'], colores: ['hueso', 'choco', 'camel', 'negro', 'marino'] },
+};
+const BASICO = { Arriba: { tipo: 'camiseta', hex: COL.crema.hex }, Abajo: { tipo: 'chino', hex: COL.khaki.hex }, Zapatos: { tipo: 'tenis', hex: '#F7F7F2' } };
+const mismaPrenda = (a, b) => a.tipo === b.tipo && Math.abs(luz(a.hex) - luz(b.hex)) < 12 && (esNeutro(a.hex) || Math.abs(hsl(a.hex).h - hsl(b.hex).h) < 25);
+const ropaDe = (a, b, z) => ({ arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: a.colores ? extrasDe(a) : [] }, abajo: { tipo: b.tipo, hex: b.hex, extras: b.colores ? extrasDe(b) : [] }, zapatos: z.colores || z.hex2 ? zapRopa(z) : { tipo: z.tipo, hex: z.hex } });
+
+export function queMeFalta(items) {
+  const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const g = { Arriba: it.filter((x) => x.cat === 'Arriba'), Abajo: it.filter((x) => x.cat === 'Abajo'), Zapatos: it.filter((x) => x.cat === 'Zapatos') };
+  const base = (c) => (g[c].length ? g[c] : [{ ...BASICO[c], id: 'basico-' + c, virtual: true }]);
+  const out = [];
+  Object.entries(CANDIDATOS).forEach(([cat, { tipos, colores }]) => {
+    tipos.forEach((tipo) => colores.forEach((ck) => {
+      if (cat === 'Abajo' && tipo.startsWith('jeans') !== (ck === 'jean')) return;
+      if (cat === 'Zapatos' && tipo !== 'tenis' && ['hueso', 'marino'].includes(ck)) return;
+      const nuevo = { id: 'nuevo', cat, tipo, hex: COL[ck].hex, virtual: true };
+      if (g[cat].some((x) => mismaPrenda(x, nuevo))) return;
+      const A = cat === 'Arriba' ? [nuevo] : base('Arriba');
+      const B = cat === 'Abajo' ? [nuevo] : base('Abajo');
+      const Z = cat === 'Zapatos' ? [nuevo] : base('Zapatos');
+      let n = 0, mejor = null, puntos = 0;
+      A.forEach((a) => B.forEach((b) => Z.forEach((z) => {
+        const r = ropaDe(a, b, z);
+        const v = revisar(r);
+        if (v.nota >= 8.5) { n += 1; puntos += v.nota - 7; if (!mejor || v.nota > mejor.rev.nota) { r.medias = v.medias; mejor = { ropa: r, rev: v, piezas: [a, b, z] }; } }
+      })));
+      // variedad: premia un tipo o un color que todavía no tienes en esa categoría
+      const tipoNuevo = !g[cat].some((x) => x.tipo === tipo) ? 3 : 0;
+      const colorRepetido = g[cat].some((x) => Math.abs(luz(x.hex) - luz(nuevo.hex)) < 12 && (esNeutro(x.hex) === esNeutro(nuevo.hex))) ? -3 : 1.5;
+      const valor = puntos + tipoNuevo + colorRepetido;
+      if (n) out.push({ valor, cat, tipo, hex: COL[ck].hex, color: COL[ck].name, nombre: `${nombreTipo(tipo)} ${COL[ck].name.toLowerCase()}`, nuevos: n, mejor, faltaCat: !g[cat].length });
+    }));
+  });
+  out.sort((a, b) => (b.faltaCat - a.faltaCat) || (b.valor - a.valor));
+  const porTipo = {}, porCat = {}, porColor = {}, elegidos = [];
+  for (const x of out) {
+    if (elegidos.length >= 9) break;
+    if (porTipo[x.tipo] || (porCat[x.cat] || 0) >= 4 || (porColor[x.hex] || 0) >= 2) continue;
+    porTipo[x.tipo] = 1; porCat[x.cat] = (porCat[x.cat] || 0) + 1; porColor[x.hex] = (porColor[x.hex] || 0) + 1;
+    elegidos.push(x);
+  }
+  return elegidos;
+}
+
+// ---------- 😴 Prendas olvidadas ----------
+const diasEntre = (f) => Math.floor((Date.now() - new Date(f + 'T12:00:00').getTime()) / 86400000);
+export function ultimoUso(id, diario) {
+  const e = diario.find((x) => x.ids.includes(id)); // el diario va del más nuevo al más viejo
+  return e ? diasEntre(e.fecha) : null;
+}
+export function olvidadas(items, diario, minDias = 21) {
+  return items
+    .filter((x) => ['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(x.cat))
+    .map((x) => {
+      const d = ultimoUso(x.id, diario);
+      const creado = Number(String(x.id).replace(/\D/g, '').slice(0, 13));
+      const diasEnArmario = creado > 1e12 ? Math.floor((Date.now() - creado) / 86400000) : 999;
+      return { it: x, dias: d, nunca: d === null, diasEnArmario };
+    })
+    .filter((x) => (x.nunca ? x.diasEnArmario >= 7 : x.dias >= minDias))
+    .sort((a, b) => (b.nunca - a.nunca) || ((b.dias || 0) - (a.dias || 0)))
+    .slice(0, 12)
+    .map((x) => ({ ...x, outfit: outfitsCon(x.it, items)[0] || null }));
+}
+
+// ---------- 🧺 Lavado ----------
+export const KEY_LAVADO = 'lavado:ultimo';
+const LIMITE = {
+  ligero: 1, cuelloAlto: 2, sueter: 4, jeans: 6, pantalon: 3, deporte: 1, short: 2, chaqueta: 10, blazer: 8, abrigo: 12, tenis: 6, zapato: 10,
+};
+export function grupoDe(t) {
+  if (['lino', 'lino-pantalon', 'shorts-lino', 'blazer-lino'].includes(t)) return 'lino';
+  if (['oxford', 'vestir', 'camisa-jean', 'franela', 'guayabera', 'cubana', 'estampada', 'overshirt'].includes(t)) return 'camisa';
+  if (['camiseta', 'oversize', 'tank', 'manga-larga', 'henley', 'polo', 'polo-ml', 'rugby'].includes(t)) return 'camiseta';
+  if (['sueter', 'cardigan', 'crewneck', 'hoodie', 'quarterzip', 'chaleco-sueter', 'cuello-alto'].includes(t)) return 'sueter';
+  if (t.startsWith('jeans') || t === 'shorts-jean' || t === 'chaqueta-jean') return 'jeans';
+  if (['chino', 'pana', 'plisado', 'vestir-pantalon', 'cargo', 'shorts', 'bermuda-cargo', 'pantalon'].includes(t)) return 'pantalon';
+  if (['joggers', 'track-pantalon', 'shorts-deporte', 'track'].includes(t)) return 'deporte';
+  if (t === 'cuero') return 'cuero';
+  if (['puffer', 'chaleco-puffer'].includes(t)) return 'puffer';
+  if (['blazer', 'abrigo', 'trench', 'bomber', 'harrington', 'varsity'].includes(t)) return 'chaqueta';
+  if (t.startsWith('tenis')) return 'tenis';
+  if (['mocasines', 'derby', 'botas', 'chukka', 'botas-trabajo', 'nauticos'].includes(t)) return 'zapato';
+  if (['sandalias', 'slides', 'alpargatas'].includes(t)) return 'sandalia';
+  return 'otro';
+}
+function limiteDe(t) {
+  const g = grupoDe(t);
+  if (g === 'camiseta' || g === 'camisa') return t === 'overshirt' ? 4 : LIMITE.ligero;
+  if (g === 'lino') return t === 'blazer-lino' ? 6 : t === 'lino-pantalon' ? 3 : 1;
+  if (g === 'sueter') return t === 'cuello-alto' ? LIMITE.cuelloAlto : LIMITE.sueter;
+  if (g === 'jeans') return LIMITE.jeans;
+  if (g === 'pantalon') return t.startsWith('shorts') || t === 'bermuda-cargo' ? LIMITE.short : LIMITE.pantalon;
+  if (g === 'deporte') return t === 'track' ? 4 : LIMITE.deporte;
+  if (g === 'chaqueta' || g === 'cuero' || g === 'puffer') return t === 'blazer' ? LIMITE.blazer : t === 'abrigo' ? LIMITE.abrigo : LIMITE.chaqueta;
+  if (g === 'tenis') return LIMITE.tenis;
+  if (g === 'zapato' || g === 'sandalia') return LIMITE.zapato;
+  return null;
+}
+export const esZapato = (t) => ['tenis', 'zapato', 'sandalia'].includes(grupoDe(t));
+
+export function estadoLavado(items, diario, lavado) {
+  return items.map((x) => {
+    const t = tipoDe(x);
+    const lim = limiteDe(t);
+    if (!lim) return null;
+    const desde = lavado[x.id] || '0000';
+    const usos = diario.filter((e) => e.fecha > desde && e.ids.includes(x.id)).length;
+    return { it: x, usos, lim, toca: usos >= lim, zapato: esZapato(t) };
+  }).filter(Boolean);
+}
+export const leerLavado = () => leer(KEY_LAVADO, {});
+export async function marcarLavado(ids) {
+  const l = await leerLavado();
+  ids.forEach((id) => { l[id] = hoyStr(); });
+  await guardar(KEY_LAVADO, l);
+  return l;
+}
+
+export const CUIDADO_GRUPO = {
+  lino: '🌿 Lino: agua fría, ciclo delicado o a mano, sin secadora. Plancha cuando aún está un poco húmedo. Un poco arrugado es normal y elegante.',
+  camisa: '👔 Camisa: desabotona todo, lava al revés en agua fría, cuélgala en gancho apenas termine. Plancha: cuello, puños, mangas y por último el cuerpo.',
+  camiseta: '👕 Camiseta/polo: al revés, agua fría, secadora en bajo o al aire (se encogen). Dóblalas, no las cuelgues: se estiran los hombros.',
+  sueter: '🧶 Suéter: a mano o ciclo lana en frío. Sécalo acostado sobre una toalla (colgado se deforma). Quita las bolitas con un quita-pelusas.',
+  jeans: '👖 Jeans: lávalos poco (cada 5-6 usos), al revés y en frío. Así no pierden el color.',
+  pantalon: '👖 Pantalón: al revés en frío. Plancha con un paño encima para que no brille, y cuélgalo del ruedo.',
+  deporte: '🏃 Deportiva: agua fría y SIN suavizante (tapa la tela que respira). Sécala al aire.',
+  cuero: '🧥 Cuero: no se lava. Paño húmedo y crema para cuero cada pocos meses. Guárdala en gancho ancho.',
+  puffer: '🧥 Puffer: ciclo delicado, y en la secadora (temperatura baja) mete 2-3 pelotas de tenis para que el relleno no se apelotone.',
+  chaqueta: '🧥 Chaqueta/blazer: casi nunca se lava. Cepíllala, airéala y llévala a la tintorería 1-2 veces por temporada.',
+  tenis: '👟 Tenis: cepillo suave con agua tibia y jabón; la suela con esponja mágica; cordones aparte en agua con jabón. Seca a la sombra con papel adentro.',
+  zapato: '👞 Zapatos de cuero: cepilla el polvo, crema del mismo color y lustra con un paño. Hormas de cedro para que no se doblen. Gamuza: cepillo de gamuza, nunca agua.',
+  sandalia: '🩴 Sandalias: agua con jabón y cepillo; sécalas al aire.',
+};
+export const cuidadoDe = (it) => CUIDADO_GRUPO[grupoDe(tipoDe(it))] || null;
+
+export const GUIA = [
+  ['👟 Tenis blancos como nuevos', '1) Quita los cordones. 2) Mezcla 1 cucharada de bicarbonato + 1 de jabón líquido + un poco de agua tibia. 3) Frota con cepillo de dientes viejo. 4) La suela, con esponja mágica (borrador). 5) Cordones en agua con jabón o cloro suave. 6) Seca a la sombra con papel adentro (el sol pone amarillo el blanco).'],
+  ['🟨 Manchas amarillas de sudor', 'Mezcla bicarbonato + agua oxigenada + un chorrito de jabón de platos. Úntalo, espera 30 minutos, frota y lava en frío. No uses cloro: pone más amarilla la mancha.'],
+  ['⬜ Manchas blancas de desodorante', 'Frota con otra parte de la misma prenda o con unas medias de nylon. Para prevenir: deja secar el desodorante 2 minutos antes de vestirte.'],
+  ['🍳 Grasa o aceite', 'Echa jabón de platos directo en la mancha, frota suave, espera 10 minutos y lava. Si es reciente, primero un poco de maicena para absorber.'],
+  ['🍷 Vino o salsa', 'Agua fría de inmediato (el agua caliente la fija). Sal o bicarbonato encima, luego jabón y lava en frío. Nunca frotes fuerte: aprietas la mancha.'],
+  ['☕ Café', 'Agua fría por el revés de la tela, luego un poco de vinagre blanco con jabón. Lava normal.'],
+  ['👔 Planchar una camisa en 5 pasos', '1) Cuello (de las puntas al centro). 2) Puños. 3) Mangas. 4) Hombros y espalda. 5) Los dos frentes. Mejor si la camisa está un poco húmeda.'],
+  ['🗄️ Doblar o colgar', 'Cuelga: camisas, blazers, chaquetas, pantalones de vestir y lino. Dobla: camisetas, polos, suéteres (se estiran en gancho), jeans y ropa deportiva.'],
+  ['🧼 Que la ropa oscura no se destiña', 'Lava al revés, en frío, con colores parecidos, y sécala a la sombra. Una taza de vinagre blanco en el primer lavado fija el color.'],
+  ['👞 Gamuza y cuero', 'Gamuza: cepillo especial y borrador de gamuza, nada de agua. Cuero: paño húmedo, crema del color y lustrar. Ponles protector impermeable cuando son nuevos.'],
+];

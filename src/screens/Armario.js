@@ -2,9 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
-import * as Sharing from 'expo-sharing';
-import * as DocumentPicker from 'expo-document-picker';
-import { File, Directory, Paths } from 'expo-file-system';
+import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
+import { queMeFalta, olvidadas, estadoLavado, leerLavado, marcarLavado, cuidadoDe, GUIA } from '../cuidado';
 import { C, T, card } from '../theme';
 import { FadeIn, Press, Chip, Button, ColorBar, Prenda, Muneco, Text, Reglas, MediasLinea } from '../ui';
 import { CATS, WARDROBE_COLORS } from '../data';
@@ -17,7 +16,7 @@ import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
 import { tomarFoto, guardarFoto, borrarFoto, achicar } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
-import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos , POR_DENTRO } from '../armario';
+import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo } from '../armario';
 import { anotar } from '../logros';
 import { setPantalla, ropaTxt } from '../contexto';
 
@@ -513,53 +512,116 @@ function Tallas() {
   );
 }
 
-// ---------- Copia de seguridad ----------
-async function exportar(items) {
-  const fotos = {};
-  for (const it of items) {
-    if (it.uri) { try { fotos[it.id] = await new File(it.uri).base64(); } catch (e) {} }
-  }
-  const looks = await leer(KEY_LOOKS, []);
-  for (const l of looks) {
-    if (l.uri) { try { fotos['look-' + l.id] = await new File(l.uri).base64(); } catch (e) {} }
-  }
-  const data = { app: 'Best Outfits', version: 1, fecha: new Date().toISOString(), items, tallas: await leer(KEY_TALLAS, {}), looks, fotos };
-  const f = new File(Paths.cache, 'best-outfits-respaldo.json');
-  if (f.exists) f.delete();
-  f.create();
-  await f.write(JSON.stringify(data));
-  await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Guardar copia de Best Outfits' });
+
+// ---------- 🛍️ ¿Qué me falta comprar? ----------
+function QueMeFalta({ visible, onClose, items }) {
+  const [l, setL] = useState(null);
+  useEffect(() => { if (!visible) return; setL(null); const t = setTimeout(() => setL(queMeFalta(items)), 80); return () => clearTimeout(t); }, [visible]);
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>🛍️ ¿Qué me falta?</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Revisé tu armario y estas son las prendas que más outfits nuevos te darían. La primera es la mejor compra.</Text>
+        {!l ? <Text style={[T.body, { marginTop: 20 }]}>Calculando combinaciones… ⏳</Text> : !l.length ? <Text style={[T.body, { marginTop: 20 }]}>¡Tu armario ya está muy completo! 🎉</Text> : l.map((x, i) => (
+          <FadeIn key={x.tipo + x.hex} delay={i * 60} style={[card, { padding: 14, marginTop: 12 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ backgroundColor: C.bg, borderRadius: 12, padding: 4 }}><Prenda tipo={x.tipo} hex={x.hex} size={64} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={T.label}>{i === 0 ? '⭐ La mejor compra' : `#${i + 1}`} · {x.cat}</Text>
+                <Text style={T.h3}>{x.nombre}</Text>
+                <Text style={{ color: C.good, fontWeight: '700', marginTop: 2 }}>+{x.nuevos} outfit{x.nuevos === 1 ? '' : 's'} nuevo{x.nuevos === 1 ? '' : 's'}</Text>
+                {x.faltaCat ? <Text style={[T.small, { color: C.warn }]}>No tienes {x.cat === 'Zapatos' ? 'zapatos' : 'ropa de ' + x.cat.toLowerCase()} en tu armario.</Text> : null}
+              </View>
+            </View>
+            {x.mejor ? (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignItems: 'center' }}>
+                <Muneco ropa={{ ...x.mejor.ropa, dentro: POR_DENTRO.includes(x.mejor.ropa.arriba.tipo) }} height={120} />
+                <View style={{ flex: 1 }}>
+                  <Text style={T.small}>Ejemplo con lo que ya tienes:</Text>
+                  {x.mejor.piezas.filter((p) => !p.virtual || p.id === 'nuevo').map((p, k) => <Text key={k} style={{ fontSize: 13, color: C.ink }}>• {p.id === 'nuevo' ? '🆕 ' + x.nombre : p.nombre || p.color || nombreTipo(p.tipo)}</Text>)}
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: C.good, marginTop: 4 }}>Nota {x.mejor.rev.nota}/10</Text>
+                </View>
+              </View>
+            ) : null}
+          </FadeIn>
+        ))}
+        <Text style={[T.small, { marginTop: 16 }]}>💡 Cuando lo compres, agrégalo con el botón + y la app lo combina con todo.</Text>
+      </ScrollView>
+    </Modal>
+  );
 }
 
-async function importar() {
-  const r = await DocumentPicker.getDocumentAsync({ type: ['application/json', '*/*'], copyToCacheDirectory: true });
-  if (r.canceled || !r.assets?.[0]) return null;
-  const data = JSON.parse(await new File(r.assets[0].uri).text());
-  if (data.app !== 'Best Outfits') throw new Error('Ese archivo no es una copia de Best Outfits.');
-  const dir = new Directory(Paths.document, 'armario');
-  if (!dir.exists) dir.create({ intermediates: true });
-  const escribir = async (nombre, b64) => {
-    const f = new File(dir, nombre);
-    if (f.exists) f.delete();
-    f.create();
-    await f.write(b64, { encoding: 'base64' });
-    return f.uri;
-  };
-  const items = [];
-  for (const it of data.items || []) {
-    if (data.fotos?.[it.id]) it.uri = await escribir(it.id + '.jpg', data.fotos[it.id]);
-    else if (it.uri) delete it.uri;
-    items.push(it);
-  }
-  const looks = [];
-  for (const l of data.looks || []) {
-    if (data.fotos?.['look-' + l.id]) l.uri = await escribir('look-' + l.id + '.jpg', data.fotos['look-' + l.id]);
-    looks.push(l);
-  }
-  await guardarArmario(items);
-  await guardar(KEY_TALLAS, data.tallas || {});
-  await guardar(KEY_LOOKS, looks);
-  return items;
+// ---------- 😴 Prendas olvidadas ----------
+function Olvidadas({ items, diario, onVerOutfit }) {
+  const l = React.useMemo(() => (items.length >= 3 ? olvidadas(items, diario) : []), [items, diario]);
+  if (!l.length) return null;
+  return (
+    <View style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.h3}>😴 Ropa olvidada</Text>
+      <Text style={T.small}>Hace rato que no usas esto. Toca una y te armo un outfit con ella.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        {l.map((x) => (
+          <Press key={x.it.id} onPress={() => onVerOutfit(x)} style={{ width: 92, marginRight: 10 }}>
+            <Foto it={x.it} w={92} h={100} zoom={false} />
+            <Text numberOfLines={1} style={{ fontSize: 12, color: C.ink, marginTop: 3 }}>{x.it.nombre || x.it.cat}</Text>
+            <Text style={{ fontSize: 11, color: x.nunca ? C.bad : C.warn, fontWeight: '600' }}>{x.nunca ? 'Nunca usada' : `Hace ${x.dias} días`}</Text>
+          </Press>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+// ---------- 🧺 Cuidado y lavado ----------
+function Cuidado({ visible, onClose, items, diario }) {
+  const [lav, setLav] = useState({});
+  const [abierta, setAbierta] = useState(-1);
+  useEffect(() => { if (visible) leerLavado().then(setLav); }, [visible]);
+  const est = estadoLavado(items, diario, lav);
+  const toca = est.filter((x) => x.toca && !x.zapato), limpiar = est.filter((x) => x.toca && x.zapato);
+  const lavar = async (ids) => { setLav(await marcarLavado(ids)); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
+  const Fila = ({ x }) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
+      <Foto it={x.it} w={50} h={56} r={8} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.ink, fontWeight: '600' }} numberOfLines={1}>{x.it.nombre || x.it.cat}</Text>
+        <Text style={T.small}>Usada {x.usos} {x.usos === 1 ? 'vez' : 'veces'} desde la última {x.zapato ? 'limpieza' : 'lavada'}</Text>
+      </View>
+      <Button title={x.zapato ? '✨ Limpio' : '🫧 Lavada'} kind="light" onPress={() => lavar([x.it.id])} />
+    </View>
+  );
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>🧺 Cuidado de tu ropa</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Cada vez que tocas "Me lo pongo hoy", cuento los usos. Cuando una prenda necesita lavarse, aparece aquí.</Text>
+        <View style={[card, { padding: 14, marginTop: 14 }]}>
+          <Text style={T.h3}>🫧 Para lavar ({toca.length})</Text>
+          {toca.length ? toca.map((x) => <Fila key={x.it.id} x={x} />) : <Text style={[T.small, { marginTop: 6 }]}>Nada pendiente. ¡Todo limpio! ✨</Text>}
+          {toca.length > 1 ? <Button title="🫧 Lavé todo" onPress={() => lavar(toca.map((x) => x.it.id))} style={{ marginTop: 12 }} /> : null}
+        </View>
+        {limpiar.length ? (
+          <View style={[card, { padding: 14, marginTop: 12 }]}>
+            <Text style={T.h3}>👟 Zapatos para limpiar ({limpiar.length})</Text>
+            {limpiar.map((x) => <Fila key={x.it.id} x={x} />)}
+          </View>
+        ) : null}
+        <Text style={[T.h2, { marginTop: 20 }]}>Cómo cuidar tu ropa</Text>
+        {[...new Set(items.map((x) => cuidadoDe(x)).filter(Boolean))].map((t) => (
+          <View key={t} style={[card, { padding: 12, marginTop: 8 }]}><Text style={{ color: C.ink, fontSize: 14, lineHeight: 20 }}>{t}</Text></View>
+        ))}
+        <Text style={[T.h2, { marginTop: 20 }]}>Trucos de limpieza</Text>
+        {GUIA.map(([t, d], i) => (
+          <Press key={t} onPress={() => setAbierta(abierta === i ? -1 : i)} style={[card, { padding: 12, marginTop: 8 }]}>
+            <Text selectable={false} style={{ color: C.ink, fontWeight: '700', fontSize: 15 }}>{t} {abierta === i ? '▲' : '▼'}</Text>
+            {abierta === i ? <FadeIn><Text style={{ color: C.ink, fontSize: 14, lineHeight: 21, marginTop: 6 }}>{d}</Text></FadeIn> : null}
+          </Press>
+        ))}
+      </ScrollView>
+    </Modal>
+  );
 }
 
 // ---------- Pantalla ----------
@@ -575,6 +637,13 @@ export default function Armario() {
   const [editando, setEditando] = useState(null);
   const [escaner, setEscaner] = useState(false);
   const [calendario, setCalendario] = useState(false);
+  const [diasCopia, setDiasCopia] = useState(0);
+  const [falta, setFalta] = useState(false);
+  const [cuidado, setCuidado] = useState(false);
+  const [lavadoMap, setLavadoMap] = useState({});
+  useEffect(() => { leerLavado().then(setLavadoMap); }, [cuidado]);
+  const porLavar = estadoLavado(items, diario, lavadoMap).filter((x) => x.toca).length;
+  useEffect(() => { ultimaCopia().then((d) => setDiasCopia(d === null ? 999 : d)); }, []);
 
   useEffect(() => { leerArmario().then((l) => { setItems(l); anotar({ prendas: { set: l.length } }); }); leer(KEY_DIARIO, []).then(setDiario); }, []);
 
@@ -585,7 +654,10 @@ export default function Armario() {
     setDiario(r.lista);
     anotar({ usos: 1, racha: { max: r.racha } });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    Alert.alert('✅ Anotado', r.racha > 1 ? `¡Llevas ${r.racha} días seguidos! 🔥` : 'Anoté tu outfit de hoy en el diario.');
+    const lav = await leerLavado();
+    const sucias = estadoLavado(items.filter((x) => ids.includes(x.id)), r.lista, lav).filter((x) => x.toca);
+    setLavadoMap(lav);
+    Alert.alert('✅ Anotado', (r.racha > 1 ? `¡Llevas ${r.racha} días seguidos! 🔥` : 'Anoté tu outfit de hoy en el diario.') + (sucias.length ? `\n\n🧺 Después de hoy toca ${sucias.some((x) => x.zapato) && sucias.length === 1 ? 'limpiar' : 'lavar'}: ${sucias.map((x) => x.it.nombre || x.it.cat).join(', ')}.` : ''));
   };
   const agregar = (it, esEdicion) => (esEdicion ? guardarLista(items.map((x) => (x.id === it.id ? it : x))) : guardarLista([it, ...items]));
   const borrar = (it) => Alert.alert('Borrar prenda', '¿Quieres quitar esta prenda de tu armario?', [
@@ -593,10 +665,10 @@ export default function Armario() {
     { text: 'Borrar', style: 'destructive', onPress: () => { if (it.uri) borrarFoto(it.uri); guardarLista(items.filter((x) => x.id !== it.id)); setVer(null); } },
   ]);
 
-  const respaldo = () => Alert.alert('Copia de seguridad', 'Guarda tu armario, tallas y looks en un archivo (por ejemplo en Google Drive), o recupéralos desde una copia.', [
+  const respaldo = () => Alert.alert('💾 Copia de seguridad', 'Guarda TODO (ropa con fotos, diario, looks, tallas, "Sobre ti", calendario y logros) en un archivo. Guárdalo en Google Drive para no perder nada.', [
     { text: 'Cancelar', style: 'cancel' },
-    { text: 'Recuperar', onPress: async () => { try { const it = await importar(); if (it) { setItems(it); Alert.alert('Listo', `Recuperé ${it.length} prendas.`); } } catch (e) { Alert.alert('Ups', e.message || 'No pude leer la copia.'); } } },
-    { text: 'Guardar copia', onPress: () => exportar(items).catch(() => Alert.alert('Ups', 'No pude crear la copia.')) },
+    { text: 'Recuperar', onPress: async () => { try { const r = await importarTodo(); if (r) { const l = await leerArmario(); setItems(l); leer(KEY_DIARIO, []).then(setDiario); Alert.alert('✅ Listo', `Recuperé ${r.prendas} prendas${r.todo ? ' y todo lo demás' : ''}. Cierra y abre la app para ver todo.`); } } catch (e) { Alert.alert('Ups', e.message || 'No pude leer la copia.'); } } },
+    { text: 'Guardar copia', onPress: () => exportarTodo().then(() => setDiasCopia(0)).catch(() => Alert.alert('Ups', 'No pude crear la copia.')) },
   ]);
 
   const lista = filtro === 'Todo' ? items : items.filter((i) => i.cat === filtro);
@@ -618,6 +690,12 @@ export default function Armario() {
             <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>💾 Copia</Text>
           </Press>
         </FadeIn>
+        {items.length && diasCopia >= 7 ? (
+          <FadeIn><Press onPress={respaldo} style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
+            <Text style={{ fontSize: 26 }}>💾</Text>
+            <Text selectable={false} style={{ flex: 1, color: C.ink, fontSize: 13 }}>{diasCopia >= 999 ? 'Todavía no has hecho una copia de tu armario.' : `Tu última copia fue hace ${diasCopia} días.`} Toca aquí para guardarla y no perder nada.</Text>
+          </Press></FadeIn>
+        ) : null}
 
         <FadeIn delay={40}>
           <Press onPress={() => setEscaner(true)} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
@@ -635,6 +713,11 @@ export default function Armario() {
           <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
           <Button title="📅" kind="light" onPress={() => setCalendario(true)} style={{ width: 56 }} />
         </FadeIn>
+        <FadeIn delay={115} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <Button title="🛍️ ¿Qué me falta?" kind="light" onPress={() => setFalta(true)} style={{ flex: 1 }} />
+          <Button title={porLavar ? `🧺 Cuidado (${porLavar})` : '🧺 Cuidado'} kind="light" onPress={() => setCuidado(true)} style={{ flex: 1 }} />
+        </FadeIn>
+        <FadeIn delay={125}><Olvidadas items={items} diario={diario} onVerOutfit={(x) => setCombos({ it: x.it, l: outfitsCon(x.it, items) })} /></FadeIn>
         <FadeIn delay={130}><Diario items={items} lista={diario} /></FadeIn>
         <FadeIn delay={160}><Tallas /></FadeIn>
 
@@ -683,6 +766,7 @@ export default function Armario() {
               <Text style={T.body}>{ver.cat} · {ver.colores && ver.colores.length > 1 ? ver.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '')).join(', ') : ver.color}</Text>
               {ver.colores && ver.colores.some((c, i) => i > 0 && c.tipo === 'evitar') ? <Text style={[T.small, { color: C.bad, textAlign: 'center' }]}>⚠️ Tiene detalles en colores que debes evitar cerca de la cara: {ver.colores.filter((c, i) => i > 0 && c.tipo === 'evitar').map((c) => c.name).join(', ')}.</Text> : null}
               <Text style={[T.body, { color: ver.other ? C.bad : C.good, fontWeight: '700', marginTop: 4 }]}>{ver.other ? 'No es de tu paleta: mejor lejos de la cara.' : '¡Es de tu paleta!'}</Text>
+              {cuidadoDe(ver) ? <Text style={[T.small, { marginTop: 10, alignSelf: 'stretch' }]}>{cuidadoDe(ver)}</Text> : null}
               {['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(ver.cat) ? (
                 <Button title="👔 Outfits con esta prenda" onPress={() => { setCombos({ it: ver, l: outfitsCon(ver, items) }); setVer(null); }} style={{ marginTop: 14, alignSelf: 'stretch' }} />
               ) : null}
@@ -698,6 +782,8 @@ export default function Armario() {
       </Modal>
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <QueMeFalta visible={falta} onClose={() => setFalta(false)} items={items} />
+      <Cuidado visible={cuidado} onClose={() => setCuidado(false)} items={items} diario={diario} />
       <Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} />
       <Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} />
       <Semana visible={semana} onClose={() => setSemana(false)} items={items} />
