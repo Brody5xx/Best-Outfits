@@ -42,6 +42,9 @@ const horaTxt = (h) => { if (h == null) return 'Apagado'; const H = Math.floor(h
 
 const nombreP = (p) => (p.nombre || p.color || p.cat || '').trim();
 // Arma el outfit de cada día de la próxima semana y programa un aviso por día con el outfit escrito
+const COLOR_PELO = [[null, 'Negro'], ['#3B2417', 'Castaño oscuro'], ['#6B4426', 'Castaño'], ['#A9794A', 'Castaño claro'], ['#D8B36A', 'Rubio'], ['#9A4A26', 'Pelirrojo'], ['#9A9A9A', 'Canoso']];
+const LENTES = [[null, 'Sin lentes'], ['redondos', 'Redondos'], ['cuadrados', 'Cuadrados']];
+const ESTATURAS = [['bajo', 'Bajo'], [null, 'Mediano'], ['alto', 'Alto']];
 export async function programarAviso(h) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   const conAgenda = await agendaActiva();
@@ -218,17 +221,17 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
             <View style={{ flex: 1 }}>
               <Text style={T.label}>Piel</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                {['#F1C9A5', '#E0B48C', '#C68E62', '#A86E4A', '#8A5A3C', '#5E3B26'].map((p) => (
+                {['#F6D7BE', '#F1C9A5', '#E8BC94', '#E0B48C', '#D3A077', '#C68E62', '#B57B52', '#A86E4A', '#8A5A3C', '#714630', '#5E3B26', '#47291A'].map((p) => (
                   <Press key={p} onPress={() => cambiar('perfil', { ...getPerfilMuneco(), piel: p })} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: p, borderWidth: getPerfilMuneco().piel === p ? 3 : 1, borderColor: getPerfilMuneco().piel === p ? C.ink : C.line }}><View /></Press>
                 ))}
               </View>
             </View>
           </View>
-          {(esMujer() ? [['pelo', 'Pelo', [['largo', 'Largo liso'], ['ondulado', 'Largo ondulado'], ['rizado', 'Largo rizado'], ['recogido', 'Recogido'], ['bob', 'Corto (bob)']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgada'], ['normal', 'Normal'], ['robusto', 'Con curvas']]]] : [['pelo', 'Pelo', [['rizado', 'Rizado corto'], ['fade', 'Fade'], ['corto', 'Corto liso'], ['rapado', 'Rapado'], ['largo', 'Largo']]], ['barba', 'Barba', [['candado', 'Candado'], ['completa', 'Completa'], ['sombra', 'Sombra'], ['ninguna', 'Sin barba']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgado'], ['normal', 'Normal'], ['robusto', 'Robusto']]]]).map(([k, t, ops]) => (
+          {(esMujer() ? [['pelo', 'Pelo', [['largo', 'Largo liso'], ['ondulado', 'Largo ondulado'], ['rizado', 'Largo rizado'], ['recogido', 'Recogido'], ['bob', 'Corto (bob)']]], ['colorPelo', 'Color del pelo', COLOR_PELO], ['lentes', 'Lentes', LENTES], ['estatura', 'Estatura', ESTATURAS], ['cuerpo', 'Cuerpo', [['delgado', 'Delgada'], ['normal', 'Normal'], ['robusto', 'Con curvas']]]] : [['pelo', 'Pelo', [['rizado', 'Rizado corto'], ['fade', 'Fade'], ['corto', 'Corto liso'], ['atras', 'Peinado hacia atrás'], ['afro', 'Afro'], ['twists', 'Twists / dreads'], ['rapado', 'Rapado'], ['calvo', 'Calvo'], ['largo', 'Largo']]], ['colorPelo', 'Color del pelo', COLOR_PELO], ['barba', 'Barba', [['candado', 'Candado'], ['completa', 'Completa'], ['larga', 'Larga'], ['sombra', 'Sombra'], ['chivo', 'Chivo'], ['bigote', 'Bigote'], ['ninguna', 'Sin barba']]], ['cuerpo', 'Cuerpo', [['delgado', 'Delgado'], ['normal', 'Normal'], ['atletico', 'Atlético'], ['robusto', 'Robusto']]], ['estatura', 'Estatura', ESTATURAS], ['lentes', 'Lentes', LENTES]]).map(([k, t, ops]) => (
             <View key={k} style={{ marginTop: 10 }}>
               <Text style={[T.label, { marginBottom: 6 }]}>{t}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {ops.map(([v, n]) => <Chip key={v} label={n} active={getPerfilMuneco()[k] === v} onPress={() => cambiar('perfil', { ...getPerfilMuneco(), [k]: v })} />)}
+                {ops.map(([v, n]) => <Chip key={String(v)} label={n} active={(getPerfilMuneco()[k] ?? null) === v} onPress={() => cambiar('perfil', { ...getPerfilMuneco(), [k]: v })} />)}
               </View>
             </View>
           ))}

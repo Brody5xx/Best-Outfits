@@ -689,15 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.28';
+export const VERSION_NOVEDADES = '1.29';
 const NOVEDADES = [
-  ['Muñeco más realista', 'Ahora tiene rodillas, codos, manos, cara con ojos, cejas y nariz, y la ropa cae como ropa de verdad.'],
-  ['Franela debajo del suéter', 'Con suéter o cárdigan te pongo una franela, camiseta o térmica debajo, y el muñeco la muestra por el cuello y el ruedo.'],
-  ['Muchas prendas nuevas', 'Franela, térmica, cuello V, suéter trenzado, parka, peacoat, impermeable, botas de nieve, guantes, corbata y más.'],
-  ['Nieve y frío extremo', 'Si va a nevar te pongo botas y abrigo, y te explico tus capas: debajo, en medio y afuera.'],
-  ['Cambio de temporada', 'Al empezar cada estación te digo qué guardar, qué sacar y qué te falta comprar.'],
-  ['Viajes', 'La maleta usa la estación del lugar al que vas, aunque el viaje sea en meses.'],
-  ['Estrellas', 'Califica cómo te sentiste con tu outfit; la app aprende lo que te hace sentir mejor.'],
+  ['Muñeco a tu medida', 'En Ajustes: 12 tonos de piel, color de pelo, afro, twists, peinado hacia atrás, calvo, más barbas, cuerpo atlético, estatura y lentes.'],
+  ['Muñeco con vida', 'Respira, parpadea y gira cuando cambias de outfit. Tócalo para verlo de espalda.'],
+  ['Estampados y telas', 'Marca si tu prenda es de rayas, cuadros, puntos, flores o camuflaje, y si es de mezclilla, lana, cuero o gamuza. La IA lo detecta sola y el muñeco lo dibuja.'],
+  ['Cómo te queda', 'Marca si la prenda es ajustada, regular u oversize, y el largo del pantalón. Te aviso si no combina.'],
+  ['Calendario', 'Todos los días del mes con lo que te pusiste, y cuáles repetiste.'],
+  ['Perfume y cuidado', 'Te digo qué perfume usar según la ocasión y el clima, y te recuerdo el corte de pelo antes de tus planes.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
@@ -856,4 +855,166 @@ export function Estrellas({ items, diario, onDiario }) {
 export function promedioEstrellas(diario) {
   const l = diario.filter((d) => d.estrellas);
   return l.length ? Math.round((l.reduce((s, d) => s + d.estrellas, 0) / l.length) * 10) / 10 : null;
+}
+
+// =====================================================================
+// v1.29
+// =====================================================================
+import { getPerfilMuneco } from './dibujos';
+
+// ---------- Calendario del mes ----------
+const DIAS_SEM = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+export function CalendarioMes({ visible, onClose, items, diario }) {
+  const [mes, setMes] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
+  const [fotos, setFotos] = useState({});
+  const [sel, setSel] = useState(null);
+  useEffect(() => { if (visible) { leer('diario:fotos', {}).then(setFotos); setSel(null); } }, [visible]);
+  const byId = useMemo(() => Object.fromEntries(items.map((x) => [x.id, x])), [items]);
+  const porDia = useMemo(() => { const m = {}; diario.forEach((d) => { if (!m[d.fecha]) m[d.fecha] = d; }); return m; }, [diario]);
+  const y = mes.getFullYear(), mo = mes.getMonth();
+  const dias = new Date(y, mo + 1, 0).getDate();
+  const vacios = new Date(y, mo, 1).getDay();
+  const celdas = [...Array(vacios).fill(null), ...Array.from({ length: dias }, (_, i) => hoyStr(new Date(y, mo, i + 1)))];
+  const delMes = celdas.filter(Boolean).map((f) => porDia[f]).filter(Boolean);
+  const claves = {};
+  delMes.forEach((d) => { const k = d.ids.filter((id) => ['Arriba', 'Abajo'].includes(byId[id]?.cat)).sort().join('|'); if (k) claves[k] = (claves[k] || 0) + 1; });
+  const repetidos = Object.values(claves).filter((n) => n > 1).length;
+  const S = Math.floor((W - 40 - 6 * 6) / 7);
+  const hoy = hoyStr();
+  const cambiarMes = (n) => { setMes(new Date(y, mo + n, 1)); setSel(null); Haptics.selectionAsync().catch(() => {}); };
+  const e = sel ? porDia[sel] : null;
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+          <Press onPress={() => cambiarMes(-1)} style={{ padding: 10 }}><Text selectable={false} style={{ fontSize: 22, color: C.ink }}>‹</Text></Press>
+          <Text style={[T.h2, { textTransform: 'capitalize' }]}>{mes.toLocaleDateString('es', { month: 'long', year: 'numeric' })}</Text>
+          <Press onPress={() => cambiarMes(1)} style={{ padding: 10 }}><Text selectable={false} style={{ fontSize: 22, color: C.ink }}>›</Text></Press>
+        </View>
+        <Text style={[T.small, { textAlign: 'center' }]}>{delMes.length} {delMes.length === 1 ? 'día anotado' : 'días anotados'}{repetidos ? ` · repetiste ${repetidos} ${repetidos === 1 ? 'outfit' : 'outfits'}` : delMes.length ? ' · sin repetir' : ''}</Text>
+        <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>{DIAS_SEM.map((d, i) => <Text key={i} style={{ width: S, textAlign: 'center', color: C.muted, fontSize: 12, fontWeight: '700' }}>{d}</Text>)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+          {celdas.map((f, i) => {
+            if (!f) return <View key={'v' + i} style={{ width: S, height: S * 1.25 }} />;
+            const d = porDia[f];
+            const foto = fotos[f];
+            const ps = d ? d.ids.map((id) => byId[id]).filter(Boolean) : [];
+            const rep = d && claves[d.ids.filter((id) => ['Arriba', 'Abajo'].includes(byId[id]?.cat)).sort().join('|')] > 1;
+            return (
+              <FadeIn key={f} delay={Math.min(i * 12, 400)}>
+                <Press onPress={() => setSel(sel === f ? null : f)} style={{ width: S, height: S * 1.25, borderRadius: 10, overflow: 'hidden', backgroundColor: d ? C.chip : 'transparent', borderWidth: f === hoy || sel === f ? 2 : 1, borderColor: sel === f ? C.accent : f === hoy ? C.ink : C.line }}>
+                  {foto ? <Image source={{ uri: foto }} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+                  {!foto && ps.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }}>{ps.filter((x) => ['Arriba', 'Abajo', 'Zapatos'].includes(x.cat)).slice(0, 3).map((x) => <View key={x.id} style={{ width: S * 0.5, height: S * 0.2, borderRadius: 3, backgroundColor: x.hex }} />)}</View> : null}
+                  <Text selectable={false} style={{ position: 'absolute', top: 2, left: 4, fontSize: 11, fontWeight: '700', color: foto ? '#fff' : C.ink }}>{Number(f.slice(8))}</Text>
+                  {rep ? <View style={{ position: 'absolute', right: 3, top: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: C.warn }} /> : null}
+                  {d?.estrellas ? <Text selectable={false} style={{ position: 'absolute', bottom: 1, right: 3, fontSize: 10, color: foto ? '#fff' : C.muted }}>{d.estrellas}/5</Text> : null}
+                </Press>
+              </FadeIn>
+            );
+          })}
+        </View>
+        <Text style={[T.small, { marginTop: 8 }]}>El punto naranja marca los outfits que repetiste este mes.</Text>
+        {sel ? (
+          <FadeIn style={[card, { padding: 14, marginTop: 12 }]}>
+            <Text style={T.h3}>{fechaTxt(sel)}</Text>
+            {e ? <ScrollView horizontal style={{ marginTop: 8 }}>{fotos[sel] ? <Image source={{ uri: fotos[sel] }} style={{ width: 70, height: 82, borderRadius: 10, marginRight: 8 }} /> : null}{e.ids.map((id) => byId[id]).filter(Boolean).map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={70} h={82} /></View>)}</ScrollView> : <Text style={[T.body, { marginTop: 6 }]}>No anotaste outfit este día.</Text>}
+          </FadeIn>
+        ) : null}
+      </ScrollView>
+    </Modal>
+  );
+}
+
+// ---------- Perfume y cuidado personal ----------
+export const K_PERFUMES = 'perfumes:lista';
+export const K_CPERSONAL = 'cuidado:personal';
+const FAMILIAS = [['fresca', 'Fresca / cítrica'], ['acuatica', 'Acuática'], ['amaderada', 'Amaderada'], ['especiada', 'Especiada / intensa'], ['dulce', 'Dulce / vainilla'], ['floral', 'Floral']];
+const nombreFam = (k) => (FAMILIAS.find((x) => x[0] === k) || [, k])[1];
+export function perfumePara(ocasion, temp, lista = []) {
+  if (ocasion === 'gym') return { texto: 'Para el gym, mejor sin perfume: solo desodorante.' };
+  const calor = temp != null && temp >= 24, frio = temp != null && temp < 12;
+  const noche = ['noche', 'cita'].includes(ocasion);
+  const quiero = noche ? (calor ? ['amaderada', 'fresca', 'acuatica'] : ['especiada', 'dulce', 'amaderada']) : ocasion === 'trabajo' ? (frio ? ['amaderada', 'fresca'] : ['fresca', 'acuatica', 'amaderada']) : calor ? ['fresca', 'acuatica', 'floral'] : frio ? ['amaderada', 'especiada', 'dulce'] : ['fresca', 'amaderada', 'floral'];
+  const sprays = ocasion === 'trabajo' ? '1 o 2 atomizadas' : noche ? (calor ? '2 atomizadas' : '3 atomizadas') : calor ? '1 o 2 atomizadas' : '2 o 3 atomizadas';
+  const donde = 'en el cuello y las muñecas, sin frotar';
+  const p = lista.map((x) => ({ x, i: quiero.indexOf(x.familia) })).filter((y) => y.i >= 0).sort((a, b) => a.i - b.i)[0]?.x;
+  if (p) return { texto: `Perfume: ${p.nombre} (${nombreFam(p.familia).toLowerCase()}). ${sprays[0].toUpperCase() + sprays.slice(1)} ${donde}.`, perfume: p };
+  return { texto: `Perfume: uno de olor ${nombreFam(quiero[0]).toLowerCase()}. ${sprays[0].toUpperCase() + sprays.slice(1)} ${donde}.` };
+}
+export function PerfumeHoy({ ocasion, temp }) {
+  const [l, setL] = useState([]);
+  useEffect(() => { leer(K_PERFUMES, []).then(setL); }, [ocasion]);
+  const r = perfumePara(ocasion, temp, l);
+  return <Text style={[T.small, { marginTop: 4 }]}>{r.texto}</Text>;
+}
+const diasEntre = (a, b = Date.now()) => Math.floor((b - a) / 86400000);
+export function CuidadoPersonalAviso({ onAbrir }) {
+  const [c, setC] = useState(null);
+  const [plan, setPlan] = useState(null);
+  useEffect(() => {
+    leer(K_CPERSONAL, {}).then(setC);
+    leer(K_PLANES, []).then((l) => { const hoy = hoyStr(); const lim = hoyStr(new Date(Date.now() + 4 * 86400000)); setPlan(l.find((p) => p.fecha > hoy && p.fecha <= lim) || null); });
+  }, []);
+  if (!c) return null;
+  const pm = getPerfilMuneco();
+  const conBarba = pm.genero !== 'mujer' && pm.barba && pm.barba !== 'ninguna';
+  const cada = (c.cadaSemanas || 3) * 7;
+  const sinCorte = c.ultimoCorte ? diasEntre(c.ultimoCorte) : null;
+  const toca = sinCorte != null && sinCorte >= cada;
+  const manana = plan && plan.fecha === hoyStr(new Date(Date.now() + 86400000));
+  const msgs = [];
+  if (plan && (sinCorte == null || sinCorte >= 7)) msgs.push(`Tu plan "${plan.titulo}" es el ${fechaTxt(plan.fecha)}: córtate el pelo antes${conBarba ? ' y arréglate la barba' : ''}.`);
+  else if (toca) msgs.push(`Te toca corte de pelo: hace ${Math.floor(sinCorte / 7)} semanas del último.`);
+  if (manana) msgs.push('Mañana es tu plan: esta noche plancha la ropa, limpia los zapatos y déjalo todo listo.');
+  if (!msgs.length) return null;
+  const corte = async () => { const n = { ...c, ultimoCorte: Date.now() }; setC(n); await guardar(K_CPERSONAL, n); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.label}>Cuidado personal</Text>
+      {msgs.map((m) => <Text key={m} style={[T.body, { marginTop: 4 }]}>{m}</Text>)}
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        {toca || (plan && (sinCorte == null || sinCorte >= 7)) ? <Button title="Ya me corté" kind="light" onPress={corte} style={{ flex: 1 }} /> : null}
+        <Button title="Ajustar" kind="light" onPress={onAbrir} style={{ flex: 1 }} />
+      </View>
+    </FadeIn>
+  );
+}
+export function PerfumesCuidado({ visible, onClose }) {
+  const [l, setL] = useState([]);
+  const [c, setC] = useState({});
+  const [nombre, setNombre] = useState('');
+  const [fam, setFam] = useState('fresca');
+  useEffect(() => { if (visible) { leer(K_PERFUMES, []).then(setL); leer(K_CPERSONAL, {}).then(setC); } }, [visible]);
+  const agregar = async () => { if (!nombre.trim()) return; const n = [...l, { id: Date.now().toString(36), nombre: nombre.trim(), familia: fam }]; setL(n); setNombre(''); await guardar(K_PERFUMES, n); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
+  const quitar = async (p) => { const n = l.filter((x) => x.id !== p.id); setL(n); await guardar(K_PERFUMES, n); };
+  const cambiarC = async (k, v) => { const n = { ...c, [k]: v }; setC(n); await guardar(K_CPERSONAL, n); Haptics.selectionAsync().catch(() => {}); };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Perfume y cuidado</Text>
+        <View style={[card, { padding: 14, marginTop: 14 }]}>
+          <Text style={T.h3}>Tus perfumes</Text>
+          <Text style={T.small}>Agrégalos y cada día te digo cuál usar según la ocasión y el clima.</Text>
+          {l.map((p) => (
+            <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+              <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '600' }}>{p.nombre}</Text><Text style={T.small}>{nombreFam(p.familia)}</Text></View>
+              <Press onPress={() => quitar(p)} style={{ padding: 6 }}><Text selectable={false} style={{ color: C.muted, fontSize: 13 }}>Quitar</Text></Press>
+            </View>
+          ))}
+          <TextInput value={nombre} onChangeText={setNombre} placeholder="Nombre del perfume" placeholderTextColor={C.muted} style={{ backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 10, color: C.ink, marginTop: 12 }} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{FAMILIAS.map(([k, n]) => <Chip key={k} label={n} active={fam === k} onPress={() => setFam(k)} />)}</View>
+          <Button title="Agregar perfume" onPress={agregar} disabled={!nombre.trim()} style={{ marginTop: 8 }} />
+        </View>
+        <View style={[card, { padding: 14, marginTop: 14 }]}>
+          <Text style={T.h3}>Corte de pelo</Text>
+          <Text style={T.small}>{c.ultimoCorte ? `Último corte: hace ${diasEntre(c.ultimoCorte)} días.` : 'Todavía no me has dicho cuándo te cortaste.'}</Text>
+          <Button title="Me corté hoy" kind="light" onPress={() => cambiarC('ultimoCorte', Date.now())} style={{ marginTop: 8 }} />
+          <Text style={[T.label, { marginTop: 12 }]}>Avísame cada</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>{[2, 3, 4, 6].map((n) => <Chip key={n} label={`${n} semanas`} active={(c.cadaSemanas || 3) === n} onPress={() => cambiarC('cadaSemanas', n)} />)}</View>
+        </View>
+      </ScrollView>
+    </Modal>
+  );
 }

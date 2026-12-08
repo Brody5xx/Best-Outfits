@@ -49,6 +49,7 @@ export function setPerfilMuneco(p) { PERFIL = { ...PERFIL, ...(p || {}) }; }
 export function resetPerfilMuneco() { PERFIL = { piel: '#C68E62', pelo: 'rizado', barba: 'candado', cuerpo: 'normal' }; }
 export const getPerfilMuneco = () => PERFIL;
 const PELO = '#1E1611';
+let ESPALDA = false;
 const SUELA = '#F2EEE6';
 
 // ------------------------------------------------------------ Prendas sueltas (caja 100 x 100)
@@ -471,6 +472,7 @@ function prendaBase(tipo, hex, hex2, extra = {}) {
 const MANGA_LARGA = ['oxford', 'camisa', 'sueter', 'quarterzip', 'overshirt', 'blazer', 'hoodie'];
 
 export function muneco(ropa) {
+  ESPALDA = !!(ropa && ropa._vista === 'espalda');
   if (ropa && ropa._perfil) {
     // muñeco de OTRA persona (por ejemplo al combinar outfits entre perfiles)
     const antes = PERFIL;
@@ -506,18 +508,64 @@ const BASE_MUNECO = {
   leggings: ['jeans', { ancho: -3, liso: true }], botines: ['botas', {}], 'botas-altas': ['botas', { altas: true }], mules: ['mocasines', {}], bailarinas: ['mocasines', { plano: true }],
 };
 // Cuerpo de la prenda (con cintura) y mangas con caída, como ropa de verdad
-function torso(hex, st, dx, manga, h2, sinMangas) {
+function torsoD(dx, manga, h2, sinMangas) {
   const k = Math.max(dx, 0) * 1.2;
   const mid = (68 + h2) / 2;
-  const out = [['path', { d: `M40 52 Q60 47 80 52 Q${82 + dx} 58 ${83 + dx} 68 Q${81.6 + dx} ${mid} ${82 + dx} ${h2} L${38 - dx} ${h2} Q${38.4 - dx} ${mid} ${37 - dx} 68 Q${38 - dx} 58 40 52 Z`, fill: hex, stroke: st, strokeWidth: 1.5, strokeLinejoin: 'round' }]];
-  if (!sinMangas && manga > 68) {
-    const m2 = (60 + manga) / 2;
-    out.push(['path', { d: `M79 52 L${95 + dx} ${60 + k} Q${97.6 + dx} ${m2} ${96.2 + dx} ${manga} L${84.4 + dx} ${manga} Q${85.2 + dx} ${(68 + manga) / 2} ${83 + dx} 68 Z`, fill: hex, stroke: st, strokeWidth: 1.4, strokeLinejoin: 'round' }]);
-    out.push(['path', { d: `M41 52 L${25 - dx} ${60 + k} Q${22.4 - dx} ${m2} ${23.8 - dx} ${manga} L${35.6 - dx} ${manga} Q${34.8 - dx} ${(68 + manga) / 2} ${37 - dx} 68 Z`, fill: hex, stroke: st, strokeWidth: 1.4, strokeLinejoin: 'round' }]);
+  const m2 = (60 + manga) / 2;
+  const w = PERFIL.cuerpo === 'atletico' ? 3.2 : 0;
+  const body = `M40 52 Q60 47 80 52 Q${82 + dx} 58 ${83 + dx} 68 Q${81.6 + dx - w} ${mid} ${82 + dx - w * 0.6} ${h2} L${38 - dx + w * 0.6} ${h2} Q${38.4 - dx + w} ${mid} ${37 - dx} 68 Q${38 - dx} 58 40 52 Z`;
+  const mangas = !sinMangas && manga > 68 ? [
+    `M79 52 L${95 + dx} ${60 + k} Q${97.6 + dx} ${m2} ${96.2 + dx} ${manga} L${84.4 + dx} ${manga} Q${85.2 + dx} ${(68 + manga) / 2} ${83 + dx} 68 Z`,
+    `M41 52 L${25 - dx} ${60 + k} Q${22.4 - dx} ${m2} ${23.8 - dx} ${manga} L${35.6 - dx} ${manga} Q${34.8 - dx} ${(68 + manga) / 2} ${37 - dx} 68 Z`,
+  ] : [];
+  return { body, mangas };
+}
+function torso(hex, st, dx, manga, h2, sinMangas) {
+  const { body, mangas } = torsoD(dx, manga, h2, sinMangas);
+  const out = [['path', { d: body, fill: hex, stroke: st, strokeWidth: 1.5, strokeLinejoin: 'round' }]];
+  if (mangas.length) {
+    mangas.forEach((d) => out.push(['path', { d, fill: hex, stroke: st, strokeWidth: 1.4, strokeLinejoin: 'round' }]));
   } else if (sinMangas) {
     out.push(L(`M${83 + dx} 66 Q${80 + dx} 62 79 54 M${37 - dx} 66 Q${40 - dx} 62 41 54`, st, 1.2));
   }
   return out;
+}
+// 🎨 Estampados y telas: se dibujan dentro de la prenda (recortados a su forma)
+let CLIPN = 0;
+function azar(semilla) { let x = semilla % 2147483647 || 7; return () => ((x = (x * 16807) % 2147483647) / 2147483647); }
+export function patron(d, hex, est, tela, box) {
+  if (!est && !tela) return [];
+  const [x1, y1, x2, y2] = box;
+  const it = [];
+  const claro = luz(hex) > 55;
+  const c = claro ? sombra(hex, 0.38) : luzColor(hex, 0.42);
+  const c2 = claro ? sombra(hex, 0.2) : luzColor(hex, 0.24);
+  const rnd = azar(parseInt(hex.slice(1), 16) + (est || '').length * 97 + (tela || '').length * 13);
+  if (est === 'rayas') for (let y = y1 + 3; y < y2; y += 6) it.push(R(x1, y, x2 - x1, 2.2, c, { plano: true }));
+  if (est === 'rayas-v') for (let x = x1 + 2; x < x2; x += 5) it.push(R(x, y1, 1.4, y2 - y1, c, { plano: true }));
+  if (est === 'cuadros') {
+    for (let x = x1 + 2; x < x2; x += 9) it.push(R(x, y1, 3, y2 - y1, c, { opacity: 0.5, plano: true }));
+    for (let y = y1 + 2; y < y2; y += 9) it.push(R(x1, y, x2 - x1, 3, c, { opacity: 0.5, plano: true }));
+    for (let x = x1 + 6.5; x < x2; x += 9) it.push(R(x, y1, 0.6, y2 - y1, c2, { plano: true }));
+  }
+  if (est === 'puntos') for (let y = y1 + 3, f = 0; y < y2; y += 6, f++) for (let x = x1 + (f % 2 ? 5 : 2); x < x2; x += 6) it.push(O(x, y, 1, c, { plano: true }));
+  if (est === 'flores') for (let y = y1 + 6, f = 0; y < y2; y += 12, f++) for (let x = x1 + (f % 2 ? 9 : 3); x < x2; x += 12) {
+    [0, 72, 144, 216, 288].forEach((g) => it.push(O(x + 2.2 * Math.cos((g * Math.PI) / 180), y + 2.2 * Math.sin((g * Math.PI) / 180), 1.6, c, { plano: true })));
+    it.push(O(x, y, 1, claro ? '#E8C25A' : '#F3E2A0', { plano: true }));
+  }
+  if (est === 'camuflaje') {
+    const tonos = [sombra(hex, 0.3), luzColor(hex, 0.22), sombra(hex, 0.55)];
+    for (let i = 0; i < 26; i++) { const x = x1 + rnd() * (x2 - x1), y = y1 + rnd() * (y2 - y1); it.push(['ellipse', { cx: x, cy: y, rx: 3 + rnd() * 5, ry: 2 + rnd() * 3.5, fill: tonos[i % 3], opacity: 0.85, plano: true }]); }
+  }
+  if (tela === 'mezclilla') for (let x = x1 - (y2 - y1); x < x2; x += 2.6) it.push(L(`M${x} ${y2} L${x + (y2 - y1)} ${y1}`, c2, 0.4, { opacity: 0.35 }));
+  if (tela === 'punto') for (let x = x1 + 1; x < x2; x += 2.4) it.push(L(`M${x} ${y1} L${x} ${y2}`, c2, 0.5, { opacity: 0.35 }));
+  if (tela === 'lana') for (let i = 0; i < 90; i++) it.push(O(x1 + rnd() * (x2 - x1), y1 + rnd() * (y2 - y1), 0.45, rnd() > 0.5 ? c2 : luzColor(hex, 0.3), { opacity: 0.55, plano: true }));
+  if (tela === 'gamuza') for (let i = 0; i < 70; i++) it.push(O(x1 + rnd() * (x2 - x1), y1 + rnd() * (y2 - y1), 0.6, luzColor(hex, 0.18), { opacity: 0.4, plano: true }));
+  if (tela === 'lino') for (let i = 0; i < 28; i++) { const x = x1 + rnd() * (x2 - x1), y = y1 + rnd() * (y2 - y1); it.push(L(`M${x} ${y} L${x + 3 + rnd() * 6} ${y + 0.3}`, c2, 0.5, { opacity: 0.45 })); }
+  if (tela === 'cuero') it.push(L(`M${x1 + 4} ${y1 + 6} Q${x1 + 7} ${(y1 + y2) / 2} ${x1 + 5} ${y2 - 4}`, '#FFFFFF', 1.6, { opacity: 0.22 }), L(`M${x2 - 6} ${y1 + 8} Q${x2 - 9} ${(y1 + y2) / 2} ${x2 - 7} ${y2 - 6}`, '#FFFFFF', 1.2, { opacity: 0.16 }));
+  if (tela === 'satin') it.push(['path', { d: `M${x1} ${y1 + 10} L${x1 + 14} ${y1} L${x1 + 24} ${y1} L${x1} ${y1 + 26} Z`, fill: '#FFFFFF', opacity: 0.18, plano: true }]);
+  if (!it.length) return [];
+  return [['clip', { id: 'cl' + (CLIPN++ % 100000), d, items: it }]];
 }
 function normal(p) {
   if (!p || !BASE_MUNECO[p.tipo]) return p;
@@ -527,6 +575,10 @@ function normal(p) {
 function normalizar(ropa) {
   const r = { ...ropa, arriba: normal(ropa.arriba), abajo: normal(ropa.abajo), zapatos: normal(ropa.zapatos), encima: normal(ropa.encima), debajo: normal(ropa.debajo) };
   if (r.arriba?.oversize && !r.ajuste) r.ajuste = 'grande';
+  if (r.arriba?.fit === 'oversize' && !r.ajuste) r.ajuste = 'grande';
+  if (r.arriba?.fit === 'ajustado' && !r.ajuste) r.ajuste = 'apretado';
+  if (r.abajo?.largoP && !r.largo) r.largo = r.abajo.largoP === 'tobillo' ? 'corto' : r.abajo.largoP === 'apilado' ? 'largo' : undefined;
+  if (r.abajo?.fit) r.abajo = { ...r.abajo, ancho: (r.abajo.ancho || 0) + (r.abajo.fit === 'ancho' ? 4 : r.abajo.fit === 'ajustado' ? -2.5 : 0) };
   if (r.arriba?.mangaLarga) r.mangaLargaPolo = true;
   if (r.arriba?.fuera && r.dentro == null) r.dentro = false;
   return r;
@@ -601,6 +653,7 @@ function munecoBase(ropa0) {
     out.push(L('M33 239 Q44 234 56 236 M64 236 Q76 234 87 239', z.hex2, 2.6));
     out.push(R(53, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }), R(62, z.alto ? 224 : 233, 5, 8, z.hex2, { rx: 1 }));
   }
+  if ((z.tela === 'cuero' || (!z.tela && ['mocasines', 'derby', 'botas'].includes(z.tipo))) && z.tela !== 'gamuza') out.push(L('M33.5 237.5 Q37 235.2 41.5 235 M86.5 237.5 Q83 235.2 78.5 235', '#FFFFFF', 1.1, { opacity: 0.38 }));
   if (z.tipo === 'tenis' && !z.alto) out.push(L('M45 234.5 L53 233.6 M44 237 L53.5 236 M75 234.5 L67 233.6 M76 237 L66.5 236', z.hex2 || sombra(z.hex, 0.3), 0.9));
   if (z.tipo === 'mocasines' && !z.plano) out.push(L('M40 236.5 Q47 233.5 55 235.5 M65 235.5 Q73 233.5 80 236.5', sombra(z.hex, 0.35), 1));
   if (z.tipo === 'botas') out.push(L('M44 226 L54 226 M66 226 L76 226', sombra(z.hex, 0.3), 1), L('M33 238 Q36 236 40 236 M87 238 Q84 236 80 236', luzColor(z.hex, 0.25), 0.8));
@@ -612,8 +665,10 @@ function munecoBase(ropa0) {
   const ps = borde(ab.hex);
   const aw = ab.ancho || 0;
   out.push(['path', { d: `M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, fill: ab.hex, stroke: ps, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
-  // bragueta, bolsillos y arrugas en la rodilla y el ruedo
-  out.push(L(`M60 ${cintura + 2} L60 ${cintura + 16}`, ps, 0.9), L(`M42.5 ${cintura + 2} Q46.5 ${cintura + 8} 41.2 ${cintura + 15} M77.5 ${cintura + 2} Q73.5 ${cintura + 8} 78.8 ${cintura + 15}`, ps, 0.9));
+  out.push(...patron(`M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, ab.hex, ab.est, ab.tela || (ab.tipo === 'jeans' ? 'mezclilla' : undefined), [30, cintura, 90, fin]));
+  // bragueta, bolsillos y arrugas en la rodilla y el ruedo (de espalda: bolsillos de atrás)
+  if (ESPALDA) out.push(R(44, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }), R(65, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }));
+  else out.push(L(`M60 ${cintura + 2} L60 ${cintura + 16}`, ps, 0.9), L(`M42.5 ${cintura + 2} Q46.5 ${cintura + 8} 41.2 ${cintura + 15} M77.5 ${cintura + 2} Q73.5 ${cintura + 8} 78.8 ${cintura + 15}`, ps, 0.9));
   if (fin > 200) out.push(L(`M43 191 Q48 194 54 191.5 M66 191.5 Q72 194 77 191`, sombra(ab.hex, 0.28), 0.9), L(`M44 ${fin - 6} Q49 ${fin - 9.5} 55 ${fin - 6} M65 ${fin - 6} Q71 ${fin - 9.5} 76 ${fin - 6}`, sombra(ab.hex, 0.22), 0.8));
   if (ab.cordon) out.push(L(`M57 ${cintura + 2} L55 ${cintura + 14} M63 ${cintura + 2} L65 ${cintura + 14}`, '#EFE6D2', 1.3));
   if (ab.pliegues) out.push(L(`M46 ${cintura + 2} L47 ${cintura + 18} M74 ${cintura + 2} L73 ${cintura + 18}`, ps, 1));
@@ -646,10 +701,11 @@ function munecoBase(ropa0) {
   out.push(['ellipse', { cx: 43.6 - ex, cy: 29.5, rx: 2.7, ry: 4.3, fill: piel }], ['ellipse', { cx: 76.4 + ex, cy: 29.5, rx: 2.7, ry: 4.3, fill: piel }]);
   out.push(L(`M${43.4 - ex} 27.5 Q${42.4 - ex} 29.5 ${43.6 - ex} 31.6 M${76.6 + ex} 27.5 Q${77.6 + ex} 29.5 ${76.4 + ex} 31.6`, sombra(piel, 0.3), 0.8));
   out.push(['path', { d: `M${44 - ex} 27 Q${44 - ex} 10 60 10 Q${76 + ex} 10 ${76 + ex} 27 Q${76 + ex} 37 ${69 + ex / 2} 42 Q64.5 45.6 60 45.6 Q55.5 45.6 ${51 - ex / 2} 42 Q${44 - ex} 37 ${44 - ex} 27 Z`, fill: piel }]);
+  const PC = PERFIL.colorPelo || PELO;
   const pelo = PERFIL.pelo;
   const mujer = PERFIL.genero === 'mujer';
   if (mujer) {
-    const pc = PERFIL.colorPelo || PELO;
+    const pc = PC;
     if (pelo === 'recogido') {
       out.push(['path', { d: 'M44 28 Q43 10 60 10 Q77 10 76 28 Q72 16 60 17 Q48 16 44 28 Z', fill: pc, plano: true }], O(60, 7, 7, pc, { plano: true }));
     } else if (pelo === 'bob') {
@@ -660,28 +716,50 @@ function munecoBase(ropa0) {
       out.push(['path', { d: 'M43 34 Q42 9 60 9 Q78 9 77 34 Q74 18 62 17 Q54 22 46 22 Q44 27 43 34 Z', fill: pc, plano: true }]);
       if (pelo === 'rizado' || pelo === 'ondulado') [40, 80].forEach((x) => [40, 52, 64].forEach((y) => out.push(O(x + (x < 60 ? -1 : 1), y, pelo === 'rizado' ? 4.2 : 3, pc, { plano: true }))));
     }
-  } else if (pelo === 'rapado') out.push(['path', { d: 'M44.5 25 Q45 11 60 11 Q75 11 75.5 25 Q72 17 60 17 Q48 17 44.5 25 Z', fill: PELO, opacity: 0.55, plano: true }]);
-  else if (pelo === 'largo') out.push(['path', { d: 'M42 40 Q40 8 60 8 Q80 8 78 40 L74 40 Q74 20 60 19 Q46 20 46 40 Z', fill: PELO, plano: true }]);
+  } else if (pelo === 'calvo') out.push(['ellipse', { cx: 55, cy: 15, rx: 5, ry: 2.2, fill: '#FFFFFF', opacity: 0.18, plano: true }]);
+  else if (pelo === 'rapado') out.push(['path', { d: 'M44.5 25 Q45 11 60 11 Q75 11 75.5 25 Q72 17 60 17 Q48 17 44.5 25 Z', fill: PC, opacity: 0.55, plano: true }]);
+  else if (pelo === 'afro') { out.push(['path', { d: 'M40 30 Q34 2 60 1 Q86 2 80 30 Q77 17 60 17 Q43 17 40 30 Z', fill: PC, plano: true }]); [[44, 8], [52, 3.5], [60, 2], [68, 3.5], [76, 8], [40, 18], [80, 18]].forEach(([x, y]) => out.push(O(x, y, 5, PC, { plano: true }))); }
+  else if (pelo === 'twists') { out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q72 17 60 18 Q48 17 44 27 Z', fill: PC, plano: true }]); [46, 50, 54, 58, 62, 66, 70, 74].forEach((x, i) => out.push(L(`M${x} ${10 + (i % 2)} Q${x + (x < 60 ? -2 : 2)} ${16} ${x + (x < 60 ? -3 : 3)} ${x < 50 || x > 70 ? 30 : 15}`, PC, 3.2))); }
+  else if (pelo === 'atras') out.push(['path', { d: 'M44 26 Q43 8 60 8 Q77 8 76 26 Q73 15 60 14.5 Q47 15 44 26 Z', fill: PC, plano: true }], L('M50 10.5 Q60 9 70 10.5 M48 13 Q60 11.5 72 13', luzColor(PC, 0.25), 0.6));
+  else if (pelo === 'largo') out.push(['path', { d: 'M42 40 Q40 8 60 8 Q80 8 78 40 L74 40 Q74 20 60 19 Q46 20 46 40 Z', fill: PC, plano: true }]);
   else {
-    out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q72 17 60 18 Q48 17 44 27 Z', fill: PELO, plano: true }]);
-    if (pelo === 'rizado') [46, 51, 56, 61, 66, 71, 74].forEach((x, i) => out.push(O(x, i % 2 ? 11.5 : 13, 3.3, PELO, { plano: true })));
-    if (pelo === 'fade') out.push(['path', { d: 'M44 27 Q44 22 46 19 L46 27 Z M76 27 Q76 22 74 19 L74 27 Z', fill: PELO, opacity: 0.4, plano: true }]);
+    out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q72 17 60 18 Q48 17 44 27 Z', fill: PC, plano: true }]);
+    if (pelo === 'rizado') [46, 51, 56, 61, 66, 71, 74].forEach((x, i) => out.push(O(x, i % 2 ? 11.5 : 13, 3.3, PC, { plano: true })));
+    if (pelo === 'fade') out.push(['path', { d: 'M44 27 Q44 22 46 19 L46 27 Z M76 27 Q76 22 74 19 L74 27 Z', fill: PC, opacity: 0.4, plano: true }]);
   }
+  if (ESPALDA) {
+    // de espalda: el pelo cubre la nuca (si hay pelo)
+    if (!['calvo'].includes(pelo)) out.push(['path', { d: 'M44 27 Q44 9 60 9 Q76 9 76 27 Q76 37 70 41 Q60 44 50 41 Q44 37 44 27 Z', fill: mujer ? PC : PC, opacity: pelo === 'rapado' ? 0.55 : 1, plano: true }]);
+    if (mujer && !['bob', 'recogido'].includes(pelo)) out.push(['path', { d: 'M40 30 Q38 8 60 8 Q82 8 80 30 L84 76 Q72 82 60 80 Q48 82 36 76 Z', fill: PC, plano: true }]);
+  } else {
   // ojos (blanco, iris y brillo), cejas, nariz y boca
   out.push(['ellipse', { cx: 54, cy: 29, rx: 2.5, ry: 1.55, fill: '#FAF6F0', plano: true }], ['ellipse', { cx: 66, cy: 29, rx: 2.5, ry: 1.55, fill: '#FAF6F0', plano: true }]);
   out.push(O(54.3, 29, 1.2, '#3A2618', { plano: true }), O(66.3, 29, 1.2, '#3A2618', { plano: true }), O(54.75, 28.55, 0.38, '#FFFFFF', { plano: true }), O(66.75, 28.55, 0.38, '#FFFFFF', { plano: true }));
   out.push(L('M51.5 27.9 Q54 26.9 56.5 27.9 M63.5 27.9 Q66 26.9 68.5 27.9', sombra(piel, 0.3), 0.6));
-  out.push(L(mujer ? 'M51 25.4 Q54 24 57 25.2 M63 25.2 Q66 24 69 25.4' : 'M50.6 25.6 Q54 23.8 57.5 25 M62.5 25 Q66 23.8 69.4 25.6', mujer ? PERFIL.colorPelo || PELO : PELO, mujer ? 0.9 : 1.5));
+  out.push(L(mujer ? 'M51 25.4 Q54 24 57 25.2 M63 25.2 Q66 24 69 25.4' : 'M50.6 25.6 Q54 23.8 57.5 25 M62.5 25 Q66 23.8 69.4 25.6', mujer ? PERFIL.colorPelo || PC : PC, mujer ? 0.9 : 1.5));
   out.push(L('M60 29.5 Q58.4 33.4 59 34.3 Q60.3 35 61.7 34.1', sombra(piel, 0.32), 1));
   out.push(L('M56.4 37.8 Q60 39.9 63.6 37.8', mujer ? '#A0453F' : sombra(piel, 0.45), mujer ? 1.9 : 1.3), L('M57.8 40.2 Q60 41 62.2 40.2', sombra(piel, 0.15), 0.6));
   if (mujer) out.push(L('M51.5 27 L52.5 25.8 M68.5 27 L67.5 25.8', '#2B1E16', 0.9));
   const barba = mujer ? 'ninguna' : PERFIL.barba;
   if (barba === 'candado') {
-    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PELO, opacity: 0.85, plano: true }]);
-    out.push(['path', { d: 'M53.5 36.5 Q54 42.5 60 43.6 Q66 42.5 66.5 36.5 Q64.5 40.5 60 40.8 Q55.5 40.5 53.5 36.5 Z', fill: PELO, opacity: 0.85, plano: true }]);
+    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PC, opacity: 0.85, plano: true }]);
+    out.push(['path', { d: 'M53.5 36.5 Q54 42.5 60 43.6 Q66 42.5 66.5 36.5 Q64.5 40.5 60 40.8 Q55.5 40.5 53.5 36.5 Z', fill: PC, opacity: 0.85, plano: true }]);
+  } else if (barba === 'bigote') {
+    out.push(['path', { d: 'M54 34.3 Q60 32.4 66 34.3 L65.6 36 Q60 34.6 54.4 36 Z', fill: PC, opacity: 0.9, plano: true }]);
+  } else if (barba === 'chivo') {
+    out.push(['path', { d: 'M56 39.5 Q56 44.5 60 45 Q64 44.5 64 39.5 Q62 41.2 60 41.2 Q58 41.2 56 39.5 Z', fill: PC, opacity: 0.88, plano: true }]);
+  } else if (barba === 'larga') {
+    out.push(['path', { d: 'M44.5 29 Q45 46 60 52 Q75 46 75.5 29 Q73 38 66 39.5 Q60 41 54 39.5 Q47 38 44.5 29 Z', fill: PC, opacity: 0.92, plano: true }], ['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PC, opacity: 0.9, plano: true }]);
   } else if (barba === 'completa' || barba === 'sombra') {
-    out.push(['path', { d: 'M44.5 29 Q45 43 60 44.8 Q75 43 75.5 29 Q73 38 66 39.5 Q60 41 54 39.5 Q47 38 44.5 29 Z', fill: PELO, opacity: barba === 'sombra' ? 0.3 : 0.88, plano: true }]);
-    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PELO, opacity: barba === 'sombra' ? 0.35 : 0.88, plano: true }]);
+    out.push(['path', { d: 'M44.5 29 Q45 43 60 44.8 Q75 43 75.5 29 Q73 38 66 39.5 Q60 41 54 39.5 Q47 38 44.5 29 Z', fill: PC, opacity: barba === 'sombra' ? 0.3 : 0.88, plano: true }]);
+    out.push(['path', { d: 'M54 34.3 Q60 32.6 66 34.3 L65.5 35.4 Q60 34 54.5 35.4 Z', fill: PC, opacity: barba === 'sombra' ? 0.35 : 0.88, plano: true }]);
+  }
+  if (PERFIL.lentes === 'redondos' || PERFIL.lentes === 'cuadrados') {
+    const mar = PERFIL.colorLentes || '#2B1E16';
+    if (PERFIL.lentes === 'redondos') out.push(['circle', { cx: 54, cy: 29.2, r: 3.6, fill: 'none', stroke: mar, strokeWidth: 0.9, plano: true }], ['circle', { cx: 66, cy: 29.2, r: 3.6, fill: 'none', stroke: mar, strokeWidth: 0.9, plano: true }]);
+    else out.push(R(49.8, 26.4, 8.4, 5.8, 'none', { stroke: mar, strokeWidth: 0.9, rx: 1.2, plano: true }), R(61.8, 26.4, 8.4, 5.8, 'none', { stroke: mar, strokeWidth: 0.9, rx: 1.2, plano: true }));
+    out.push(L('M57.6 28.8 Q60 27.8 62.4 28.8 M45 28.4 L50.4 28 M75 28.4 L69.6 28', mar, 0.8));
+  }
   }
 
   if (ropa.sombrero) {
@@ -703,13 +781,15 @@ function munecoBase(ropa0) {
     out.push(['path', { d: 'M52 50 Q60 60 68 50 Z', fill: piel }], L('M52 50 Q60 60 68 50', vs, 1.6), L('M40 118 Q60 124 80 118', vs, 1.4));
     out.push(L(`M50 126 L${46 - ext / 2} ${vf - 2} M70 126 L${74 + ext / 2} ${vf - 2}`, sombra(a.hex, 0.15), 0.9));
   }
+  let TOR = null;
   if (!vestido) {
   // camisa / camiseta
   const largaA = (MANGA_LARGA.includes(a.tipo) || a.mangaLarga) && !a.corta;
   const manga = a.sinMangas ? 60 : largaA ? (ropa.mangaLarga ? 156 : 140) : a.tipo === 'lino' && !a.corta ? 112 : ropa.ajuste === 'grande' ? 100 : 84;
   const as = borde(a.hex);
-  const dx = (ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0) + (PERFIL.cuerpo === 'robusto' ? 4 : PERFIL.cuerpo === 'delgado' ? -2 : 0);
+  const dx = (ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0) + (PERFIL.cuerpo === 'robusto' ? 4 : PERFIL.cuerpo === 'delgado' ? -2 : PERFIL.cuerpo === 'atletico' ? 3 : 0);
   const h2 = a.crop ? 120 : ropa.ajuste === 'grande' && !dentro ? hem + 16 : hem;
+  TOR = { dx, manga, h2, as };
   // 👕 lo que va debajo (camiseta, franela o térmica): se asoma por el cuello, el ruedo y las mangas
   const deb = ropa.debajo;
   if (deb && deb.hex) {
@@ -717,6 +797,7 @@ function munecoBase(ropa0) {
     out.push(...torso(deb.hex, borde(deb.hex), dx, mD, (a.crop ? 120 : h2) + 4, false));
   }
   out.push(...torso(a.hex, as, dx, manga, h2, !!a.sinMangas));
+  { const td = torsoD(dx, manga, h2, !!a.sinMangas); out.push(...patron([td.body, ...td.mangas].join(' '), a.hex, a.est, a.tela, [20 - dx, 46, 100 + dx, Math.max(h2, manga) + 2])); }
   if (manga > 110 && !a.sinMangas) out.push(L(`M${86 + dx} 100 Q${90.5 + dx} 103 ${95.5 + dx} 99 M${34 - dx} 100 Q${29.5 - dx} 103 ${24.5 - dx} 99`, sombra(a.hex, 0.22), 0.9));
   if (!a.sinMangas) out.push(L(`M${79 + dx} 64 Q${75.5 + dx} 69 ${77 + dx} 76 M${41 - dx} 64 Q${44.5 - dx} 69 ${43 - dx} 76`, sombra(a.hex, 0.2), 0.8));
   if (ropa.ajuste === 'apretado') out.push(L('M44 70 L50 76 M76 70 L70 76 M46 100 L54 104 M74 100 L66 104', as, 1.2));
@@ -760,6 +841,15 @@ function munecoBase(ropa0) {
 
   }
   if (a.crop && !vestido) out.push(R(39, 120, 42, cintura - 120, piel, { plano: true }));
+  // de espalda: la camisa por detrás (sin botones ni cuello de adelante)
+  if (ESPALDA && TOR) {
+    const { dx, manga, h2, as } = TOR;
+    const hb = dentro ? Math.min(h2, cintura + 2) : h2;
+    out.push(...torso(a.hex, as, dx, manga, hb, !!a.sinMangas));
+    { const td = torsoD(dx, manga, hb, !!a.sinMangas); out.push(...patron([td.body, ...td.mangas].join(' '), a.hex, a.est, a.tela, [20 - dx, 46, 100 + dx, Math.max(hb, manga) + 2])); }
+    out.push(['path', { d: 'M50 50.5 Q60 46.5 70 50.5 L70 54 Q60 50 50 54 Z', fill: sombra(a.hex, 0.08), stroke: as, strokeWidth: 1 }]);
+    if (['polo', 'oxford', 'camisa', 'lino', 'overshirt'].includes(a.tipo) && !a.mao) out.push(L('M42 62 Q60 66 78 62', sombra(a.hex, 0.25), 0.9));
+  }
   // cinturón (solo si va por dentro)
   if (dentro && ropa.cinturon) {
     out.push(R(38, cintura - 3, 44, 6, ropa.cinturon, { stroke: borde(ropa.cinturon), strokeWidth: 1 }));
@@ -790,6 +880,7 @@ function munecoBase(ropa0) {
     else if (e.tipo === 'track') out.push(L('M25 66 L24 136 M28 66 L27 136 M95 66 L96 136 M92 66 L93 136', e.hex2 || '#EFE6D2', 1.6), L('M54 58 L54 150', '#D9D9D9', 1.2));
     else if (e.tipo === 'bomber' && !e.sinMangas && !e.cuero) out.push(R(36, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(66, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(22, 134, 14, 6, sombra(e.hex, 0.25)), R(84, 134, 14, 6, sombra(e.hex, 0.25)), L('M54 60 L54 150', ORO, 1.2));
     else if (!e.largoAbrigo && !e.sinMangas) out.push(R(41, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }), R(69, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }));
+    if (ESPALDA) out.push(['path', { d: `M41 51 Q60 47 79 51 L${e.sinMangas ? 84 : 84} 66 L84 ${largo} L36 ${largo} L36 66 Z`, fill: e.hex, stroke: es, strokeWidth: 1.5, strokeLinejoin: 'round' }], L(`M60 52 L60 ${largo}`, sombra(e.hex, 0.25), 1), ...(e.capucha ? [['path', { d: 'M48 50 Q47 40 60 39 Q73 40 72 50 L66 62 Q60 66 54 62 Z', fill: sombra(e.hex, 0.06), stroke: es, strokeWidth: 1.2 }]] : []));
   }
 
   // metal (cadena)

@@ -229,7 +229,7 @@ export async function reconocerPrenda(base64, opciones = {}) {
     (opciones.hoja ? 'IMPORTANTE: en la foto hay una HOJA DE PAPEL BLANCA como referencia. Dime el color hex EXACTO con el que se VE la hoja en la foto (sin corregir) en "papel", y los colores de la prenda TAMBIÉN tal como se ven en la foto (sin corregir): yo corrijo la luz con la hoja. ' : '') +
     'Responde SOLO con JSON válido: ' +
     '{"tipo":"uno de: ' + TIPOS_IA() + '","nombre":"nombre corto en español, ej. Polo de punto",' +
-    '"estampado":"liso | rayas | cuadros | logo | estampado | dos tonos",' +
+    '"estampado":"liso | rayas | rayas-v | cuadros | puntos | flores | camuflaje | logo | estampado | dos tonos","tela":"algodon | mezclilla | lana | punto | lino | cuero | gamuza | satin | sintetica","fit":"ajustado | regular | oversize | ancho (solo pantalones)",' +
     '"colores":[{"nombre":"Verde Kelly","hex":"#2E9E4F","porcentaje":60},{"nombre":"Blanco óptico","hex":"#FFFFFF","porcentaje":40}]' + (opciones.hoja ? ',"papel":"#hex de la hoja tal como se ve"' : '') + '}';
   const t = await preguntar([
     { type: 'text', text: texto },
@@ -255,7 +255,7 @@ export async function reconocerPrenda(base64, opciones = {}) {
   // sin repetidos
   const vistos = new Set();
   const unicos = lista.filter((c) => (vistos.has(c.hex) ? false : vistos.add(c.hex)));
-  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), colores: unicos, papel };
+  return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), tela: String(d.tela || '').toLowerCase(), fit: String(d.fit || '').toLowerCase().split(' ')[0], colores: unicos, papel };
 }
 
 // ---------- Recrear un look: qué lleva la persona de la foto ----------

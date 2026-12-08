@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
-import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop } from 'react-native-svg';
-import { prenda, muneco } from './dibujos';
+import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop, ClipPath, G } from 'react-native-svg';
+import { prenda, muneco, getPerfilMuneco } from './dibujos';
 import { verImagen } from './Visor';
 import { mediasPara } from './estiloReglas';
 import { t, tHijos, useIdioma } from './idioma';
@@ -14,6 +14,20 @@ export function Text(props) {
 }
 
 const FIG = { path: Path, circle: Circle, rect: Rect, ellipse: Ellipse };
+function Figura([t, p], i) {
+  if (t === 'clip') {
+    return (
+      <G key={i}>
+        <Defs><ClipPath id={p.id}><Path d={p.d} /></ClipPath></Defs>
+        <G clipPath={`url(#${p.id})`}>{p.items.map(Figura)}</G>
+      </G>
+    );
+  }
+  const F = FIG[t];
+  if (!F) return null;
+  const { plano, ...q } = p;
+  return <F key={i} {...q} />;
+}
 function Figuras({ list }) {
   const defs = list.filter(([t]) => t === 'lg');
   return (
@@ -29,12 +43,7 @@ function Figuras({ list }) {
           ))}
         </Defs>
       ) : null}
-      {list.map(([t, p], i) => {
-        const F = FIG[t];
-        if (!F) return null;
-        const { plano, ...q } = p;
-        return <F key={i} {...q} />;
-      })}
+      {list.map(Figura)}
     </>
   );
 }
@@ -49,23 +58,69 @@ export function Prenda({ tipo, hex, hex2, alto, suela, size = 64 }) {
 }
 
 // Muñeco vestido con un outfit
-export function Muneco({ ropa, height = 220 }) {
-  // cuando cambia la ropa, el muñeco da un saltito
-  const v = useRef(new Animated.Value(1)).current;
-  const clave = JSON.stringify([ropa?.arriba, ropa?.abajo, ropa?.zapatos, ropa?.encima]);
+// 🧍 El muñeco: respira, parpadea, gira al cambiar de ropa y se voltea al tocarlo
+const AEllipse = Animated.createAnimatedComponent(Ellipse);
+const ESTATURA = { bajo: [1.04, 0.965], alto: [0.965, 1.03] };
+export function Muneco({ ropa, height = 220, vivo, girable }) {
+  const grande = vivo ?? height >= 140;
+  const puedeGirar = girable ?? height >= 170;
+  const [vista, setVista] = useState('frente');
+  const [mostrada, setMostrada] = useState(ropa);
+  const giro = useRef(new Animated.Value(0)).current;
+  const resp = useRef(new Animated.Value(0)).current;
+  const parp = useRef(new Animated.Value(0)).current;
+  const clave = JSON.stringify([ropa?.arriba, ropa?.abajo, ropa?.zapatos, ropa?.encima, ropa?.debajo, ropa?.gorra, ropa?.beanie]);
   const primero = useRef(true);
+  const ropaRef = useRef(ropa); ropaRef.current = ropa;
+  const voltear = (despues) => {
+    Animated.timing(giro, { toValue: 1, duration: 170, easing: Easing.in(Easing.quad), useNativeDriver: true }).start(() => {
+      despues();
+      giro.setValue(-1);
+      Animated.spring(giro, { toValue: 0, useNativeDriver: true, speed: 13, bounciness: 7 }).start();
+    });
+  };
   useEffect(() => {
-    if (primero.current) { primero.current = false; return; }
-    v.setValue(0);
-    Animated.spring(v, { toValue: 1, useNativeDriver: true, speed: 14, bounciness: 12 }).start();
+    if (primero.current) { primero.current = false; setMostrada(ropa); return; }
+    voltear(() => setMostrada(ropaRef.current));
   }, [clave]);
-  return (
-    <Animated.View style={{ opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+  useEffect(() => {
+    if (!grande) return;
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(resp, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(resp, { toValue: 0, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [grande]);
+  useEffect(() => {
+    if (!grande) return;
+    let sigue = true, h;
+    const ciclo = () => { h = setTimeout(() => { if (!sigue) return; Animated.sequence([Animated.timing(parp, { toValue: 1, duration: 70, useNativeDriver: false }), Animated.timing(parp, { toValue: 0, duration: 120, useNativeDriver: false })]).start(ciclo); }, 2400 + Math.random() * 3200); };
+    ciclo();
+    return () => { sigue = false; clearTimeout(h); };
+  }, [grande]);
+  const r = mostrada || ropa;
+  const pm = r?._perfil || getPerfilMuneco();
+  const [sx, sy] = ESTATURA[pm.estatura] || [1, 1];
+  const piel = r?.piel || pm.piel || '#C68E62';
+  const tocar = () => voltear(() => setVista((v) => (v === 'frente' ? 'espalda' : 'frente')));
+  const contenido = (
+    <Animated.View style={{ transform: [{ perspective: 600 }, { rotateY: giro.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }, { translateY: resp.interpolate({ inputRange: [0, 1], outputRange: [0, -height * 0.0035] }) }, { scaleY: resp.interpolate({ inputRange: [0, 1], outputRange: [1, 1.006] }) }] }}>
       <Svg width={(height * 120) / 260} height={height} viewBox="0 0 120 260">
-        <Figuras list={muneco(ropa)} />
+        <G transform={`translate(${60 * (1 - sx)} ${247 * (1 - sy)}) scale(${sx} ${sy})`}>
+          <Figuras list={muneco(vista === 'espalda' ? { ...r, _vista: 'espalda' } : r)} />
+          {grande && vista === 'frente' ? (
+            <>
+              <AEllipse cx={54} cy={28.6} rx={2.9} ry={parp.interpolate({ inputRange: [0, 1], outputRange: [0.01, 2] })} fill={piel} opacity={parp} />
+              <AEllipse cx={66} cy={28.6} rx={2.9} ry={parp.interpolate({ inputRange: [0, 1], outputRange: [0.01, 2] })} fill={piel} opacity={parp} />
+            </>
+          ) : null}
+        </G>
       </Svg>
     </Animated.View>
   );
+  if (!puedeGirar) return contenido;
+  return <Pressable onPress={tocar} accessibilityLabel="Girar el muñeco">{contenido}</Pressable>;
 }
 
 // La nota sube contando (0 → 9.6)
