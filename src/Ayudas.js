@@ -83,3 +83,76 @@ export function CopiaAviso({ onCopiar }) {
     </View>
   );
 }
+
+// ---------- Protección contra cierres + registro de errores ----------
+import { Platform, Share, ScrollView, TextInput } from 'react-native';
+import Constants from 'expo-constants';
+const K_ERR = 'errores:lista';
+export async function anotarError(e, donde = '') {
+  try {
+    const l = JSON.parse((await AsyncStorage.getItem(K_ERR)) || '[]');
+    const msg = String((e && e.message) || e).slice(0, 300);
+    const pila = String((e && e.stack) || '').split('\n').slice(0, 4).join(' | ').slice(0, 500);
+    l.unshift({ fecha: new Date().toISOString(), donde, msg, pila });
+    await AsyncStorage.setItem(K_ERR, JSON.stringify(l.slice(0, 15)));
+  } catch (x) {}
+}
+// Errores que pasan "por detrás" (promesas): se anotan sin cerrar la app
+export function instalarRegistroErrores() {
+  try {
+    const g = global.ErrorUtils;
+    if (g && !global.__bo_err) {
+      global.__bo_err = true;
+      const antes = g.getGlobalHandler();
+      g.setGlobalHandler((e, fatal) => { anotarError(e, fatal ? 'fatal' : 'global'); antes && antes(e, fatal); });
+    }
+  } catch (e) {}
+}
+export class Proteccion extends React.Component {
+  constructor(p) { super(p); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error) { anotarError(error, this.props.donde || 'pantalla'); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: C.bg }}>
+        <View style={[card, { padding: 20 }]}>
+          <Text style={T.h2}>Algo falló en esta pantalla</Text>
+          <Text style={[T.body, { marginTop: 8 }]}>No perdiste nada: tu armario y tus datos están guardados. Toca "Volver" para seguir usando la app.</Text>
+          <Button title="Volver" onPress={() => { this.setState({ error: null }); this.props.onVolver && this.props.onVolver(); }} style={{ marginTop: 16 }} />
+          <Button title="Reportar el problema" kind="light" onPress={() => reportarProblema('')} style={{ marginTop: 8 }} />
+        </View>
+      </View>
+    );
+  }
+}
+export async function reportarProblema(descripcion) {
+  let l = [];
+  try { l = JSON.parse((await AsyncStorage.getItem(K_ERR)) || '[]'); } catch (e) {}
+  const v = Constants?.expoConfig?.version || '';
+  const txt = [
+    'Reporte de Best Outfits',
+    `Versión: ${v} · Android ${Platform.Version}`,
+    descripcion ? `Qué pasó: ${descripcion}` : '',
+    l.length ? 'Últimos errores:\n' + l.slice(0, 5).map((e) => `- ${e.fecha.slice(0, 16).replace('T', ' ')} [${e.donde}] ${e.msg}\n  ${e.pila}`).join('\n') : 'Sin errores anotados.',
+  ].filter(Boolean).join('\n');
+  return Share.share({ message: txt });
+}
+export function ReportarProblema() {
+  const [abierto, setAbierto] = useState(false);
+  const [desc, setDesc] = useState('');
+  const [n, setN] = useState(0);
+  useEffect(() => { AsyncStorage.getItem(K_ERR).then((x) => setN(JSON.parse(x || '[]').length)).catch(() => {}); }, [abierto]);
+  return (
+    <View style={[card, { padding: 16, marginTop: 14 }]}>
+      <Text style={T.h3}>Reportar un problema</Text>
+      <Text style={[T.small, { marginTop: 2 }]}>Arma un reporte con lo que falló{n ? ` (${n} ${n === 1 ? 'error anotado' : 'errores anotados'})` : ''} para mandarlo por WhatsApp o correo.</Text>
+      {abierto ? (
+        <>
+          <TextInput value={desc} onChangeText={setDesc} placeholder="Cuéntame qué pasó (opcional)" placeholderTextColor={C.muted} multiline style={{ backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 10, color: C.ink, marginTop: 10, minHeight: 70, textAlignVertical: 'top' }} />
+          <Button title="Enviar reporte" onPress={() => reportarProblema(desc.trim()).then(() => { setAbierto(false); setDesc(''); }).catch(() => {})} style={{ marginTop: 8 }} />
+        </>
+      ) : <Button title="Reportar" kind="light" onPress={() => setAbierto(true)} style={{ marginTop: 10 }} />}
+    </View>
+  );
+}

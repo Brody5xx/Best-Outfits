@@ -1,6 +1,6 @@
 // 🛍️ ¿Qué me falta? · 😴 Prendas olvidadas · 🧺 Cuidado y lavado
 import { COL } from './data';
-import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr, disponibles, esVestido } from './armario';
+import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr, disponibles, esVestido, det } from './armario';
 import { luz, esNeutro, hsl } from './estiloReglas';
 
 // ---------- 🛍️ ¿Qué me falta comprar? ----------
@@ -234,10 +234,35 @@ export function buscarPrendas(items, q) {
 }
 
 // ---------- 🃏 Prendas comodín: las que combinan con casi todo ----------
+// Prendas comodín: las que forman más outfits buenos. Con muchas prendas uso una muestra (rápido aunque tengas cientos).
 export function comodines(items) {
-  const lista = disponibles(items).filter((x) => ['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(x.cat));
-  return lista.map((it) => {
-    const l = it.cat === 'Encima' ? [] : outfitsCon(it, items);
-    return { it, n: l.filter((o) => o.rev.nota >= 8.5).length, total: l.length };
+  const d = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const A = d.filter((x) => x.cat === 'Arriba'), B = d.filter((x) => x.cat === 'Abajo'), Z = d.filter((x) => x.cat === 'Zapatos');
+  const vest = A.filter((x) => esVestido(x.tipo)), normales = A.filter((x) => !esVestido(x.tipo));
+  const cuenta = {}, vistos = {};
+  const r1 = (a, b, z) => {
+    const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a), ...det(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b), ...det(b) }, zapatos: zapRopa(z) };
+    const nota = revisar(r).nota;
+    [a, b, z].forEach((x) => { vistos[x.id] = (vistos[x.id] || 0) + 1; if (nota >= 8.5) cuenta[x.id] = (cuenta[x.id] || 0) + 1; });
+  };
+  const total = normales.length * B.length * Z.length + vest.length * Z.length;
+  const MAX = 6000;
+  if (total <= MAX) {
+    normales.forEach((a) => B.forEach((b) => Z.forEach((z) => r1(a, b, z))));
+    vest.forEach((v) => Z.forEach((z) => r1(v, v, z)));
+  } else {
+    let x = 12345;
+    const azar = (n) => { x = (x * 16807) % 2147483647; return Math.floor((x / 2147483647) * n); };
+    for (let i = 0; i < MAX; i++) {
+      if (vest.length && azar(normales.length * B.length + vest.length) < vest.length) { const v = vest[azar(vest.length)]; r1(v, v, Z[azar(Z.length)]); }
+      else if (normales.length && B.length) r1(normales[azar(normales.length)], B[azar(B.length)], Z[azar(Z.length)]);
+    }
+  }
+  // n = cuántos outfits buenos (hasta 10, como "Outfits con esta prenda")
+  return d.filter((x) => ['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(x.cat)).map((it) => {
+    const v = vistos[it.id] || 0, c = cuenta[it.id] || 0;
+    const posibles = it.cat === 'Arriba' ? (esVestido(it.tipo) ? Z.length : B.length * Z.length) : it.cat === 'Abajo' ? normales.length * Z.length : it.cat === 'Zapatos' ? normales.length * B.length + vest.length : 0;
+    const n = v ? Math.min(10, Math.round((c / v) * posibles)) : 0;
+    return { it, n, total: posibles };
   }).sort((a, b) => b.n - a.n);
 }

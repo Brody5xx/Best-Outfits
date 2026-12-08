@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Icono } from '../Iconos';
 import * as Haptics from 'expo-haptics';
 import { leerArmario, guardarArmario, catDe, luz } from '../armario';
 import { anotar } from '../logros';
@@ -87,7 +88,7 @@ export default function Paleta() {
 
       <FadeIn delay={150}>
         <Press onPress={() => setProbador(true)} style={[card, { padding: 14, marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
-          <Text style={{ fontSize: 34 }}>🪞</Text>
+          <Icono nombre="espejo" color={C.ink} size={32} />
           <View style={{ flex: 1 }}>
             <Text selectable={false} style={{ color: C.panelText, fontWeight: '700', fontSize: 17 }}>Pruébate los colores</Text>
             <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Con tu selfie: pon cada color debajo de tu cara y compáralos.</Text>

@@ -466,7 +466,7 @@ export function RopaLimpia({ items, diario }) {
   const d = new Date(); d.setDate(d.getDate() + Math.max(0, n - 1));
   return (
     <FadeIn style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: n <= 1 ? C.bad : C.warn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 22 }}>{n}</Text></View>
+      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: n <= 1 ? C.bad : C.warn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: C.bg, fontWeight: '800', fontSize: 22 }}>{n}</Text></View>
       <View style={{ flex: 1 }}>
         <Text style={T.h3}>{n === 0 ? 'Ya no te queda ropa limpia' : `Te ${n === 1 ? 'queda 1 día' : `quedan ${n} días`} de ropa limpia`}</Text>
         <Text style={T.small}>{n === 0 ? 'Toca lavar hoy.' : `Lava a más tardar el ${d.toLocaleDateString('es', { weekday: 'long' })}.`}</Text>
@@ -689,14 +689,13 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.30';
+export const VERSION_NOVEDADES = '1.31';
 const NOVEDADES = [
-  ['Armario ordenado', 'Todo está en 4 secciones con íconos: Hoy, Mi ropa, Planear y Compras. La app recuerda la última que usaste.'],
-  ['Más rápida', 'Tu armario carga las prendas poco a poco mientras bajas, aunque tengas cientos.'],
-  ['Guía de cada pantalla', 'La primera vez que entras a una pestaña, un globito te explica qué hace. En Ajustes puedes verla otra vez.'],
-  ['Sin internet', 'Si te quedas sin internet, arriba te aviso qué funciona igual y qué vuelve cuando te conectes.'],
-  ['Tamaño de letra', 'En Ajustes puedes poner las letras más grandes o más pequeñas.'],
-  ['Copia automática', 'Tu teléfono ahora guarda una copia de la app en tu cuenta de Google (si tienes activada la copia de seguridad de Android).'],
+  ['Revisión completa', 'Revisé toda la app: arreglé 2 errores que podían cerrarla y la hice mucho más rápida con muchas prendas.'],
+  ['Si algo falla', 'La app ya no se cierra: te muestra un mensaje y un botón para volver. En Ajustes puedes reportar el problema.'],
+  ['Ropa de ejemplo', 'Si el armario está vacío, prueba todo con ropa de ejemplo y bórrala con un toque cuando quieras.'],
+  ['Más liviana', 'El APK ahora pesa menos. Hay otro aparte para teléfonos muy viejos.'],
+  ['Inglés', 'Las pantallas nuevas ya vienen traducidas al inglés.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
@@ -1016,5 +1015,36 @@ export function PerfumesCuidado({ visible, onClose }) {
         </View>
       </ScrollView>
     </Modal>
+  );
+}
+
+// ---------- Ropa de ejemplo para probar la app sin tomar fotos ----------
+const EJ_H = [
+  ['Arriba', 'camiseta', '#F4F1EA', 'Camiseta blanca'], ['Arriba', 'oxford', '#C9D6E8', 'Camisa Oxford celeste'], ['Arriba', 'polo', '#1F2A44', 'Polo marino'],
+  ['Arriba', 'crewneck', '#2F4A3A', 'Sudadera verde'], ['Arriba', 'sueter', '#C8A27A', 'Suéter camel'], ['Arriba', 'franelilla', '#FFFFFF', 'Franela blanca'],
+  ['Abajo', 'jeans', '#3B5A85', 'Jeans azul'], ['Abajo', 'chino', '#C8B48A', 'Chino beige'], ['Abajo', 'chino', '#1F2A44', 'Chino marino'], ['Abajo', 'joggers', '#3A3A3A', 'Joggers grises'],
+  ['Zapatos', 'tenis', '#FFFFFF', 'Tenis blancos'], ['Zapatos', 'mocasines', '#7B4A2A', 'Mocasines café'], ['Zapatos', 'chukka', '#6B4226', 'Botines chukka'],
+  ['Encima', 'overshirt', '#4E5B3A', 'Sobrecamisa verde'], ['Encima', 'abrigo', '#4A4A4A', 'Abrigo gris'], ['Accesorio', 'reloj', '#7A4B2B', 'Reloj café'], ['Accesorio', 'cinturon', '#7B4A2A', 'Cinturón café'],
+];
+const EJ_M = [
+  ['Arriba', 'camiseta', '#F4F1EA', 'Camiseta blanca'], ['Arriba', 'blusa', '#E9D6C8', 'Blusa rosa palo'], ['Arriba', 'sueter', '#C8A27A', 'Suéter camel'],
+  ['Arriba', 'cardigan', '#1F2A44', 'Cárdigan marino'], ['Arriba', 'vestido-midi', '#6E1A2C', 'Vestido vino'],
+  ['Abajo', 'jeans', '#3B5A85', 'Jeans azul'], ['Abajo', 'falda-midi', '#C8B48A', 'Falda beige'], ['Abajo', 'vestir-pantalon', '#2B2B2B', 'Pantalón negro'],
+  ['Zapatos', 'tenis', '#FFFFFF', 'Tenis blancos'], ['Zapatos', 'bailarinas', '#7B4A2A', 'Bailarinas café'], ['Zapatos', 'botines', '#3A2414', 'Botines'],
+  ['Encima', 'trench', '#C8B48A', 'Gabardina'], ['Encima', 'abrigo', '#4A4A4A', 'Abrigo gris'], ['Accesorio', 'bufanda', '#8C2F2F', 'Bufanda'], ['Accesorio', 'cinturon', '#7B4A2A', 'Cinturón café'],
+];
+export function ropaDeEjemplo() {
+  const l = getPerfilMuneco().genero === 'mujer' ? EJ_M : EJ_H;
+  return l.map(([cat, tipo, hex, nombre], i) => { const c = colorCercano(hex); return { id: 'ej' + i + Date.now().toString(36), cat, tipo, hex, color: c ? c.name : '', other: c?.tipo === 'evitar', nombre, ejemplo: true, mini: false }; });
+}
+export function AvisoEjemplo({ items, onBorrar }) {
+  const n = items.filter((x) => x.ejemplo).length;
+  if (!n) return null;
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14, borderWidth: 1.5, borderColor: C.accent }]}>
+      <Text style={T.h3}>Estás usando ropa de ejemplo</Text>
+      <Text style={[T.small, { marginTop: 4 }]}>Prueba "Vísteme", el muñeco y la maleta. Cuando agregues tu propia ropa, borra la de ejemplo con un toque.</Text>
+      <Button title={`Borrar la ropa de ejemplo (${n})`} kind="light" onPress={onBorrar} style={{ marginTop: 10 }} />
+    </FadeIn>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Icono } from '../Iconos';
 import { Alert, Animated, Dimensions, Easing, Image, Keyboard, ScrollView, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -408,7 +409,7 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
           <Press onPress={adjuntar} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
-            <Text selectable={false} style={{ fontSize: 20 }}>📷</Text>
+            <Icono nombre="camara" color={C.ink} size={22} />
           </Press>
           <TextInput
             value={txt}

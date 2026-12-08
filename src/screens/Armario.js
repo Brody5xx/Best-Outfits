@@ -12,7 +12,7 @@ import { progresoReto, marcarRetoCumplido } from '../retos';
 import { capsula, buscarPrendas, comodines } from '../cuidado';
 import { ropaDeIds } from '../retos';
 import { setLatitud, NOMBRE_ESTACION, estacionDelAno } from '../armario';
-import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES, CambioTemporada, Estrellas, CalendarioMes, PerfumeHoy, CuidadoPersonalAviso, PerfumesCuidado } from '../Nuevas';
+import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES, CambioTemporada, Estrellas, CalendarioMes, PerfumeHoy, CuidadoPersonalAviso, PerfumesCuidado, ropaDeEjemplo, AvisoEjemplo } from '../Nuevas';
 import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
 import { Album, ProbarColor, BuenosDias, EtiquetaPrenda } from '../Mas';
@@ -527,7 +527,7 @@ function MenuArmario({ secciones }) {
     Animated.timing(anim, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => { setSec(i); guardar('menu:seccion', i).catch(() => {}); Animated.spring(anim, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }).start(); });
   };
   const S = secciones[sec] || secciones[0];
-  const ancho = (W - 40 - 20) / 3;
+  const ancho = Math.floor((W - 40 - 24 - 20) / 3);
   return (
     <FadeIn delay={100} style={[card, { padding: 12, marginTop: 14 }]}>
       <View style={{ flexDirection: 'row', backgroundColor: C.chip, borderRadius: 14, padding: 3 }}>
@@ -1426,7 +1426,7 @@ export default function Armario() {
         </FadeIn>
         {viejas.length && !sinLote ? (
           <FadeIn><View style={[card, { padding: 12, marginTop: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
-            <Text style={{ fontSize: 26 }}>✂️</Text>
+            <Icono nombre="tijeras" color={C.ink} size={26} />
             <View style={{ flex: 1 }}>
               {lote ? (
                 <>
@@ -1447,14 +1447,14 @@ export default function Armario() {
         ) : null}
         {items.length && diasCopia >= 7 ? (
           <FadeIn><Press onPress={respaldo} style={[card, { padding: 12, marginTop: 12, backgroundColor: C.tip, borderColor: C.tipLine, flexDirection: 'row', gap: 10, alignItems: 'center' }]}>
-            <Text style={{ fontSize: 26 }}>💾</Text>
+            <Icono nombre="guardar" color={C.ink} size={26} />
             <Text selectable={false} style={{ flex: 1, color: C.ink, fontSize: 13 }}>{diasCopia >= 999 ? 'Todavía no has hecho una copia de tu armario.' : `Tu última copia fue hace ${diasCopia} días.`} Toca aquí para guardarla y no perder nada.</Text>
           </Press></FadeIn>
         ) : null}
 
         <FadeIn delay={40}>
           <Press onPress={() => setEscaner(true)} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
-            <Text style={{ fontSize: 34 }}>🛒</Text>
+            <Icono nombre="compro" color={C.panelText} size={32} />
             <View style={{ flex: 1 }}>
               <Text selectable={false} style={{ color: C.panelText, fontWeight: '700', fontSize: 17 }}>Escáner de tienda</Text>
               <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Apunta a una prenda y te digo si la compras y con qué de tu ropa combina.</Text>
@@ -1462,6 +1462,7 @@ export default function Armario() {
             <Text selectable={false} style={{ color: C.panelText, fontSize: 22 }}>›</Text>
           </Press>
         </FadeIn>
+        <AvisoEjemplo items={items} onBorrar={() => guardarLista(items.filter((x) => !x.ejemplo))} />
         {items.length ? <PlanDeHoy items={items} onUso={usar} /> : null}
         <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
         {items.length ? <Estrellas items={items} diario={diario} onDiario={setDiario} /> : null}
@@ -1483,7 +1484,7 @@ export default function Armario() {
         <FadeIn delay={160}><Tallas /></FadeIn>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, marginTop: 18 }}>
-          <Text style={{ fontSize: 16 }}>🔎</Text>
+          <Icono nombre="buscar" color={C.muted} size={18} />
           <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar: algo verde, chaquetas para frío…" placeholderTextColor={C.muted}
             style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: C.ink, fontSize: 15 }} />
           {busca ? <Press onPress={() => setBusca('')}><Text selectable={false} style={{ color: C.muted, fontSize: 16 }}>×</Text></Press> : null}
@@ -1503,6 +1504,7 @@ export default function Armario() {
             <Text style={[T.body, { textAlign: 'center', marginTop: 6 }]}>
               {items.length ? 'No tienes prendas en esta categoría.' : 'Tu armario está vacío. Toca + para agregar ropa, o marca "Ya lo tengo" en la lista de compras de la pestaña Paleta.'}
             </Text>
+            {!items.length ? <Button title="Probar con ropa de ejemplo" onPress={() => { guardarLista(ropaDeEjemplo()); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }} style={{ marginTop: 14, alignSelf: 'stretch' }} /> : null}
           </FadeIn>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>

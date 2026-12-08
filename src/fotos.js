@@ -5,8 +5,8 @@ import { File, Directory, Paths } from 'expo-file-system';
 
 // Abre la cámara o la galería. Devuelve la dirección de la foto o null.
 export async function tomarFoto(desde) {
+  const cam = desde === 'camara' || desde === 'selfie';
   try {
-    const cam = desde === 'camara' || desde === 'selfie';
     if (cam) {
       const p = await ImagePicker.requestCameraPermissionsAsync();
       if (!p.granted) { Alert.alert('Permiso', 'Necesito permiso para usar la cámara.'); return null; }

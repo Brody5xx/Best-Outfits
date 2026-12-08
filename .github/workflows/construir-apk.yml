@@ -68,6 +68,8 @@ jobs:
                   }
               }
               buildTypes { release { signingConfig signingConfigs.fija } }
+              // Un APK por tipo de teléfono: más liviano
+              splits { abi { enable true; reset(); include 'arm64-v8a', 'armeabi-v7a'; universalApk false } }
           }
           GRADLE
       - name: Construir el APK
@@ -75,7 +77,9 @@ jobs:
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/../registro.txt") 2>&1
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/../BestOutfits.apk"
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk "$GITHUB_WORKSPACE/../BestOutfits.apk"
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk "$GITHUB_WORKSPACE/../BestOutfits-telefonos-viejos.apk"
+          ls -la "$GITHUB_WORKSPACE/../"*.apk
           AS=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
           "$AS" verify --verbose --print-certs "$GITHUB_WORKSPACE/../BestOutfits.apk" | head -12
       - name: Publicar el APK para descargarlo
@@ -83,8 +87,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk -y --cleanup-tag -R "$GITHUB_REPOSITORY" || true
-          gh release create apk "$GITHUB_WORKSPACE/../BestOutfits.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Best Outfits — última versión" --notes "Construido el $(date -u '+%Y-%m-%d %H:%M') UTC. Descarga BestOutfits.apk e instálalo encima."
+          gh release create apk "$GITHUB_WORKSPACE/../BestOutfits.apk" "$GITHUB_WORKSPACE/../BestOutfits-telefonos-viejos.apk" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Best Outfits — última versión" --notes "Construido el $(date -u '+%Y-%m-%d %H:%M') UTC. Descarga BestOutfits.apk e instálalo encima. Si tu teléfono es muy viejo y no instala, usa BestOutfits-telefonos-viejos.apk."
       - name: Guardar el registro si algo falla (para que Claude lo lea)
         if: failure()
         run: |

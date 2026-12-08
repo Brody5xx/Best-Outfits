@@ -1,5 +1,6 @@
 // Ajustes (modo oscuro, aviso de la mañana, IA), pantalla de logros y aviso animado de logro ganado
 import React, { useEffect, useRef, useState } from 'react';
+import { Icono } from './Iconos';
 import { Alert, Animated, Modal, Platform, ScrollView, Share, Switch, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
@@ -12,7 +13,7 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { evitarReservadas, K_PLANES } from './Nuevas';
-import { reiniciarGuias } from './Ayudas';
+import { reiniciarGuias, ReportarProblema } from './Ayudas';
 import { setLatitud } from './armario';
 import { esMujer } from './estado';
 import { tipDelDia } from './Mas';
@@ -25,7 +26,7 @@ import { bloqueoActivo, activarBloqueo } from './Candado';
 import { getIdioma, setIdioma } from './idioma';
 import { listaPerfiles, perfilActivo, cambiarPerfil, crearPerfil, borrarPerfil, renombrarPerfil, asegurarLista } from './perfiles';
 import { elegirCarpeta, carpetaCopia, quitarCarpeta, copiaAutomatica, ultimaCopia, exportarTodo } from './respaldo';
-import { leerArmario, leer, KEY_DIARIO, queMePongo, hoyStr } from './armario';
+import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, hoyStr } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
 
 const K_AJ = 'ajustes';
@@ -149,7 +150,7 @@ export async function programarAviso(h) {
 
 export const ENLACE_APK = 'https://github.com/Brody5xx/Best-Outfits/releases/download/apk/BestOutfits.apk';
 export function compartirApp() {
-  return Share.share({ message: '👗👔 Te recomiendo Best Outfits: una estilista con IA que con una selfie te dice tus colores (tu paleta) y te arma outfits con tu propia ropa. Es gratis para Android. Descárgala aquí:\n' + ENLACE_APK + '\n\nCuando la abras: toca "Instalar" (si te pide permiso, activa "Permitir de esta fuente").' });
+  return Share.share({ message: '👗👔 Te recomiendo Best Outfits: una estilista con IA que con una selfie te dice tus colores (tu paleta) y te arma outfits con tu propia ropa. Es gratis para Android. Descárgala aquí:\n' + ENLACE_APK + '\n\nCuando la abras: toca "Instalar" (si te pide permiso, activa "Permitir de esta fuente").\nSi tu teléfono es muy viejo y no se instala, usa esta: ' + ENLACE_APK.replace('BestOutfits.apk', 'BestOutfits-telefonos-viejos.apk') });
 }
 export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil }) {
   const [a, setA] = useState({});
@@ -184,7 +185,7 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
         <Text style={[T.h1, { marginTop: 14 }]}>⚙️ Ajustes</Text>
         <Perfiles visible={visible} onCambiar={(desde) => { onClose(); setTimeout(() => onCambiarPerfil && onCambiarPerfil(desde), 250); }} />
         <Press onPress={() => setColor(true)} style={[card, { padding: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-          <Text style={{ fontSize: 30 }}>🎨</Text>
+          <Icono nombre="paleta" color={C.ink} size={28} />
           <View style={{ flex: 1 }}>
             <Text selectable={false} style={T.h3}>Mi colorimetría</Text>
             <Text selectable={false} style={T.small}>{perfilTxt || 'Tu estación y cómo te visto'} · Toca para cambiar o repetir el análisis</Text>
@@ -192,7 +193,7 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
           <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
         </Press>
         <Press onPress={() => compartirApp().catch(() => {})} style={[card, { padding: 16, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
-          <Text style={{ fontSize: 30 }}>📤</Text>
+          <Icono nombre="compartir" color={C.ink} size={28} />
           <View style={{ flex: 1 }}>
             <Text selectable={false} style={[T.h3, { color: C.panelText }]}>Comparte Best Outfits</Text>
             <Text selectable={false} style={{ color: C.panelMuted, fontSize: 13 }}>Mándale la app a quien quieras. Cada persona hace su propio análisis con una selfie.</Text>
@@ -255,6 +256,8 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
           </View>
           <Button title="Ver otra vez la guía de cada pantalla" kind="light" onPress={() => reiniciarGuias().then(() => setMsg('Listo: la guía vuelve a salir en cada pestaña.'))} style={{ marginTop: 12 }} />
         </View>
+
+        <ReportarProblema />
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>
           <Text style={T.h3}>Rutina de la noche</Text>

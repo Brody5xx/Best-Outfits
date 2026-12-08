@@ -21,7 +21,8 @@ import { Candado } from './src/Candado';
 import { Novedades } from './src/Nuevas';
 import { setEscalaLetra } from './src/ui';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Guia, SinInternet } from './src/Ayudas';
+import { Guia, SinInternet, Proteccion, instalarRegistroErrores } from './src/Ayudas';
+instalarRegistroErrores();
 import { Icono } from './src/Iconos';
 import { cargarPerfiles, cambiarPerfil, perfilActivo } from './src/perfiles';
 const aviso = { h: null };
@@ -94,7 +95,9 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
     <View ref={raiz} collapsable={false} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
       <StatusBar style={oscuro ? 'light' : 'dark'} />
       <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-        <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} />
+        <Proteccion key={TABS[tab].key} donde={TABS[tab].key} onVolver={() => (tab !== 0 ? go(0) : null)}>
+          <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} />
+        </Proteccion>
       </Animated.View>
       {!teclado ? <Guia key={TABS[tab].key} id={TABS[tab].key} /> : null}
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}><SinInternet /></View>

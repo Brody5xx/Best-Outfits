@@ -1,5 +1,6 @@
 // 🛒 Escáner de tienda: apuntas a una prenda y te dice si la compras
 import React, { useEffect, useRef, useState } from 'react';
+import { Icono } from './Iconos';
 import { Alert, Animated, Easing, Image, Modal, ScrollView, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -190,7 +191,7 @@ export default function Escaner({ visible, onClose }) {
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 36, alignItems: 'center' }}>
             <Text style={{ color: '#FFF', marginBottom: 14, fontSize: 15, textAlign: 'center', paddingHorizontal: 30 }}>🛒 Pon la prenda dentro del cuadro, con buena luz, y toca el botón</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 34 }}>
-              <Press onPress={galeria} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 22 }}>🖼️</Text></Press>
+              <Press onPress={galeria} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Icono nombre="recrear" color="#FFFFFF" size={24} /></Press>
               <Press onPress={disparar} style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: '#FFF', borderWidth: 6, borderColor: '#C9A24A' }}><View /></Press>
               <Press onPress={() => Alert.alert('⭐ Lista de deseos', deseos.length ? deseos.map((d) => `• ${d.nombre} ${d.precio ? '($' + d.precio + ')' : ''} — ${d.veredicto}`).join('\n') : 'Todavía no guardas nada.')} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 22 }}>⭐</Text></Press>
             </View>

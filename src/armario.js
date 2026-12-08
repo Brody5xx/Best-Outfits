@@ -244,9 +244,24 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
   const cintos = it.filter((x) => x.tipo === 'cinturon');
   if (!arriba.length || (!abajos.length && !arriba.some((x) => esVestido(x.tipo))) || !zapatos.length) return null;
   const ops = [];
+  // ⚡ Velocidad: con muchas prendas, primero elijo las mejores candidatas de cada tipo y solo combino esas
+  const pre = (x, lista) => {
+    let s = Math.random() * 3 + (lista.includes(x.tipo) ? 4 : 0) - 3 * (evitar[x.id] || 0);
+    if (climaK === 'calor' && CALIENTE.includes(x.tipo)) s -= 8;
+    if (climaK === 'frio' && NO_FRIO.includes(x.tipo)) s -= 6;
+    if (tc) s -= Math.max(0, abrigo(x.tipo) - tc.meta[1]) + (tc.k === 'calor' ? 0 : Math.max(0, 2 - abrigo(x.tipo)) * 0.5);
+    if (ocasionK === 'gym' && x.cat === 'Zapatos' && x.tipo !== 'tenis') s -= 8;
+    if (extra.nieve && x.cat === 'Zapatos' && /^bot|chukka/.test(x.tipo)) s += 5;
+    return s;
+  };
+  const mejores = (l, lista, k) => (l.length <= k ? l : l.map((x) => ({ x, s: pre(x, lista) })).sort((p, q) => q.s - p.s).slice(0, k).map((p) => p.x));
+  const arribaC = mejores(arriba, oc.arriba, 14);
+  const abajosC = mejores(abajos, oc.abajo, 12);
+  const zapatosC = mejores(zapatos, oc.zapatos, 9);
+  const memoL = Object.values(memo);
   // un vestido es arriba y abajo a la vez
-  const abajosDe = (a) => (esVestido(a.tipo) ? [a] : abajos);
-  arriba.forEach((a) => abajosDe(a).forEach((b) => zapatos.forEach((z) => {
+  const abajosDe = (a) => (esVestido(a.tipo) ? [a] : abajosC);
+  arribaC.forEach((a) => abajosDe(a).forEach((b) => zapatosC.forEach((z) => {
     let s = Math.random() * 3;
     if (oc.arriba.includes(a.tipo)) s += 4;
     if (oc.abajo.includes(b.tipo)) s += 3;
@@ -286,7 +301,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
       if (tc.k === 'calor' && abrigo(a.tipo) >= 4) s -= 6;
     }
     if (extra.lluvia) { if (['sandalias', 'slides', 'alpargatas', 'sandalias-tacon', 'mules'].includes(z.tipo)) s -= 6; if (z.tipo.startsWith('tenis') && luz(z.hex) > 80) s -= 3; if (['lino', 'lino-pantalon'].includes(a.tipo + '') && luz(a.hex) > 80) s -= 2; if (['botas', 'botines', 'chukka', 'botas-trabajo'].includes(z.tipo)) s += 2; }
-    const usado = Object.values(memo).find((x) => [a.id, b.id, z.id].every((id) => x.ids.includes(id)));
+    const usado = memoL.find((x) => x.ids.includes(a.id) && x.ids.includes(b.id) && x.ids.includes(z.id));
     if (usado) s -= usado.dias <= 7 ? 15 : usado.dias <= 30 ? 6 : 2 * Math.min(usado.veces, 3);
     const r = { arriba: { tipo: a.tipo, hex: a.hex, otro: a.other, extras: extrasDe(a), ...det(a) }, abajo: { tipo: b.tipo, hex: b.hex, extras: extrasDe(b), ...det(b) }, zapatos: zapRopa(z) };
     const c = POR_DENTRO.includes(a.tipo) ? cintos.find((x) => Math.abs(luz(x.hex) - luz(z.hex)) < 12) : null;
@@ -296,6 +311,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     s -= 3 * ((evitar[a.id] || 0) + (evitar[b.id] || 0) * 0.5 + (evitar[z.id] || 0) * 0.3);
     ops.push({ s, a, b, z, c, r });
   })));
+  if (!ops.length) return null;
   ops.sort((x, y) => y.s - x.s);
   const o = pick(ops.filter((x) => x.s >= ops[0].s - 1.5));
   const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);

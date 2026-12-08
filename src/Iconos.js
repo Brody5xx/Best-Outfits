@@ -34,6 +34,11 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'compras': d = [<Path key="a" d="M5 8h14l-1 12H6z" {...s} />, <Path key="b" d="M9 8V6a3 3 0 0 1 6 0v2" {...s} />]; break;
     case 'compro': d = [<Path key="a" d="M4 4h2l2.5 11h10L21 7H7" {...s} />, <Circle key="b" cx="10" cy="19" r="1.3" {...s} />, <Circle key="c" cx="17" cy="19" r="1.3" {...s} />, <Path key="d" d="M11 10.5l2 2 3.5-3.5" {...s} />]; break;
     case 'deseos': d = [<Path key="a" d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" {...s} />]; break;
+    case 'espejo': d = [<Path key="a" d="M12 3c3.6 0 6 3.4 6 8s-2.4 8-6 8-6-3.4-6-8 2.4-8 6-8z" {...s} />, <Path key="b" d="M9.5 8.5l3-2M9 12l5-4M12 21v-2M9 21h6" {...s} />]; break;
+    case 'compartir': d = [<Path key="a" d="M12 15V3M8 7l4-4 4 4" {...s} />, <Path key="b" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" {...s} />]; break;
+    case 'tijeras': d = [<Circle key="a" cx="6" cy="17" r="3" {...s} />, <Circle key="b" cx="6" cy="7" r="3" {...s} />, <Path key="c" d="M8.5 8.8L20 18M8.5 15.2L20 6" {...s} />]; break;
+    case 'buscar': d = [<Circle key="a" cx="10.5" cy="10.5" r="6.5" {...s} />, <Path key="b" d="M15.5 15.5L21 21" {...s} />]; break;
+    case 'camara': d = [<Path key="a" d="M4 8h3.5l1.5-2.5h6L16.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" {...s} />, <Circle key="b" cx="12" cy="13" r="3.5" {...s} />]; break;
     default: d = [<Circle key="a" cx="12" cy="12" r="8" {...s} />];
   }
   return <Svg width={size} height={size} viewBox="0 0 24 24">{d}</Svg>;
