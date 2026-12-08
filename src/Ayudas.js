@@ -8,7 +8,7 @@ import { Text, Button } from './ui';
 
 // ---------- Guía: un globito que explica cada pestaña la primera vez ----------
 const GUIAS = {
-  aprende: ['Aquí aprendes a vestirte paso a paso.', 'Haz las clases en orden: cada una tiene un mini examen.', 'Arriba están tus Logros y los Ajustes (idioma, tu muñeco, avisos).', 'En "Capas para el frío" aprendes a vestirte para aguantar mucho frío.'],
+  aprende: ['Aquí aprendes a vestirte paso a paso.', 'Haz las clases en orden: cada una tiene un mini examen.', 'Arriba están tus Logros y los Ajustes (idioma, tu muñeco, avisos).', 'En "Guías" aprendes a vestirte para el frío, el calor y la lluvia, los códigos de vestimenta y los errores comunes.', 'Abajo, en "Tu ropa, prenda por prenda", toca cualquier prenda para ver cómo se usa.'],
   paleta: ['Estos son tus colores: los que te favorecen cerca de la cara.', 'Toca un color para ver con qué combina.', 'La lista de compras te dice qué te falta en tus colores.'],
   outfits: ['Aquí ves outfits armados con tus colores.', 'Toca el muñeco grande para verlo de espalda.'],
   ia: ['Aquí la IA analiza tus fotos: tu colorimetría, cómo te queda la ropa y más.', 'Primero conecta la IA con tu clave (es gratis).'],

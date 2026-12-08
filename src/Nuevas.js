@@ -689,10 +689,12 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.32';
+export const VERSION_NOVEDADES = '1.33';
 const NOVEDADES = [
-  ['Capas para el frío', 'Clase nueva en Aprende: el muñeco se viste capa por capa (base, media, exterior, gorro, bufanda y guantes), qué ponerte según el frío, consejos y un mini examen.'],
-  ['Bufanda y guantes', 'Ahora el muñeco lleva bufanda y guantes, y "Vísteme" te sugiere guantes cuando hace menos de 6°.'],
+  ['Guías nuevas en Aprende', 'Toca "Guías: frío, calor, lluvia y más": capas para el frío, calor, lluvia, códigos de vestimenta y errores comunes, con el muñeco, ejemplos y mini examen.'],
+  ['Códigos de vestimenta', 'Qué significa formal, semi formal, business casual, smart casual y casual, y qué ponerte en una entrevista, una boda, un funeral, una cena o una cita.'],
+  ['Cómo se usa cada prenda', 'En "Tu ropa, prenda por prenda", toca cualquier prenda: el muñeco la lleva puesta y te digo cómo se usa, en qué ocasiones y con qué clima.'],
+  ['Corbata', 'El muñeco ahora puede llevar corbata.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);

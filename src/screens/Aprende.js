@@ -7,7 +7,7 @@ import { LECCIONES, COL, AJUSTE, CUIDADO } from '../data';
 import { anotar } from '../logros';
 import { TIPOS } from '../armario';
 import { setPantalla } from '../contexto';
-import { CapasFrio } from '../Capas';
+import { GuiasEspeciales, FichaPrenda, textoGuias } from '../Clases';
 
 function Ejemplo({ e, delay, solo }) {
   return (
@@ -106,7 +106,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
   useEffect(() => { anotar({ clases: { add: i } }); }, [i]);
   useEffect(() => {
     if (seccion === 'ajuste') setPantalla('Aprende › Cómo te debe quedar la ropa', AJUSTE.map((a) => a.prenda + ': ' + a.puntos.join(' ')).join(' | '));
-    else if (seccion === 'capas') setPantalla('Aprende › Capas para el frío', 'Regla de 3 capas: base térmica pegada al cuerpo (no algodón con mucho frío), capa media que guarda el calor (suéter, polar), capa exterior que corta viento y nieve (parka, puffer, abrigo). Más gorro, bufanda, guantes, pantalón térmico, medias de lana y botas impermeables. Según sensación térmica: 10-15° capa ligera; 3-10° base+suéter+abrigo mediano; -5 a 3° térmica+suéter grueso+parka+gorro, bufanda, guantes; menos de -5° todo + pantalón térmico y botas de nieve.');
+    else if (seccion === 'capas') setPantalla('Aprende › Guías', textoGuias + ' Regla de 3 capas: base térmica pegada al cuerpo (no algodón con mucho frío), capa media que guarda el calor (suéter, polar), capa exterior que corta viento y nieve (parka, puffer, abrigo). Más gorro, bufanda, guantes, pantalón térmico, medias de lana y botas impermeables. Según sensación térmica: 10-15° capa ligera; 3-10° base+suéter+abrigo mediano; -5 a 3° térmica+suéter grueso+parka+gorro, bufanda, guantes; menos de -5° todo + pantalón térmico y botas de nieve.');
     else if (seccion === 'cuidado') setPantalla('Aprende › Cuidado de la ropa', CUIDADO.map((c) => c.t + ': ' + c.pasos.join(' ')).join(' | '));
     else { const L2 = LECCIONES[i]; setPantalla(`Aprende › Clase ${i + 1}: ${L2.titulo}`, `${L2.nino} Ejemplos: ${L2.ejemplos.map((e) => (e.ok ? 'Así sí: ' : 'Así no: ') + e.texto).join(' ')} Pasos: ${L2.pasos.join(' ')}`); }
   }, [i, seccion]);
@@ -137,9 +137,9 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
         <Chip label="📚 Clases" active={seccion === 'clases'} onPress={() => setSeccion('clases')} />
         <Chip label="📐 Cómo te debe quedar" active={seccion === 'ajuste'} onPress={() => setSeccion('ajuste')} />
         <Chip label="🧼 Cuidado de la ropa" active={seccion === 'cuidado'} onPress={() => setSeccion('cuidado')} />
-        <Chip label="Capas para el frío" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
+        <Chip label="Guías: frío, calor, lluvia y más" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
       </View>
-      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <CapasFrio /> : (<>
+      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <GuiasEspeciales /> : (<>
       <Text style={[T.h1, { marginTop: 4 }]}>Clase {i + 1} de {LECCIONES.length}</Text>
 
       <View style={{ flexDirection: 'row', gap: 5, marginTop: 12 }}>
@@ -183,7 +183,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
 
       <FadeIn delay={300} style={[card, { padding: 16, marginTop: 24 }]}>
         <Text style={T.h3}>Tu ropa, prenda por prenda</Text>
-        <Text style={[T.small, { marginTop: 4 }]}>Todas las prendas que la app conoce. Toca una categoría.</Text>
+        <Text style={[T.small, { marginTop: 4 }]}>Todas las prendas que la app conoce. Toca una prenda para ver cómo se usa.</Text>
         <CatalogoPrendas />
       </FadeIn>
       </>)}
@@ -195,17 +195,19 @@ const TONOS = ['oliva', 'crema', 'marino', 'camel', 'choco', 'bosque', 'terra', 
 function CatalogoPrendas() {
   const cats = Object.keys(TIPOS);
   const [cat, setCat] = useState(cats[0]);
+  const [ficha, setFicha] = useState(null);
   return (
     <>
+      <FichaPrenda prenda={ficha} onClose={() => setFicha(null)} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
         {cats.map((k) => <Chip key={k} label={`${k} (${TIPOS[k].length})`} active={cat === k} onPress={() => { Haptics.selectionAsync(); setCat(k); }} />)}
       </ScrollView>
       <FadeIn key={cat} style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
         {TIPOS[cat].map(([t, n], i) => (
-          <View key={t} style={{ width: '25%', alignItems: 'center', marginBottom: 10 }}>
+          <Press key={t} onPress={() => { Haptics.selectionAsync().catch(() => {}); setFicha([t, n, cat]); }} style={{ width: '25%', alignItems: 'center', marginBottom: 10 }}>
             <Prenda tipo={t} hex={(COL[TONOS[i % TONOS.length]] || COL.crema).hex} size={62} />
-            <Text style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{n}</Text>
-          </View>
+            <Text selectable={false} style={{ fontSize: 11, color: C.ink, textAlign: 'center' }}>{n}</Text>
+          </Press>
         ))}
       </FadeIn>
     </>

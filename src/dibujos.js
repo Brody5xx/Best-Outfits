@@ -850,6 +850,13 @@ function munecoBase(ropa0) {
     out.push(['path', { d: 'M50 50.5 Q60 46.5 70 50.5 L70 54 Q60 50 50 54 Z', fill: sombra(a.hex, 0.08), stroke: as, strokeWidth: 1 }]);
     if (['polo', 'oxford', 'camisa', 'lino', 'overshirt'].includes(a.tipo) && !a.mao) out.push(L('M42 62 Q60 66 78 62', sombra(a.hex, 0.25), 0.9));
   }
+  // 👔 Corbata (sale del cuello de la camisa)
+  if (ropa.corbata && !ESPALDA && !vestido) {
+    const k = ropa.corbata, ks = borde(k);
+    out.push(['path', { d: 'M57.6 54 L62.4 54 L61.4 58.5 L58.6 58.5 Z', fill: k, stroke: ks, strokeWidth: 0.8 }]);
+    out.push(['path', { d: 'M58.6 58.5 L61.4 58.5 L64 98 L60 104 L56 98 Z', fill: k, stroke: ks, strokeWidth: 0.9 }]);
+    out.push(L('M58.5 66 L63 64 M57.7 76 L63.4 74 M57.2 86 L63.7 84', sombra(k, 0.22), 0.7));
+  }
   // cinturón (solo si va por dentro)
   if (dentro && ropa.cinturon) {
     out.push(R(38, cintura - 3, 44, 6, ropa.cinturon, { stroke: borde(ropa.cinturon), strokeWidth: 1 }));
