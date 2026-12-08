@@ -106,7 +106,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
       {!leo && !teclado ? (
         <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 70, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
           <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#C9A24A', opacity: 0.92 }}>
-            <Icono nombre="estilista" color="#C9A24A" size={21} />
+            <Text style={{ fontSize: 19 }}>👩‍🎨</Text>
           </Pressable>
         </Animated.View>
       ) : null}

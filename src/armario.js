@@ -298,10 +298,10 @@ export function resumenArmario(items) {
 // ---------- Diario: "Lo usé hoy" ----------
 export const KEY_DIARIO = 'diario:usos';
 export const hoyStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export async function registrarUso(ids) {
+export async function registrarUso(ids, lugar) {
   const l = await leer(KEY_DIARIO, []);
   const h = hoyStr();
-  const n = [{ fecha: h, ids }, ...l.filter((x) => x.fecha !== h)].slice(0, 400);
+  const n = [{ fecha: h, ids, ...(lugar ? { lugar } : {}) }, ...l.filter((x) => x.fecha !== h)].slice(0, 400);
   await guardar(KEY_DIARIO, n);
   return { lista: n, racha: racha(n) };
 }
