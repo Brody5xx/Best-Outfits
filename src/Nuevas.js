@@ -691,7 +691,7 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 // ---------- Qué hay de nuevo (después de actualizar) ----------
 export const VERSION_NOVEDADES = '1.34';
 const NOVEDADES = [
-  ['52 ocasiones', 'En "¿Qué me pongo hoy?" toca "Más ocasiones": entrevista, boda de día o de noche, funeral, discoteca, playa, avión, senderismo, correr y muchas más, con buscador.'],
+  ['61 ocasiones', 'En "¿Qué me pongo hoy?" toca "Más ocasiones": entrevista, boda de día o de noche, funeral, discoteca, playa, avión, senderismo, correr y muchas más, con buscador.'],
   ['Con tu ropa', 'En las guías de frío, calor y lluvia te digo qué tienes y qué te falta capa por capa, y te armo el outfit paso a paso con tu propia ropa.'],
 ];
 export function Novedades() {
