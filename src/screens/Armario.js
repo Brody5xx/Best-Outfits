@@ -10,6 +10,7 @@ import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
 import { capsula, buscarPrendas, comodines } from '../cuidado';
 import { ropaDeIds } from '../retos';
+import { setLatitud, NOMBRE_ESTACION } from '../armario';
 import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES } from '../Nuevas';
 import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
@@ -314,6 +315,7 @@ function Hoy({ items, onUso, diario }) {
       if (c.sens == null) c.sens = Math.min(c.temp, c.max);
       setClima(c);
       guardar('clima:ultimo', { ...c, la, lo, fecha: Date.now() }).catch(() => {});
+      setLatitud(la);
       return c;
     } catch (e) {
       setClima({ error: 'No pude ver el clima. Elijo para clima agradable.' });
@@ -323,7 +325,7 @@ function Hoy({ items, onUso, diario }) {
     }
   };
 
-  useEffect(() => { leer('clima:ultimo', null).then((c) => { if (c && Date.now() - c.fecha < 3 * 3600000) setClima(c); verClima(); }); }, []);
+  useEffect(() => { leer('clima:ultimo', null).then((c) => { if (c) setLatitud(c.la); if (c && Date.now() - c.fecha < 3 * 3600000) setClima(c); verClima(); }); }, []);
   const armar = async () => {
     const c = clima && !clima.error ? clima : await verClima();
     const ck = climaDe(c ? c.max : null).k;
@@ -412,6 +414,7 @@ function Hoy({ items, onUso, diario }) {
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
           <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
+          {res.estacion && res.fueraTemporada ? <Text style={[T.small, { marginTop: 6 }]}>Estamos en {NOMBRE_ESTACION[res.estacion]} donde vives: no te sugiero shorts, sandalias ni lino{res.estacion === 'invierno' ? '' : ' hasta que haga calor de verdad'}.</Text> : null}
           {res.accesorios && res.accesorios.length ? (
             <View style={{ marginTop: 8 }}>
               <Text style={T.label}>Accesorios</Text>

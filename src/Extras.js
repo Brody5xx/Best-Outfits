@@ -12,6 +12,7 @@ import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { evitarReservadas, K_PLANES } from './Nuevas';
+import { setLatitud } from './armario';
 import { esMujer } from './estado';
 import { tipDelDia } from './Mas';
 import { nombreEstilista } from './yo';
@@ -59,7 +60,7 @@ export async function programarAviso(h) {
   const ahora = new Date();
   // 🌡️ pronóstico de la semana con tu última ubicación
   let pron = {};
-  try { const u = await leer('clima:ultimo', null); if (u && u.la != null) pron = await pronosticoDias(u.la, u.lo, 9); } catch (e) {}
+  try { const u = await leer('clima:ultimo', null); if (u && u.la != null) setLatitud(u.la); if (u && u.la != null) pron = await pronosticoDias(u.la, u.lo, 9); } catch (e) {}
   const pDe = (f) => pron[hoyStr(f)] || null;
   const evitar = evitarReservadas(await leer(K_PLANES, []).catch(() => []));
   let n = 0;
@@ -75,7 +76,7 @@ export async function programarAviso(h) {
     try {
       const oc = ocEv && !tr.trabaja ? ocEv.oc : tr.trabaja ? tr.ocasion : 'casual';
       const pd = pDe(f);
-      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia }) : null;
+      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, fecha: f }) : null;
       if (o) {
         o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
         body = `${pd ? `🌡️ ${pd.min}°–${pd.max}°${pd.lluvia ? ' ☔' : ''} · ` : ''}${ev ? '📅 ' + (ev.todoElDia ? '' : hora(ev.inicio) + ' ') + ev.titulo + ' → ' : ''}${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
@@ -100,7 +101,7 @@ export async function programarAviso(h) {
       let body = 'Toca para dejar listo tu outfit de mañana.';
       try {
         const oc = tr.trabaja ? tr.ocasion : 'casual';
-        const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitarN, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia }) : null;
+        const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitarN, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, fecha: man }) : null;
         if (o) {
           o.piezas.forEach((x) => { evitarN[x.id] = (evitarN[x.id] || 0) + 1; });
           body = `${pd ? `Mañana hace ${pd.sens ?? pd.min}°${pd.lluvia ? ' y va a llover' : ''}: te dejé listo este outfit. ` : 'Te dejé listo el outfit de mañana. '}${tr.trabaja ? (tr.uniforme ? 'Trabajas con uniforme. Para ir y volver: ' : 'Para el trabajo: ') : ''}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}.`;

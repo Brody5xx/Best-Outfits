@@ -112,6 +112,16 @@ export const abrigo = (t) => ABRIGO[t] ?? 2;
 // Prendas que NO se sugieren con frío (sensación de menos de 18°)
 export const NO_FRIO = ['shorts', 'shorts-lino', 'shorts-jean', 'shorts-deporte', 'bermuda-cargo', 'lino-pantalon', 'falda-mini', 'lino', 'cubana', 'guayabera', 'tank', 'top', 'crop', 'sandalias', 'slides', 'alpargatas', 'sandalias-tacon', 'vestido-corto', 'blazer-lino'];
 // sens = la sensación térmica más fría del día mientras estás fuera (7 am – 10 pm)
+// Estación del año según dónde estás (hemisferio norte o sur). Cerca del ecuador no hay estaciones marcadas.
+let LAT = null;
+export const setLatitud = (la) => { if (typeof la === 'number' && !isNaN(la)) LAT = la; };
+export function estacionDelAno(fecha = new Date(), lat = LAT) {
+  if (lat == null || Math.abs(lat) < 23.5) return null;
+  let m = fecha.getMonth();
+  if (lat < 0) m = (m + 6) % 12;
+  return [11, 0, 1].includes(m) ? 'invierno' : [2, 3, 4].includes(m) ? 'primavera' : [5, 6, 7].includes(m) ? 'verano' : 'otono';
+}
+export const NOMBRE_ESTACION = { invierno: 'invierno', primavera: 'primavera', verano: 'verano', otono: 'otoño' };
 export function climaTemp(sens) {
   if (sens == null) return null;
   if (sens >= 27) return { k: 'calor', t: 'Hace calor', meta: [3, 7], capa: false, fuerte: false };
@@ -195,8 +205,11 @@ export function resumenGustos(items) {
 
 export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = [], extra = {}) {
   const tc = climaTemp(extra.temp);
-  const climaK = tc ? (tc.k === 'calor' ? 'calor' : tc.k === 'templado' ? 'templado' : 'frio') : climaK0;
-  const frioDuro = tc ? extra.temp < 18 : climaK0 === 'frio';
+  const est = extra.estacion !== undefined ? extra.estacion : estacionDelAno(extra.fecha || new Date());
+  const climaK = tc ? (tc.k === 'calor' ? 'calor' : tc.k === 'templado' ? 'templado' : 'frio') : est === 'invierno' ? 'frio' : est === 'verano' && !climaK0 ? 'calor' : climaK0;
+  // En invierno nada de shorts, sandalias ni lino (salvo un día de mucho calor); en otoño y primavera solo si hace calor de verdad
+  const fueraTemporada = (est === 'invierno' && !(extra.temp >= 27)) || ((est === 'otono' || est === 'primavera') && !(extra.temp >= 25));
+  const frioDuro = (tc ? extra.temp < 18 : climaK0 === 'frio') || fueraTemporada;
   let items = disponibles(itemsTodos);
   // con frío: fuera lino, shorts, sandalias… (si queda ropa suficiente sin ellas)
   if (frioDuro) {
@@ -286,7 +299,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
   }
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
   accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
-  return { piezas, ropa: o.r, rev, temp, accesorios };
+  return { piezas, ropa: o.r, rev, temp, accesorios, estacion: est, fueraTemporada };
 }
 
 // ⌚ Accesorios: cuál va con el outfit y por qué

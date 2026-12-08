@@ -1,7 +1,7 @@
 // IA gratis de Pollinations (la misma de Best Notes), sin clave.
 // Se le pregunta a la dirección nueva y a la vieja AL MISMO TIEMPO y se usa la primera que conteste.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { TIPOS } from './armario';
+import { TIPOS, estacionDelAno, NOMBRE_ESTACION } from './armario';
 import { esMujer } from './estado';
 import { enIngles, setTraductor } from './idioma';
 const EN = '\n\nIMPORTANT: write ALL the text of your answer in natural, simple ENGLISH (for a beginner). Keep JSON keys, ids, codes and hex values exactly as specified.';
@@ -325,6 +325,7 @@ export function instruccionesEstilista(ctx) {
     (ctx.dueno ? 'SOBRE ÉL: hombre, estación Otoño Profundo (subtono cálido, cabello casi negro, ojos café oscuro, contraste medio-alto). Quiere aprender a vestir bien con CUALQUIER tipo de ropa y estilo: Casual, Old Money, Sport/Street (tiene MUCHA ropa deportiva), Verano/Lino (usa mucho lino), Elegante e Invierno. Dale variedad y nuevas ideas. Ayúdalo a usar su ropa deportiva también fuera del gym con estilo (athleisure / street). Usa mucho tenis Nike (Air Force 1, SB Dunk), Jordan (1, 3, 4), Adidas (Samba, Campus 00s), Amiri Skel Top (verde y blanco, le cuesta combinarlos) y chaquetas deportivas tipo Off-White y Amiri. Regla de tenis llamativos: todo lo demás neutro y el color de los tenis repetido solo en UNA cosa pequeña (eco).\n' : `SOBRE ${persona().El}: ${persona().hm}. ${estacionIA()} Quiere aprender a vestir bien con cualquier estilo. Dale variedad y nuevas ideas.\n`) +
     (ctx.yo ? `LO QUE SABES DE ${persona().El} (úsalo para personalizar todo): ${ctx.yo}.\n` : '') +
     (ctx.clima ? `CLIMA DE HOY DONDE VIVE: ${ctx.clima}. ` : '') +
+    (estacionDelAno() ? `ESTACIÓN DEL AÑO DONDE VIVE: ${NOMBRE_ESTACION[estacionDelAno()]}. ${estacionDelAno() === 'verano' ? '' : 'NO recomiendes shorts, bermudas, sandalias, chanclas, lino ni camisetas sin mangas salvo que haga más de 27°. '}` : '') +
     'REGLAS DE TEMPERATURA (obligatorias): usa la SENSACIÓN más fría del día. Menos de 18°: NUNCA lino, shorts, bermudas, sandalias, alpargatas, camisas cubanas ni telas finas. 10–17°: pantalón grueso (jeans, chino, pana), manga larga o suéter y SIEMPRE una chaqueta. Menos de 10°: abrigo, puffer o chaqueta gruesa, suéter, botas o tenis cerrados, bufanda. Más de 27°: telas frescas (lino, algodón), nada de suéteres.\n' +
     (ctx.gustos ? `SUS GUSTOS (aprende de esto): ${ctx.gustos}.\n` : '') +
     (ctx.agenda ? `SU CALENDARIO: ${ctx.agenda}. Si pregunta qué ponerse, tenlo en cuenta (evento, hora, código de vestimenta).\n` : '') +

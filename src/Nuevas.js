@@ -690,6 +690,7 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 // ---------- Qué hay de nuevo (después de actualizar) ----------
 export const VERSION_NOVEDADES = '1.27';
 const NOVEDADES = [
+  ['Estaciones del año', 'La app sabe en qué estación estás según dónde vives. En invierno no te sugiero shorts, sandalias ni lino, aunque un día salga más templado.'],
   ['Accesorios en tus outfits', 'Ahora te digo qué reloj, gorra, gorro, bufanda o cadena va con cada outfit, y por qué. Agrégalos en tu armario en "Accesorio".'],
   ['Recrear un look', 'En Armario, "Recrear un look": pasa una foto de Instagram o Pinterest y lo armo con tu ropa.'],
   ['Tus colores', 'Una rueda con todos los colores de tu armario: ves qué te sobra y qué te falta de tu paleta.'],

@@ -2,7 +2,7 @@
 import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { leerArmario, leer, KEY_DIARIO, hoyStr, queMePongo, climaDe, registrarUso, setGustos, KEY_GUSTOS } from './armario';
+import { leerArmario, leer, KEY_DIARIO, hoyStr, queMePongo, climaDe, registrarUso, setGustos, KEY_GUSTOS, setLatitud } from './armario';
 import { cargarPerfiles } from './perfiles';
 import { pronosticoDias } from './agenda';
 import { perfilInicial } from './perfil';
@@ -56,6 +56,7 @@ export async function datosDeHoy(forzar) {
   let clima = await leer('clima:ultimo', null);
   // si el clima guardado es viejo, pido el pronóstico de hoy
   try { if (clima && clima.la != null && (!clima.fecha || Date.now() - clima.fecha > 6 * 3600000)) { const p = await pronosticoDias(clima.la, clima.lo, 1); const d = Object.values(p)[0]; if (d) clima = { ...clima, ...d, fecha: Date.now() }; } } catch (e) {}
+  if (clima && clima.la != null) setLatitud(clima.la);
   const dow = new Date().getDay();
   setGustos(await leer(KEY_GUSTOS, []));
   let evitar = {};
