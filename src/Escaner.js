@@ -173,10 +173,10 @@ export default function Escaner({ visible, onClose }) {
           )}
           {perm?.granted ? <Marco /> : null}
           <View style={{ position: 'absolute', top: 44, left: 16, right: 16, flexDirection: 'row', alignItems: 'center' }}>
-            <Press onPress={onClose} style={{ backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>✕ Cerrar</Text></Press>
+            <Press onPress={onClose} style={{ backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>Cerrar</Text></Press>
             <View style={{ flex: 1 }} />
-            <Press onPress={() => setLinkV(!linkV)} style={{ backgroundColor: linkV ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, marginRight: 8 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>🔗 Link</Text></Press>
-            <Press onPress={() => setFlash(!flash)} style={{ backgroundColor: flash ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>🔦 Luz</Text></Press>
+            <Press onPress={() => setLinkV(!linkV)} style={{ backgroundColor: linkV ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, marginRight: 8 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>Link</Text></Press>
+            <Press onPress={() => setFlash(!flash)} style={{ backgroundColor: flash ? '#C9A24A' : 'rgba(0,0,0,0.5)', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#FFF', fontWeight: '700' }}>Luz</Text></Press>
           </View>
           {linkV ? (
             <View style={{ position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: 'rgba(20,14,10,0.92)', borderRadius: 18, padding: 14 }}>

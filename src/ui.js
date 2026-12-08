@@ -123,11 +123,13 @@ export function Press({ onPress, onLongPress, style, children, disabled }) {
   );
 }
 
+// Sin emojis en los botones (se ve más profesional)
+export const sinEmoji = (x) => (typeof x === 'string' ? x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{3030}\u{303D}]/gu, '').replace(/\s{2,}/g, ' ').trim() : x);
 export function Button({ title, onPress, kind = 'dark', style, disabled }) {
   const dark = kind === 'dark';
   return (
     <Press onPress={onPress} disabled={disabled} style={[styles.btn, { backgroundColor: dark ? C.ink : C.chip }, style]}>
-      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{t(title)}</RNText>
+      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{sinEmoji(t(title))}</RNText>
     </Press>
   );
 }
@@ -136,7 +138,7 @@ export function Chip({ label, active, onPress, dot }) {
   return (
     <Press onPress={onPress} style={[styles.chip, { backgroundColor: active ? C.ink : C.chip }]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot, borderColor: C.line }]} /> : null}
-      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{t(label)}</RNText>
+      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{sinEmoji(t(label))}</RNText>
     </Press>
   );
 }

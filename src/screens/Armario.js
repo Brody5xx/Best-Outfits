@@ -8,7 +8,9 @@ import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
 import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
-import { capsula, buscarPrendas } from '../cuidado';
+import { capsula, buscarPrendas, comodines } from '../cuidado';
+import { ropaDeIds } from '../retos';
+import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
 import { Album, ProbarColor, BuenosDias, EtiquetaPrenda } from '../Mas';
 import { listaPerfiles } from '../perfiles';
@@ -24,7 +26,7 @@ import Escaner from '../Escaner';
 import Calendario from '../Calendario';
 import { guardarParaWidget } from '../widget';
 import { colorPorHex } from '../data';
-import { tomarFoto, guardarFoto, borrarFoto, achicar, quitarFondo, crearMini, miniDe } from '../fotos';
+import { tomarFoto, tomarFotos, guardarFoto, borrarFoto, achicar, quitarFondo, crearMini, miniDe } from '../fotos';
 import { reconocerPrenda, leerClave } from '../ia';
 import { leer, guardar, leerArmario, guardarArmario, KEY_TALLAS, KEY_LOOKS, KEY_DIARIO, TIPOS, tipoDe, catDe, queMePongo, OCASIONES, climaDe, climaTemp, registrarUso, estadisticas, outfitsCon, planSemana, maleta, usoDe, memoriaCombos, POR_DENTRO, nombreTipo, revisar, hoyStr, ESTADOS, votarOutfit, votoDe, setGustos, KEY_GUSTOS } from '../armario';
 import { anotar } from '../logros';
@@ -106,16 +108,36 @@ function Hoja({ visible, onClose, onSave, editar }) {
     }
   };
 
-  const foto = async (desde) => {
-    if (editar) return;
-    const u = await tomarFoto(desde);
-    if (!u) return;
+  const [cola, setCola] = useState([]);
+  const [loteN, setLoteN] = useState({ i: 0, total: 0 });
+  useEffect(() => { if (visible && !editar) { setCola([]); setLoteN({ i: 0, total: 0 }); } }, [visible]);
+  const procesar = async (u) => {
+    setCol(null); setOtros([]); setNombre(''); setModelo(null); setModoColor('principal');
     setUri(u); setLimpia(false);
     detectar(u); // la IA mira la foto original (con la hoja blanca si la pusiste)
     if (sinFondo) {
       const l = await quitarFondo(u);
       if (l) { setUri(l); setLimpia(true); }
     }
+  };
+  const foto = async (desde) => {
+    if (editar) return;
+    if (desde === 'varias') {
+      const l = await tomarFotos(20);
+      if (!l.length) return;
+      setCola(l.slice(1)); setLoteN({ i: 1, total: l.length });
+      procesar(l[0]);
+      return;
+    }
+    const u = await tomarFoto(desde);
+    if (!u) return;
+    procesar(u);
+  };
+  const siguiente = () => {
+    if (!cola.length) { onClose(); return; }
+    const [n, ...r] = cola;
+    setCola(r); setLoteN((x) => ({ ...x, i: x.i + 1 }));
+    procesar(n);
   };
   const elegirCat = (c) => { setCat(c); setTipo(TIPOS[c][0][0]); };
 
@@ -138,8 +160,8 @@ function Hoja({ visible, onClose, onSave, editar }) {
       const id = Date.now().toString(36);
       const saved = await guardarFoto(uri, id, limpia);
       const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
-      await onSave({ id, uri: saved, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extra });
-      onClose();
+      await onSave({ id, uri: saved, mini: false, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), ...extra });
+      if (cola.length) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); siguiente(); } else onClose();
     } catch (e) {
       Alert.alert('Ups', 'No se pudo guardar la foto.');
     } finally {
@@ -156,12 +178,16 @@ function Hoja({ visible, onClose, onSave, editar }) {
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={[T.h2, { flex: 1 }]}>{editar ? '✏️ Editar prenda' : 'Agregar prenda'}</Text>
             {editar || uri ? (
-              <Press onPress={guardarPrenda} disabled={guardando} style={{ backgroundColor: C.ink, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16, opacity: guardando ? 0.6 : 1 }}>
-                <Text selectable={false} style={{ color: C.bg, fontWeight: '700', fontSize: 15 }}>{guardando ? 'Guardando…' : '💾 Guardar'}</Text>
-              </Press>
+              <Button title={guardando ? 'Guardando…' : 'Guardar'} onPress={guardarPrenda} disabled={guardando} style={{ paddingVertical: 10, paddingHorizontal: 22, minWidth: 0 }} />
             ) : null}
           </View>
 
+          {loteN.total > 1 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, backgroundColor: C.chip, borderRadius: 12, padding: 10 }}>
+              <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }}>Prenda {loteN.i} de {loteN.total}</Text>
+              <Press onPress={siguiente}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>{cola.length ? 'Saltar esta' : 'Terminar'}</Text></Press>
+            </View>
+          ) : null}
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
               <Image source={{ uri }} resizeMode={limpia || String(uri).toLowerCase().endsWith('.png') ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: limpia || String(uri).toLowerCase().endsWith('.png') ? '#F3EFE7' : undefined }} />
@@ -173,6 +199,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
               <Button title="🖼️ Galería" kind="light" onPress={() => foto('galeria')} style={{ flex: 1 }} />
             </View>
           )}
+          {!uri && !editar ? <Button title="Agregar varias de la galería" kind="light" onPress={() => foto('varias')} style={{ marginTop: 8 }} /> : null}
           {!editar ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
               <Chip label={sinFondo ? '✂️ Quitar fondo: Sí' : '✂️ Quitar fondo: No'} active={sinFondo} onPress={() => opc('sinFondo', !sinFondo)} />
@@ -234,7 +261,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
             <Text style={T.small}>{modoColor === 'otro' ? 'Toca un color abajo para agregarlo (rayas, logos, detalles). Toca ✕ para quitarlo.' : 'Toca un color abajo para cambiar el color principal.'}</Text>
           </View>
           <NombreColor color={col} />
-          <SelectorColor conOtro valor={col?.hex} onChange={(c) => (modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c))} tam={34} />
+          <SelectorColor conOtro sugeridos={[col, ...otros].filter(Boolean)} valor={col?.hex} onChange={(c) => (modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c))} tam={34} />
 
           <Text style={[T.label, { marginTop: 16, marginBottom: 8 }]}>Nombre (opcional)</Text>
           <TextInput value={nombre} onChangeText={setNombre} placeholder="Ej: Polo de punto" placeholderTextColor="#A8998A"
@@ -350,7 +377,7 @@ function Hoy({ items, onUso, diario }) {
         </View>
       ) : !agendaOn ? (
         <Press onPress={async () => { if (await conectarAgenda()) cargarAgenda(); }} style={{ marginTop: 8 }}>
-          <Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>📅 Conectar mi calendario (te visto según tus eventos)</Text>
+          <Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Conectar mi calendario (te visto según tus eventos)</Text>
         </Press>
       ) : null}
       {tr.trabaja ? (
@@ -395,7 +422,7 @@ function Hoy({ items, onUso, diario }) {
           ) : null}
           <Reglas rev={res.rev} />
           <MediasLinea m={res.rev.medias} />
-          <View style={{ marginTop: 10 }}><Voto key={res.piezas.map((p) => p.id).join()} piezas={res.piezas} /></View>
+          <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><Voto key={res.piezas.map((p) => p.id).join()} piezas={res.piezas} /><FavBoton key={'f' + res.piezas.map((p) => p.id).join()} piezas={res.piezas} /></View>
           {(() => {
             const principales = res.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
             const u = usoDe(principales, diario);
@@ -438,10 +465,75 @@ function Voto({ piezas }) {
   };
   return (
     <Animated.View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', transform: [{ scale: esc }] }}>
-      <Press onPress={() => votar(1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === 1 ? C.good : C.chip }}><Text selectable={false} style={{ fontSize: 16 }}>👍</Text></Press>
-      <Press onPress={() => votar(-1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === -1 ? C.bad : C.chip }}><Text selectable={false} style={{ fontSize: 16 }}>👎</Text></Press>
+      <Press onPress={() => votar(1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === 1 ? C.good : C.chip }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Me gusta</Text></Press>
+      <Press onPress={() => votar(-1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === -1 ? C.bad : C.chip }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>No me gusta</Text></Press>
       {v ? <Text style={{ fontSize: 12, color: C.muted }}>{v > 0 ? '¡Anotado! Te daré más así' : 'Ok, te daré menos así'}</Text> : <Text style={{ fontSize: 12, color: C.muted }}>¿Te gusta?</Text>}
     </Animated.View>
+  );
+}
+
+// ⭐ Outfits favoritos en colecciones
+const K_FAV = 'favoritos:lista';
+function FavBoton({ piezas }) {
+  const [abierto, setAbierto] = useState(false);
+  const [cols, setCols] = useState([]);
+  const [nueva, setNueva] = useState('');
+  const [guardado, setGuardado] = useState(false);
+  const ids = piezas.map((p) => p.id);
+  const abrir = async () => { const l = await leer(K_FAV, []); setCols([...new Set(['Favoritos', ...l.map((x) => x.coleccion)])]); setAbierto(true); };
+  const guardarEn = async (c) => {
+    const nombre = (c || '').trim() || 'Favoritos';
+    const l = await leer(K_FAV, []);
+    const clave = [...ids].sort().join('|');
+    await guardar(K_FAV, [{ id: Date.now().toString(36), coleccion: nombre, ids, clave, fecha: Date.now() }, ...l.filter((x) => !(x.clave === clave && x.coleccion === nombre))]);
+    setAbierto(false); setNueva(''); setGuardado(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  return (
+    <>
+      <Press onPress={abrir} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: guardado ? C.accent : C.chip }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: guardado ? C.white : C.ink }}>{guardado ? 'Guardado' : 'Guardar'}</Text></Press>
+      <Modal visible={abierto} transparent animationType="fade" onRequestClose={() => setAbierto(false)}>
+        <Pressable onPress={() => setAbierto(false)} style={{ flex: 1, backgroundColor: 'rgba(20,14,10,0.5)', justifyContent: 'center', padding: 24 }}>
+          <Pressable style={[card, { padding: 18 }]}>
+            <Text style={T.h3}>Guardar en una colección</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{cols.map((c) => <Chip key={c} label={c} onPress={() => guardarEn(c)} />)}</View>
+            <TextInput value={nueva} onChangeText={setNueva} placeholder="Nueva colección (ej. Citas, Oficina)" placeholderTextColor={C.muted} style={{ backgroundColor: C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 10, color: C.ink, marginTop: 8 }} />
+            <Button title="Crear y guardar" onPress={() => guardarEn(nueva)} disabled={!nueva.trim()} style={{ marginTop: 8 }} />
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
+  );
+}
+function Favoritos({ visible, onClose, items, diario, onUso }) {
+  const [l, setL] = useState([]);
+  const [col, setCol] = useState('Todas');
+  useEffect(() => { if (visible) leer(K_FAV, []).then(setL); }, [visible]);
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const cols = ['Todas', ...new Set(l.map((x) => x.coleccion))];
+  const vis = l.filter((x) => col === 'Todas' || x.coleccion === col);
+  const quitar = async (f) => { const n = l.filter((x) => x.id !== f.id); setL(n); await guardar(K_FAV, n); };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Mis favoritos</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Tus outfits guardados. Toca "Guardar" en cualquier outfit para agregarlo aquí.</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>{cols.map((c) => <Chip key={c} label={c} active={col === c} onPress={() => setCol(c)} />)}</ScrollView>
+        {!vis.length ? <Text style={[T.body, { marginTop: 20 }]}>Todavía no tienes outfits guardados aquí.</Text> : vis.map((f, i) => {
+          const o = ropaDeIds(f.ids, byId);
+          if (!o) return null;
+          const rev = revisar(o.r); o.r.medias = rev.medias;
+          return (
+            <FadeIn key={f.id} delay={i * 50}>
+              <Text style={[T.label, { marginTop: 12 }]}>{f.coleccion}</Text>
+              <MiniOutfit o={{ piezas: f.ids.map((id) => byId[id]).filter(Boolean), ropa: o.r, rev }} diario={diario} onUso={onUso} />
+              <Press onPress={() => quitar(f)} style={{ alignSelf: 'flex-end', marginTop: -4 }}><Text selectable={false} style={{ color: C.muted, fontSize: 12 }}>Quitar de favoritos</Text></Press>
+            </FadeIn>
+          );
+        })}
+      </ScrollView>
+    </Modal>
   );
 }
 
@@ -474,7 +566,7 @@ function MiniOutfit({ o, titulo, diario, onUso }) {
         </View>
       </View>
       <MediasLinea m={o.rev.medias} corto={!abierto} />
-      <View style={{ marginTop: 8 }}><Voto piezas={o.piezas} /></View>
+      <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}><Voto piezas={o.piezas} /><FavBoton piezas={o.piezas} /></View>
       {diario ? <Text style={{ fontSize: 12, marginTop: 6, fontWeight: '600', color: u ? C.warn : C.good }}>{u ? `🔁 Lo usaste ${u.veces} ${u.veces === 1 ? 'vez' : 'veces'} (${u.dias === 0 ? 'hoy' : u.dias === 1 ? 'ayer' : 'hace ' + u.dias + ' días'})` : '🆕 Nunca lo has usado'}</Text> : null}
       {onUso ? <Button title={hoy ? '✅ Anotado hoy' : '✅ Me lo pongo hoy'} kind="light" style={{ marginTop: 8 }} onPress={ponerme} /> : null}
     </View>
@@ -525,7 +617,7 @@ function Combinaciones({ items, lista }) {
   return (
     <View style={{ marginTop: 12 }}>
       <Press onPress={() => setAbierto(!abierto)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text selectable={false} style={T.label}>🧠 Mis combinaciones ({memo.length})</Text>
+        <Text selectable={false} style={T.label}>Mis combinaciones ({memo.length})</Text>
         <Text selectable={false} style={{ color: C.muted }}>{abierto ? '▲' : '▼'}</Text>
       </Press>
       {abierto ? memo.map((m, i) => (
@@ -707,7 +799,7 @@ function TallasMarca() {
       {l.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
           <Text style={{ flex: 1, color: C.ink }}><Text style={{ fontWeight: '700' }}>{x.marca}</Text> · {x.que}: <Text style={{ fontWeight: '700' }}>{x.talla}</Text></Text>
-          <Press onPress={() => guardarL(l.filter((_, k) => k !== i))}><Text selectable={false} style={{ color: C.muted }}>✕</Text></Press>
+          <Press onPress={() => guardarL(l.filter((_, k) => k !== i))}><Text selectable={false} style={{ color: C.muted }}>×</Text></Press>
         </View>
       ))}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
@@ -730,7 +822,7 @@ function Tallas() {
   return (
     <View style={[card, { padding: 16, marginTop: 14 }]}>
       <Press onPress={() => setAbierto(!abierto)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text selectable={false} style={T.h3}>📏 Mis tallas</Text>
+        <Text selectable={false} style={T.h3}>Mis tallas</Text>
         <Text selectable={false} style={{ fontSize: 18, color: C.muted }}>{abierto ? '▲' : '▼'}</Text>
       </Press>
       {!abierto ? (
@@ -780,7 +872,7 @@ function ProximosEventos({ items, diario }) {
     <View style={[card, { padding: 14, marginTop: 14 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text style={[T.h3, { flex: 1 }]}>⏰ Tus próximos eventos</Text>
-        <Press onPress={() => setSemilla((x) => x + 1)}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>🔄 Otros</Text></Press>
+        <Press onPress={() => setSemilla((x) => x + 1)}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>Otros</Text></Press>
       </View>
       {l.map(({ e, oc, o, lavar, planchar }, i) => (
         <FadeIn key={i} delay={i * 80} style={{ marginTop: 10, paddingTop: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
@@ -800,6 +892,47 @@ function ProximosEventos({ items, diario }) {
         </FadeIn>
       ))}
     </View>
+  );
+}
+
+// ---------- 🗑️ Papelera ----------
+function Papelera({ visible, onClose, onRestaurar }) {
+  const [l, setL] = useState([]);
+  useEffect(() => {
+    if (!visible) return;
+    leer('armario:papelera', []).then(async (p) => {
+      const viejos = p.filter((x) => Date.now() - x.borrado > 30 * 86400000);
+      viejos.forEach((x) => x.uri && borrarFoto(x.uri));
+      const n = p.filter((x) => Date.now() - x.borrado <= 30 * 86400000);
+      if (viejos.length) await guardar('armario:papelera', n);
+      setL(n);
+    });
+  }, [visible]);
+  const quitar = async (it, restaurar) => {
+    const n = l.filter((x) => x.id !== it.id);
+    setL(n); await guardar('armario:papelera', n);
+    if (restaurar) { const { borrado, ...r } = it; onRestaurar(r); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }
+    else if (it.uri) borrarFoto(it.uri);
+  };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Papelera</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Las prendas que borras se guardan aquí 30 días. Después se borran solas.</Text>
+        {!l.length ? <Text style={[T.body, { marginTop: 20 }]}>La papelera está vacía.</Text> : l.map((it, i) => (
+          <FadeIn key={it.id} delay={i * 40} style={[card, { padding: 10, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+            <Foto it={it} w={56} h={64} r={8} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.ink, fontWeight: '600' }} numberOfLines={1}>{it.nombre || it.color || it.cat}</Text>
+              <Text style={T.small}>Se borra en {Math.max(0, 30 - Math.floor((Date.now() - it.borrado) / 86400000))} días</Text>
+            </View>
+            <Button title="Recuperar" kind="light" onPress={() => quitar(it, true)} style={{ paddingVertical: 8, paddingHorizontal: 12 }} />
+            <Press onPress={() => Alert.alert('Borrar para siempre', '¿Seguro? Ya no se podrá recuperar.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => quitar(it, false) }])}><Text selectable={false} style={{ color: C.bad, fontWeight: '700', paddingHorizontal: 4 }}>×</Text></Press>
+          </FadeIn>
+        ))}
+      </ScrollView>
+    </Modal>
   );
 }
 
@@ -938,7 +1071,7 @@ function QueMeFalta({ visible, onClose, items }) {
                       <TextInput value={String(x.precio || '')} onChangeText={(v) => guardarL(lista.map((y) => (y.id === x.id ? { ...y, precio: v.replace(/[^0-9.]/g, '') } : y)))} placeholder="$ precio" keyboardType="numeric" placeholderTextColor={C.muted}
                         style={{ width: 80, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 4, paddingHorizontal: 8, color: C.ink, textAlign: 'right' }} />
                     ) : x.precio ? <Text style={{ color: C.ink, fontWeight: '700' }}>${x.precio}</Text> : null}
-                    <Press onPress={() => comprado(x)} style={{ backgroundColor: C.chip, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>✅ Comprado</Text></Press>
+                    <Press onPress={() => comprado(x)} style={{ backgroundColor: C.chip, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>Comprado</Text></Press>
                   </View>
                 </View>
               </FadeIn>
@@ -1055,6 +1188,7 @@ function Cuidado({ visible, onClose, items, diario }) {
 export default function Armario() {
   const [items, setItems] = useState([]);
   const [filtro, setFiltro] = useState('Todo');
+  const [orden, setOrden] = useState('recientes');
   const [hoja, setHoja] = useState(false);
   const [ver, setVer] = useState(null);
   const [combos, setCombos] = useState(null);
@@ -1140,10 +1274,24 @@ export default function Armario() {
     ]);
   };
   const agregar = (it, esEdicion) => (esEdicion ? guardarLista(items.map((x) => (x.id === it.id ? it : x))) : guardarLista([it, ...items]));
-  const borrar = (it) => Alert.alert('Borrar prenda', '¿Quieres quitar esta prenda de tu armario?', [
+  // 🗑️ Papelera: lo borrado se guarda 30 días
+  const borrar = (it) => Alert.alert('Borrar prenda', 'Se va a la papelera. La puedes recuperar durante 30 días.', [
     { text: 'Cancelar', style: 'cancel' },
-    { text: 'Borrar', style: 'destructive', onPress: () => { if (it.uri) borrarFoto(it.uri); guardarLista(items.filter((x) => x.id !== it.id)); setVer(null); } },
+    { text: 'Borrar', style: 'destructive', onPress: async () => { const p = await leer('armario:papelera', []); await guardar('armario:papelera', [{ ...it, borrado: Date.now() }, ...p]); guardarLista(items.filter((x) => x.id !== it.id)); setVer(null); } },
   ]);
+  // 📋 Duplicar: misma prenda en otro color
+  const duplicar = async (it) => {
+    const id = Date.now().toString(36);
+    let uri = it.uri;
+    try { if (it.uri) uri = await guardarFoto(it.uri, id, String(it.uri).toLowerCase().endsWith('.png')); } catch (e) {}
+    const copia = { ...it, id, uri, mini: false, nombre: it.nombre ? it.nombre + ' (copia)' : '', etiqueta: it.etiqueta, estado: 'disponible' };
+    await guardarLista([copia, ...items]);
+    setVer(null);
+    setTimeout(() => { setEditando(copia); setHoja(true); }, 250);
+    Alert.alert('Prenda duplicada', 'Ahora cámbiale el color (y la foto si quieres) y toca Guardar.');
+  };
+  const [papeleraV, setPapeleraV] = useState(false);
+  const [favV, setFavV] = useState(false);
 
   const respaldo = () => Alert.alert('💾 Copia de seguridad', 'Guarda TODO (ropa con fotos, diario, looks, tallas, "Sobre ti", calendario y logros) en un archivo. Guárdalo en Google Drive para no perder nada.', [
     { text: 'Cancelar', style: 'cancel' },
@@ -1152,7 +1300,13 @@ export default function Armario() {
   ]);
 
   const lista0 = filtro === 'Todo' ? items : items.filter((i) => i.cat === filtro);
-  const lista = busca.trim() ? buscarPrendas(lista0, busca) : lista0;
+  const lista1 = busca.trim() ? buscarPrendas(lista0, busca) : lista0;
+  const lista = React.useMemo(() => {
+    if (orden === 'color') return [...lista1].sort((a, b) => { const na = esNeutroC(a.hex || '#888888'), nb = esNeutroC(b.hex || '#888888'); if (na !== nb) return na ? -1 : 1; if (na) return luzC(b.hex) - luzC(a.hex); return hslC(a.hex).h - hslC(b.hex).h; });
+    if (orden === 'usadas') { const u = {}; diario.forEach((d) => d.ids.forEach((id) => { u[id] = (u[id] || 0) + 1; })); return [...lista1].sort((a, b) => (u[b.id] || 0) - (u[a.id] || 0)); }
+    if (orden === 'comodin') { const c = Object.fromEntries(comodines(items).map((x) => [x.it.id, x.n])); return [...lista1].sort((a, b) => (c[b.id] || 0) - (c[a.id] || 0)); }
+    return lista1;
+  }, [lista1, orden, diario.length]);
   useEffect(() => {
     if (ver) setPantalla(`Armario › prenda: ${ver.nombre || ver.cat}`, `${ver.cat}, ${ver.color}${ver.other ? ', fuera de su paleta' : ', de su paleta'}`, ver.uri || null);
     else if (combos) setPantalla(`Armario › Outfits con ${combos.it.nombre || combos.it.cat}`, combos.l.map((o) => o.piezas.map((p) => p.nombre || p.color).join(' + ') + ' (nota ' + o.rev.nota + ')').join(' | '));
@@ -1168,7 +1322,7 @@ export default function Armario() {
             <Text style={T.h1}>Mi armario</Text>
           </View>
           <Press onPress={respaldo} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}>
-            <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>💾 Copia</Text>
+            <Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>Copia</Text>
           </Press>
         </FadeIn>
         {viejas.length && !sinLote ? (
@@ -1184,7 +1338,7 @@ export default function Armario() {
                 <>
                   <Text style={{ color: C.ink, fontSize: 13 }}>Tienes {viejas.length} fotos con fondo. ¿Las dejo como foto de tienda?</Text>
                   <View style={{ flexDirection: 'row', gap: 12, marginTop: 6 }}>
-                    <Press onPress={recortarTodas}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>✂️ Quitar fondos</Text></Press>
+                    <Press onPress={recortarTodas}><Text selectable={false} style={{ color: C.accent, fontWeight: '700' }}>Quitar fondos</Text></Press>
                     <Press onPress={() => { setSinLote(true); guardar('fondo:oculto', true); }}><Text selectable={false} style={{ color: C.muted }}>Ahora no</Text></Press>
                   </View>
                 </>
@@ -1227,6 +1381,7 @@ export default function Armario() {
         <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <Button title="🎉 Evento" kind="light" onPress={() => setEvento(true)} style={{ flex: 1 }} />
           <Button title="📸 Álbum" kind="light" onPress={() => setAlbumV(true)} style={{ flex: 1 }} />
+          <Button title="Favoritos" kind="light" onPress={() => setFavV(true)} style={{ flex: 1 }} />
           {variosPerfiles ? <Button title="👫 Combinar" kind="light" onPress={() => setCombinarV(true)} style={{ flex: 1 }} /> : null}
         </FadeIn>
         {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
@@ -1238,10 +1393,14 @@ export default function Armario() {
           <Text style={{ fontSize: 16 }}>🔎</Text>
           <TextInput value={busca} onChangeText={setBusca} placeholder="Buscar: algo verde, chaquetas para frío…" placeholderTextColor={C.muted}
             style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 8, color: C.ink, fontSize: 15 }} />
-          {busca ? <Press onPress={() => setBusca('')}><Text selectable={false} style={{ color: C.muted, fontSize: 16 }}>✕</Text></Press> : null}
+          {busca ? <Press onPress={() => setBusca('')}><Text selectable={false} style={{ color: C.muted, fontSize: 16 }}>×</Text></Press> : null}
         </View>
         {busca.trim() ? <Text style={[T.small, { marginTop: 4 }]}>{lista.length ? `${lista.length} prenda${lista.length === 1 ? '' : 's'} encontrada${lista.length === 1 ? '' : 's'}` : 'No encontré nada con eso. Prueba con otra palabra.'}</Text> : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+          <Text style={[T.label, { alignSelf: 'center', marginRight: 6 }]}>Ordenar</Text>
+          {[['recientes', 'Recientes'], ['color', 'Por color'], ['usadas', 'Más usadas'], ['comodin', 'Más combinables']].map(([k, t]) => <Chip key={k} label={t} active={orden === k} onPress={() => setOrden(k)} />)}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
           {['Todo', ...CATS].map((c) => <Chip key={c} label={c} active={filtro === c} onPress={() => setFiltro(c)} />)}
         </ScrollView>
 
@@ -1270,6 +1429,7 @@ export default function Armario() {
             ))}
           </View>
         )}
+        <Press onPress={() => setPapeleraV(true)} style={{ alignSelf: 'center', marginTop: 18, padding: 8 }}><Text selectable={false} style={{ color: C.muted, fontSize: 13 }}>Papelera (prendas borradas)</Text></Press>
       </ScrollView>
 
       <View style={{ position: 'absolute', right: 20, bottom: 20 }}>
@@ -1306,7 +1466,10 @@ export default function Armario() {
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
                 <Button title="✏️ Editar" kind="light" onPress={() => { setEditando(ver); setVer(null); setHoja(true); }} style={{ flex: 1 }} />
                 <Button title="✅ La usé" kind="light" onPress={() => { usar([ver.id]); setVer(null); }} style={{ flex: 1 }} />
-                <Button title="🗑️" kind="light" onPress={() => borrar(ver)} style={{ width: 56 }} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' }}>
+                <Button title="Duplicar" kind="light" onPress={() => duplicar(ver)} style={{ flex: 1 }} />
+                <Button title="Borrar" kind="light" onPress={() => borrar(ver)} style={{ flex: 1 }} />
               </View>
               <Button title="Cerrar" onPress={() => setVer(null)} style={{ marginTop: 10, alignSelf: 'stretch' }} />
             </Pressable>
@@ -1315,6 +1478,8 @@ export default function Armario() {
       </Modal>
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <Favoritos visible={favV} onClose={() => setFavV(false)} items={items} diario={diario} onUso={usar} />
+      <Papelera visible={papeleraV} onClose={() => setPapeleraV(false)} onRestaurar={(it) => guardarLista([it, ...items])} />
       <Album visible={albumV} onClose={() => setAlbumV(false)} items={items} />
       <ProbarColor it={probar} items={items} onClose={() => setProbar(null)} />
       <CapsulaModal visible={capsulaV} onClose={() => setCapsulaV(false)} items={items} />

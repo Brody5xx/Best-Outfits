@@ -72,3 +72,14 @@ export async function quitarFondo(uri) {
     return null;
   }
 }
+
+// Varias fotos de la galería de una vez
+export async function tomarFotos(max = 20) {
+  try {
+    const p = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!p.granted) return [];
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsMultipleSelection: true, selectionLimit: max });
+    if (r.canceled || !r.assets) return [];
+    return r.assets.map((a) => a.uri);
+  } catch (e) { return []; }
+}

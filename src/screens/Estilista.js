@@ -152,7 +152,7 @@ export function Burbuja({ m, armario, delay }) {
       {!yo ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 3, marginLeft: 4 }}>
           <Text style={[T.label, { flex: 1 }]}>👩‍🎨 {nombreEstilista()} · tu estilista</Text>
-          <Press onPress={() => hablar(m.texto)} hitSlop={8} style={{ paddingHorizontal: 8 }}><Text selectable={false} style={{ fontSize: 15 }}>🔊</Text></Press>
+          <Press onPress={() => hablar(m.texto)} hitSlop={8} style={{ paddingHorizontal: 8 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.accent }}>Escuchar</Text></Press>
         </View>
       ) : null}
       <View style={[yo ? { backgroundColor: C.ink, borderRadius: 18, borderBottomRightRadius: 4, maxWidth: '85%' } : [card, { borderBottomLeftRadius: 4, width: '100%' }], { padding: 12 }]}>
@@ -348,8 +348,8 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             <Text style={T.small}>Conoce tu paleta, tu armario y tus tallas.</Text>
           </View>
           <Press onPress={cambiarVoz} style={{ backgroundColor: vozAuto ? C.accent : C.chip, borderRadius: 12, padding: 8, marginRight: 6 }}><Text selectable={false}>{vozAuto ? '🔊' : '🔇'}</Text></Press>
-          {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false}>🗑️</Text></Press> : null}
-          {onCerrar ? <Press onPress={onCerrar} style={{ backgroundColor: C.ink, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, marginLeft: 8 }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700' }}>✕ Cerrar</Text></Press> : null}
+          {msgs.length ? <Press onPress={nueva} style={{ backgroundColor: C.chip, borderRadius: 12, padding: 8 }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Nuevo</Text></Press> : null}
+          {onCerrar ? <Press onPress={onCerrar} style={{ backgroundColor: C.ink, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, marginLeft: 8 }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700' }}>Cerrar</Text></Press> : null}
         </View>
 
         {sinClave ? <ClaveIA onListo={() => setSinClave(false)} /> : null}
@@ -396,14 +396,14 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
             <Image source={{ uri: foto }} style={{ width: 48, height: 56, borderRadius: 8 }} />
             <Text style={[T.small, { flex: 1 }]}>Foto lista para enviar</Text>
-            <Press onPress={() => setFoto(null)} style={{ padding: 8 }}><Text selectable={false} style={{ fontSize: 18 }}>✕</Text></Press>
+            <Press onPress={() => setFoto(null)} style={{ padding: 8 }}><Text selectable={false} style={{ fontSize: 18 }}>×</Text></Press>
           </View>
         ) : null}
         {grabando || oyendo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
             <Animated.View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: C.bad, opacity: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }), transform: [{ scale: pulso.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1.3] }) }] }} />
             <Text style={{ flex: 1, color: C.ink, fontWeight: '600' }}>{oyendo ? 'Entendiendo lo que dijiste…' : 'Te escucho… toca ✓ para enviar'}</Text>
-            {grabando ? <Press onPress={() => pararGrabar(false)} style={{ padding: 6 }}><Text selectable={false} style={{ fontSize: 16, color: C.muted }}>✕ Cancelar</Text></Press> : null}
+            {grabando ? <Press onPress={() => pararGrabar(false)} style={{ padding: 6 }}><Text selectable={false} style={{ fontSize: 16, color: C.muted }}>Cancelar</Text></Press> : null}
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>

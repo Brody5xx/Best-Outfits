@@ -232,3 +232,12 @@ export function buscarPrendas(items, q) {
     });
   });
 }
+
+// ---------- 🃏 Prendas comodín: las que combinan con casi todo ----------
+export function comodines(items) {
+  const lista = disponibles(items).filter((x) => ['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(x.cat));
+  return lista.map((it) => {
+    const l = it.cat === 'Encima' ? [] : outfitsCon(it, items);
+    return { it, n: l.filter((o) => o.rev.nota >= 8.5).length, total: l.length };
+  }).sort((a, b) => b.n - a.n);
+}

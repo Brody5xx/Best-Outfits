@@ -4,6 +4,7 @@ import { Alert, Animated, Easing, Modal, Pressable, ScrollView, Text, View } fro
 import * as Haptics from 'expo-haptics';
 import { C, serif } from './theme';
 import { t } from './idioma';
+import { sinEmoji } from './ui';
 
 let mostrar = null;
 const cola = [];
@@ -75,7 +76,7 @@ export function DialogoHost() {
     return (
       <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); cerrar(b); }}
         style={({ pressed }) => ({ flex: enFila ? 1 : undefined, backgroundColor: bg, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', marginTop: enFila ? 0 : 8, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-        <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{t(b.text || 'OK')}</Text>
+        <Text style={{ color: fg, fontWeight: '700', fontSize: 16 }}>{sinEmoji(t(b.text || 'OK'))}</Text>
       </Pressable>
     );
   };

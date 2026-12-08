@@ -59,7 +59,7 @@ function NoSe({ step, onUsar }) {
   if (!abierto) {
     return (
       <Press onPress={abrir} style={[card, { padding: 16, marginBottom: 12, borderStyle: 'dashed', borderColor: C.muted, backgroundColor: 'transparent' }]}>
-        <Text selectable={false} style={{ fontSize: 16, color: C.ink, fontWeight: '600' }}>🤷 No sé, ayúdame</Text>
+        <Text selectable={false} style={{ fontSize: 16, color: C.ink, fontWeight: '600' }}>No sé, ayúdame</Text>
       </Press>
     );
   }

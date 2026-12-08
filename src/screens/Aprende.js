@@ -127,8 +127,8 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
       <FadeIn style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={T.label}>Aprende a vestirte</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Press onPress={abrirLogros} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>🏆 Logros</Text></Press>
-          <Press onPress={abrirAjustes} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontSize: 16 }}>⚙️</Text></Press>
+          <Press onPress={abrirLogros} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>Logros</Text></Press>
+          <Press onPress={abrirAjustes} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Ajustes</Text></Press>
         </View>
       </FadeIn>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>

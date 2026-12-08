@@ -172,7 +172,7 @@ export default function Outfits() {
         <Press onPress={() => setTenisV(true)} style={[card, { padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
           <Prenda tipo="tenis" hex="#FFFFFF" hex2="#2E9E4F" suela="#F4EFE6" size={70} />
           <View style={{ flex: 1 }}>
-            <Text selectable={false} style={T.h3}>👟 Combina tus tenis</Text>
+            <Text selectable={false} style={T.h3}>Combina tus tenis</Text>
             <Text selectable={false} style={T.small}>Jordan, Dunk, AF1, Samba, Campus, Amiri… elige los tuyos y te armo 5 outfits.</Text>
           </View>
           <Text selectable={false} style={{ fontSize: 22, color: C.muted }}>›</Text>

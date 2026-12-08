@@ -5,7 +5,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { C, T, card } from './theme';
 import { FadeIn, Button, Prenda, Text, NotaAnimada, Barra } from './ui';
 import { progreso } from './retos';
-import { valorArmario } from './cuidado';
+import { valorArmario, comodines } from './cuidado';
 import { tipoDe } from './armario';
 import { setPantalla } from './contexto';
 
@@ -36,6 +36,7 @@ function Mini({ it }) {
 export default function Progreso({ visible, onClose, items, diario }) {
   const p = useMemo(() => (visible ? progreso(items, diario) : null), [visible, items, diario]);
   const v = useMemo(() => (visible ? valorArmario(items, diario) : null), [visible, items, diario]);
+  const com = useMemo(() => (visible ? comodines(items).filter((x) => x.n > 0).slice(0, 5) : []), [visible, items]);
   useEffect(() => { if (visible && p) setPantalla('Armario › Mi progreso', `Nota promedio ${p.promedio}, ${p.total} outfits anotados. Estilos: ${JSON.stringify(p.estilos)}`); }, [visible]);
   if (!p) return null;
   const maxC = Math.max(1, ...p.colores.map((c) => c.n));
@@ -83,6 +84,20 @@ export default function Progreso({ visible, onClose, items, diario }) {
             </View>
           ))}
         </FadeIn>
+        {com.length ? (
+          <FadeIn delay={400} style={[card, { padding: 14, marginTop: 14 }]}>
+            <Text style={T.h3}>Tus prendas comodín</Text>
+            <Text style={T.small}>Combinan con casi todo tu armario: son tus mejores compras. Cuídalas y, si se gastan, reemplázalas igual.</Text>
+            {com.map((x, i) => (
+              <View key={x.it.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                <Text style={{ width: 18, fontWeight: '700', color: C.muted }}>{i + 1}</Text>
+                <Mini it={x.it} />
+                <Text style={{ flex: 1, color: C.ink }} numberOfLines={1}>{x.it.nombre || x.it.color}</Text>
+                <Text style={{ color: C.good, fontWeight: '700', fontSize: 12 }}>{x.n} outfits</Text>
+              </View>
+            ))}
+          </FadeIn>
+        ) : null}
         {v ? (
           <FadeIn delay={420} style={[card, { padding: 14, marginTop: 14 }]}>
             <Text style={T.h3}>💵 Cuánto vale tu armario</Text>

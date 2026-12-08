@@ -36,14 +36,15 @@ Notifications.setNotificationHandler({
 });
 
 const HORAS = [null, 6, 6.5, 7, 7.5, 8, 9];
-const horaTxt = (h) => (h == null ? 'Apagado' : `${Math.floor(h)}:${h % 1 ? '30' : '00'} a. m.`);
+const horaTxt = (h) => { if (h == null) return 'Apagado'; const H = Math.floor(h); return `${H > 12 ? H - 12 : H}:${h % 1 ? '30' : '00'} ${H >= 12 ? 'p. m.' : 'a. m.'}`; };
 
 const nombreP = (p) => (p.nombre || p.color || p.cat || '').trim();
 // Arma el outfit de cada día de la próxima semana y programa un aviso por día con el outfit escrito
 export async function programarAviso(h) {
   await Notifications.cancelAllScheduledNotificationsAsync();
   const conAgenda = await agendaActiva();
-  if (h == null && !conAgenda) return true;
+  const noche = (await leer(K_AJ, {}).catch(() => ({})))?.noche ?? null;
+  if (h == null && !conAgenda && noche == null) return true;
   const p = await Notifications.requestPermissionsAsync();
   if (!p.granted) return false;
   if (Platform.OS === 'android') {
@@ -84,6 +85,31 @@ export async function programarAviso(h) {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
     });
     n += 1;
+  }
+  // 🌙 Rutina de la noche: el outfit de MAÑANA listo desde la noche anterior
+  if (noche != null) {
+    const yoN = await leerYo().catch(() => ({}));
+    const evitarN = {};
+    for (let d = 0; d < 7; d++) {
+      const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(noche), noche % 1 ? 30 : 0, 0, 0);
+      if (f <= ahora) continue;
+      const man = new Date(f); man.setDate(man.getDate() + 1);
+      const pd = pDe(man);
+      const tr = trabajoDe(man, yoN);
+      let body = 'Toca para dejar listo tu outfit de mañana.';
+      try {
+        const oc = tr.trabaja ? tr.ocasion : 'casual';
+        const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitarN, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia }) : null;
+        if (o) {
+          o.piezas.forEach((x) => { evitarN[x.id] = (evitarN[x.id] || 0) + 1; });
+          body = `${pd ? `Mañana hace ${pd.sens ?? pd.min}°${pd.lluvia ? ' y va a llover' : ''}: te dejé listo este outfit. ` : 'Te dejé listo el outfit de mañana. '}${tr.trabaja ? (tr.uniforme ? 'Trabajas con uniforme. Para ir y volver: ' : 'Para el trabajo: ') : ''}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}.`;
+        }
+      } catch (e) {}
+      await Notifications.scheduleNotificationAsync({
+        content: { title: `Tu outfit de mañana · ${nombreEstilista()}`, body, data: { ir: 'armario' } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: f, channelId: 'manana' },
+      }).catch(() => {});
+    }
   }
   // ⏰ Eventos de tu calendario: aviso 2 días antes (y la noche anterior) con el outfit listo
   if (conAgenda) {
@@ -135,6 +161,10 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
     Haptics.selectionAsync().catch(() => {});
     if (k === 'oscuro') onTema(v);
     if (k === 'perfil') { setPerfilMuneco(v); onTema(n.oscuro); }
+    if (k === 'noche') {
+      const ok = await programarAviso(n.aviso ?? null).catch(() => false);
+      setMsg(ok ? (v == null ? 'Rutina de la noche apagada.' : `Listo: cada noche a las ${horaTxt(v)} te mando el outfit de mañana.`) : 'Necesito permiso para mandarte notificaciones.');
+    }
     if (k === 'aviso') {
       const ok = await programarAviso(v).catch(() => false);
       setMsg(ok ? (v == null ? 'Aviso apagado.' : `Listo: te aviso todos los días a las ${horaTxt(v)}`) : 'Necesito permiso para mandarte notificaciones.');
@@ -209,6 +239,14 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
             {HORAS.map((h) => <Chip key={String(h)} label={horaTxt(h)} active={(a.aviso ?? null) === h} onPress={() => cambiar('aviso', h)} />)}
           </View>
           {msg ? <Text style={[T.body, { color: C.good, fontWeight: '600' }]}>{msg}</Text> : null}
+        </View>
+
+        <View style={[card, { padding: 16, marginTop: 14 }]}>
+          <Text style={T.h3}>Rutina de la noche</Text>
+          <Text style={[T.small, { marginBottom: 10 }]}>Cada noche te mando el outfit de mañana (con el clima de mañana), para que lo dejes listo y no pierdas tiempo en la mañana.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {[null, 19, 20, 21, 22, 23].map((h) => <Chip key={String(h)} label={horaTxt(h)} active={(a.noche ?? null) === h} onPress={() => cambiar('noche', h)} />)}
+          </View>
         </View>
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>
