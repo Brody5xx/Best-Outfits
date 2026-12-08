@@ -356,7 +356,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     temp = { sens: extra.temp, texto: tc.t, total, meta: tc.meta, ok: total >= mn && total <= mx + 2, avisos };
   }
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
-  accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
+  accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero', 'bufanda', 'guantes'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
   const conE = (x) => x && x.estampado && !['liso', 'logo'].includes(x.estampado);
   const avisos = [];
   if (conE(o.a) && conE(o.b) && o.a !== o.b) avisos.push('Llevas dos estampados juntos: si puedes, cambia uno por algo liso.');
@@ -403,6 +403,11 @@ export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) 
   if (frio) {
     const b = de('bufanda');
     if (b.length) { const m = mejor(b, (x) => (x.other ? -5 : 3) + (ropaHex.some((h) => parecido(x.hex, h)) ? 3 : 0)); out.push({ it: m.x, por: m.x.other ? 'Abriga, pero su color no es de tu paleta: úsala abierta.' : 'Abriga y su color te favorece cerca de la cara.' }); }
+  }
+  // Guantes con mucho frío
+  if (extra.temp != null ? extra.temp < 6 : frio) {
+    const g = de('guantes');
+    if (g.length) { const m = mejor(g, (x) => (esNeutro(x.hex) ? 3 : 0) + (ropaHex.some((h) => parecido(x.hex, h)) ? 3 : 0)); out.push({ it: m.x, por: 'Con este frío las manos se enfrían primero: guantes.' }); }
   }
   // Cadena: para salir, cita o street (no en el trabajo ni el gym)
   if (['noche', 'cita', 'street'].includes(ocasionK)) {

@@ -882,6 +882,23 @@ function munecoBase(ropa0) {
     else if (!e.largoAbrigo && !e.sinMangas) out.push(R(41, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }), R(69, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }));
     if (ESPALDA) out.push(['path', { d: `M41 51 Q60 47 79 51 L${e.sinMangas ? 84 : 84} 66 L84 ${largo} L36 ${largo} L36 66 Z`, fill: e.hex, stroke: es, strokeWidth: 1.5, strokeLinejoin: 'round' }], L(`M60 52 L60 ${largo}`, sombra(e.hex, 0.25), 1), ...(e.capucha ? [['path', { d: 'M48 50 Q47 40 60 39 Q73 40 72 50 L66 62 Q60 66 54 62 Z', fill: sombra(e.hex, 0.06), stroke: es, strokeWidth: 1.2 }]] : []));
   }
+  // 🧣 Bufanda y 🧤 guantes (encima de todo)
+  if (ropa.guantes) {
+    const g = ropa.guantes, gs = borde(g);
+    out.push(['path', { d: 'M24.5 140 Q22.5 147 24.5 153.5 Q27.5 159 31.5 157 Q34.6 154.5 35.2 147 L35.2 140 Z', fill: g, stroke: gs, strokeWidth: 0.9 }], ['path', { d: 'M34.4 142.5 Q38 145.5 36 151 L34.5 149.5 Z', fill: g, stroke: gs, strokeWidth: 0.8 }]);
+    out.push(['path', { d: 'M95.5 140 Q97.5 147 95.5 153.5 Q92.5 159 88.5 157 Q85.4 154.5 84.8 147 L84.8 140 Z', fill: g, stroke: gs, strokeWidth: 0.9 }], ['path', { d: 'M85.6 142.5 Q82 145.5 84 151 L85.5 149.5 Z', fill: g, stroke: gs, strokeWidth: 0.8 }]);
+    out.push(L('M25 142.5 L35 142.5 M85 142.5 L95 142.5', sombra(g, 0.3), 1.2));
+  }
+  if (ropa.bufanda) {
+    const b = ropa.bufanda, bs = borde(b);
+    if (ESPALDA) out.push(['path', { d: 'M48 47 Q60 53 72 47 L73 54 Q60 60 47 54 Z', fill: b, stroke: bs, strokeWidth: 1 }]);
+    else {
+      out.push(['path', { d: 'M48.5 45.5 Q60 53.5 71.5 45.5 L73 53 Q60 61.5 47 53 Z', fill: b, stroke: bs, strokeWidth: 1.1 }]);
+      out.push(['path', { d: 'M62 54 L68.5 53 L70 84 L63 85 Z', fill: b, stroke: bs, strokeWidth: 1 }], L('M63.4 85 L63 88.5 M65.2 84.8 L65 88.3 M67 84.6 L67 88 M68.8 84.3 L69 87.8', bs, 0.8));
+      out.push(L('M50 49.5 Q60 55.5 70 49.5', sombra(b, 0.25), 0.8));
+    }
+  }
+
 
   // metal (cadena)
   if (ropa.metal) out.push(L('M52 52 Q60 66 68 52', ropa.metal === 'oro' ? ORO : '#B8BCC2', 2.2));

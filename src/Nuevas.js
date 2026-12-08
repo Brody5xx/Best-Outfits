@@ -689,13 +689,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.31';
+export const VERSION_NOVEDADES = '1.32';
 const NOVEDADES = [
-  ['Revisión completa', 'Revisé toda la app: arreglé 2 errores que podían cerrarla y la hice mucho más rápida con muchas prendas.'],
-  ['Si algo falla', 'La app ya no se cierra: te muestra un mensaje y un botón para volver. En Ajustes puedes reportar el problema.'],
-  ['Ropa de ejemplo', 'Si el armario está vacío, prueba todo con ropa de ejemplo y bórrala con un toque cuando quieras.'],
-  ['Más liviana', 'El APK ahora pesa menos. Hay otro aparte para teléfonos muy viejos.'],
-  ['Inglés', 'Las pantallas nuevas ya vienen traducidas al inglés.'],
+  ['Capas para el frío', 'Clase nueva en Aprende: el muñeco se viste capa por capa (base, media, exterior, gorro, bufanda y guantes), qué ponerte según el frío, consejos y un mini examen.'],
+  ['Bufanda y guantes', 'Ahora el muñeco lleva bufanda y guantes, y "Vísteme" te sugiere guantes cuando hace menos de 6°.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
