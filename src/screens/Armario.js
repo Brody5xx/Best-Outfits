@@ -153,7 +153,14 @@ function Hoja({ visible, onClose, onSave, editar }) {
       <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '92%', backgroundColor: C.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, transform: [{ translateY: y }] }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: C.line, marginBottom: 12 }} />
-          <Text style={T.h2}>{editar ? '✏️ Editar prenda' : 'Agregar prenda'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={[T.h2, { flex: 1 }]}>{editar ? '✏️ Editar prenda' : 'Agregar prenda'}</Text>
+            {editar || uri ? (
+              <Press onPress={guardarPrenda} disabled={guardando} style={{ backgroundColor: C.ink, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 16, opacity: guardando ? 0.6 : 1 }}>
+                <Text selectable={false} style={{ color: C.bg, fontWeight: '700', fontSize: 15 }}>{guardando ? 'Guardando…' : '💾 Guardar'}</Text>
+              </Press>
+            ) : null}
+          </View>
 
           {uri ? (
             <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
