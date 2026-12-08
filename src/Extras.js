@@ -76,7 +76,7 @@ export async function programarAviso(h) {
     try {
       const oc = ocEv && !tr.trabaja ? ocEv.oc : tr.trabaja ? tr.ocasion : 'casual';
       const pd = pDe(f);
-      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, fecha: f }) : null;
+      const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitar, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, nieve: !!pd?.nieve, fecha: f }) : null;
       if (o) {
         o.piezas.forEach((x) => { evitar[x.id] = (evitar[x.id] || 0) + 1; });
         body = `${pd ? `🌡️ ${pd.min}°–${pd.max}°${pd.lluvia ? ' ☔' : ''} · ` : ''}${ev ? '📅 ' + (ev.todoElDia ? '' : hora(ev.inicio) + ' ') + ev.titulo + ' → ' : ''}${tr.trabaja ? (tr.uniforme ? '💼 Trabajas con uniforme. Para ir y volver: ' : '💼 Para el trabajo: ') : '👔 '}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}\n🧦 ${o.rev.medias?.titulo || ''} · Nota ${o.rev.nota}/10`;
@@ -101,10 +101,10 @@ export async function programarAviso(h) {
       let body = 'Toca para dejar listo tu outfit de mañana.';
       try {
         const oc = tr.trabaja ? tr.ocasion : 'casual';
-        const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitarN, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, fecha: man }) : null;
+        const o = limpios.length >= 3 && oc ? queMePongo(limpios, oc, null, evitarN, diario, { temp: pd?.sens ?? null, lluvia: !!pd?.lluvia, nieve: !!pd?.nieve, fecha: man }) : null;
         if (o) {
           o.piezas.forEach((x) => { evitarN[x.id] = (evitarN[x.id] || 0) + 1; });
-          body = `${pd ? `Mañana hace ${pd.sens ?? pd.min}°${pd.lluvia ? ' y va a llover' : ''}: te dejé listo este outfit. ` : 'Te dejé listo el outfit de mañana. '}${tr.trabaja ? (tr.uniforme ? 'Trabajas con uniforme. Para ir y volver: ' : 'Para el trabajo: ') : ''}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}.`;
+          body = `${pd ? `Mañana hace ${pd.sens ?? pd.min}°${pd.nieve ? ' y va a nevar' : pd.lluvia ? ' y va a llover' : ''}: te dejé listo este outfit. ` : 'Te dejé listo el outfit de mañana. '}${tr.trabaja ? (tr.uniforme ? 'Trabajas con uniforme. Para ir y volver: ' : 'Para el trabajo: ') : ''}${o.piezas.map(nombreP).filter(Boolean).join(' + ')}.`;
         }
       } catch (e) {}
       await Notifications.scheduleNotificationAsync({

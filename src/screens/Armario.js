@@ -10,8 +10,8 @@ import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
 import { capsula, buscarPrendas, comodines } from '../cuidado';
 import { ropaDeIds } from '../retos';
-import { setLatitud, NOMBRE_ESTACION } from '../armario';
-import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES } from '../Nuevas';
+import { setLatitud, NOMBRE_ESTACION, estacionDelAno } from '../armario';
+import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES, CambioTemporada, Estrellas } from '../Nuevas';
 import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
 import { Album, ProbarColor, BuenosDias, EtiquetaPrenda } from '../Mas';
@@ -305,9 +305,9 @@ function Hoy({ items, onUso, diario }) {
       if (!p.granted) { setClima({ error: 'Sin permiso de ubicación: elijo para clima agradable.' }); return null; }
       const pos = await Location.getCurrentPositionAsync({ accuracy: 2 });
       const { latitude: la, longitude: lo } = pos.coords;
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,weather_code&daily=temperature_2m_max&forecast_days=1&timezone=auto`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&current=temperature_2m,weather_code&daily=temperature_2m_max,snowfall_sum&forecast_days=1&timezone=auto`);
       const j = await r.json();
-      const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code };
+      const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code, nieve: [71, 73, 75, 77, 85, 86].includes(j.current.weather_code) || (j.daily.snowfall_sum?.[0] || 0) >= 0.5 };
       try {
         const h = await climaPorHoras(la, lo);
         setHoras(h); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; c.sens = h.sensMin; c.cuandoMin = h.cuandoMin;
@@ -331,7 +331,7 @@ function Hoy({ items, onUso, diario }) {
     const ck = climaDe(c ? c.max : null).k;
     const hh = horas || (c && c.lluvia != null ? { lluvia: c.lluvia, cambio: c.cambio } : null);
     const planes = await leer(K_PLANES, []).catch(() => []);
-    const o = queMePongo(items, oc, ck, unirEvitar(evitarPorLugar(diario, oc), evitarReservadas(planes)), diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
+    const o = queMePongo(items, oc, ck, unirEvitar(evitarPorLugar(diario, oc), evitarReservadas(planes)), diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, nieve: !!c?.nieve, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -414,6 +414,8 @@ function Hoy({ items, onUso, diario }) {
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
           <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
+          {res.nieve ? <Text style={[T.small, { marginTop: 6, color: C.warn, fontWeight: '700' }]}>Va a nevar: te puse botas y abrigo. Evita tenis blancos, gamuza y suelas lisas.</Text> : null}
+          {res.capas && res.capas.length >= 2 ? <View style={{ marginTop: 6 }}><Text style={T.label}>Tus capas</Text>{res.capas.map((c, i) => <Text key={c.it.id} style={[T.small, { marginTop: 2 }]}>{i + 1}. {c.capa}: {c.it.nombre || nombreTipo(tipoDe(c.it))}</Text>)}</View> : null}
           {res.estacion && res.fueraTemporada ? <Text style={[T.small, { marginTop: 6 }]}>Estamos en {NOMBRE_ESTACION[res.estacion]} donde vives: no te sugiero shorts, sandalias ni lino{res.estacion === 'invierno' ? '' : ' hasta que haga calor de verdad'}.</Text> : null}
           {res.accesorios && res.accesorios.length ? (
             <View style={{ marginTop: 8 }}>
@@ -722,10 +724,17 @@ function Maleta({ visible, onClose, items }) {
       const lim = new Date(); lim.setDate(lim.getDate() + 15);
       const f2 = fin > lim ? lim : fin;
       const iso = (d) => d.toISOString().slice(0, 10);
-      if (ini > lim) { Alert.alert('Muy lejos todavía', 'El pronóstico llega hasta 16 días. Elige el clima a mano por ahora.'); return; }
+      const est = estacionDelAno(ini, lug.latitude);
+      if (ini > lim) {
+        // El pronóstico no llega tan lejos: uso la estación del año allá (norte o sur)
+        const k = est === 'invierno' ? 'frio' : est === 'verano' || est == null ? 'calor' : 'templado';
+        setPron({ lugar: `${lug.name}${lug.country ? ', ' + lug.country : ''}`, soloEstacion: true, estacion: est });
+        setClima(k);
+        return;
+      }
       const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lug.latitude}&longitude=${lug.longitude}&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_probability_max&start_date=${iso(ini)}&end_date=${iso(f2)}&timezone=auto`)).json();
       const d = j.daily;
-      const p = { lugar: `${lug.name}${lug.country ? ', ' + lug.country : ''}`, min: Math.round(Math.min(...d.temperature_2m_min)), max: Math.round(Math.max(...d.temperature_2m_max)), sens: Math.round(Math.min(...d.apparent_temperature_min.map((x, i) => x + (d.temperature_2m_max[i] - x) * 0.2))), lluvia: d.precipitation_probability_max.filter((x) => x >= 50).length };
+      const p = { lugar: `${lug.name}${lug.country ? ', ' + lug.country : ''}`, min: Math.round(Math.min(...d.temperature_2m_min)), max: Math.round(Math.max(...d.temperature_2m_max)), sens: Math.round(Math.min(...d.apparent_temperature_min.map((x, i) => x + (d.temperature_2m_max[i] - x) * 0.2))), lluvia: d.precipitation_probability_max.filter((x) => x >= 50).length, estacion: est };
       setPron(p);
       const tc = climaTemp(p.sens);
       setClima(tc.k === 'calor' ? 'calor' : tc.k === 'templado' ? 'templado' : 'frio');
@@ -751,7 +760,8 @@ function Maleta({ visible, onClose, items }) {
           <Button title={buscando ? '…' : '🌦️ Ver clima'} kind="light" onPress={buscarClima} disabled={buscando} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>{[[0, 'Sales hoy'], [1, 'Mañana'], [3, 'En 3 días'], [7, 'En 1 semana'], [14, 'En 2 semanas']].map(([k, t]) => <Chip key={k} label={t} active={salida === k} onPress={() => setSalida(k)} />)}</ScrollView>
-        {pron ? <FadeIn style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 6 }}><Text style={{ color: C.ink, fontWeight: '700' }}>📍 {pron.lugar}: {pron.min}°–{pron.max}°</Text><Text style={{ color: C.ink, fontSize: 13 }}>🌡️ Se siente hasta {pron.sens}°{pron.lluvia ? ` · ☔ lluvia ${pron.lluvia} ${pron.lluvia === 1 ? 'día' : 'días'}: lleva paraguas o chaqueta con capucha` : ''}. Ya elegí el clima por ti.</Text></FadeIn> : null}
+        {pron && pron.soloEstacion ? <FadeIn style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 6 }}><Text style={{ color: C.ink, fontWeight: '700' }}>{pron.lugar}</Text><Text style={{ color: C.ink, fontSize: 13 }}>{pron.estacion ? `Allá será ${NOMBRE_ESTACION[pron.estacion]} en esas fechas.` : 'Allá hace calor casi todo el año.'} El pronóstico todavía no llega tan lejos, así que elegí el clima según la estación de allá.</Text></FadeIn> : null}
+        {pron && !pron.soloEstacion ? <FadeIn style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 6 }}><Text style={{ color: C.ink, fontWeight: '700' }}>📍 {pron.lugar}: {pron.min}°–{pron.max}°{pron.estacion ? ` · ${NOMBRE_ESTACION[pron.estacion]} allá` : ''}</Text><Text style={{ color: C.ink, fontSize: 13 }}>🌡️ Se siente hasta {pron.sens}°{pron.lluvia ? ` · ☔ lluvia ${pron.lluvia} ${pron.lluvia === 1 ? 'día' : 'días'}: lleva paraguas o chaqueta con capucha` : ''}. Ya elegí el clima por ti.</Text></FadeIn> : null}
         <Text style={[T.label, { marginTop: 6, marginBottom: 6 }]}>¿Qué clima hay allá?</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{[['calor', '☀️ Calor / playa'], ['templado', '⛅ Agradable'], ['frio', '🧥 Frío']].map(([k, t]) => <Chip key={k} label={t} active={clima === k} onPress={() => setClima(k)} />)}</View>
         <Button title="✨ Armar maleta" onPress={armar} style={{ marginTop: 8 }} />
@@ -1388,7 +1398,9 @@ export default function Armario() {
         </FadeIn>
         {items.length ? <PlanDeHoy items={items} onUso={usar} /> : null}
         <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
+        {items.length ? <Estrellas items={items} diario={diario} onDiario={setDiario} /> : null}
         {items.length ? <RopaLimpia items={items} diario={diario} /> : null}
+        {items.length ? <CambioTemporada items={items} onCambiar={cambiarPrenda} /> : null}
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>

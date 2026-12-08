@@ -91,13 +91,13 @@ export async function climaPorHoras(la, lo) {
 
 // Pronóstico de varios días (para avisos y widget): sensación aproximada cuando estás fuera
 export async function pronosticoDias(la, lo, dias = 8) {
-  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max&forecast_days=${dias}&timezone=auto`);
+  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(2)}&longitude=${lo.toFixed(2)}&daily=temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,snowfall_sum,weather_code&forecast_days=${dias}&timezone=auto`);
   const j = await r.json();
   const d = j.daily;
   const out = {};
   d.time.forEach((t, i) => {
     const mn = d.apparent_temperature_min?.[i] ?? d.temperature_2m_min[i], mx = d.apparent_temperature_max?.[i] ?? d.temperature_2m_max[i];
-    out[t] = { sens: Math.round(mn + (mx - mn) * 0.2), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), lluvia: (d.precipitation_probability_max?.[i] ?? 0) >= 50 };
+    out[t] = { sens: Math.round(mn + (mx - mn) * 0.2), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), lluvia: (d.precipitation_probability_max?.[i] ?? 0) >= 50, nieve: (d.snowfall_sum?.[i] || 0) >= 0.5 || [71, 73, 75, 77, 85, 86].includes(d.weather_code?.[i]) };
   });
   return out;
 }

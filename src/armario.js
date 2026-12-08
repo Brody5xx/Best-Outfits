@@ -21,36 +21,45 @@ export const guardarArmario = (l) => guardar(KEY, l);
 export const TIPOS = {
   Arriba: [['camiseta', 'Camiseta'], ['oversize', 'Camiseta oversize'], ['manga-larga', 'Camiseta manga larga'], ['henley', 'Henley (con botones)'], ['tank', 'Camiseta sin mangas'],
     ['polo', 'Polo / polo de punto'], ['polo-ml', 'Polo manga larga'], ['rugby', 'Polo rugby (rayas)'], ['oxford', 'Camisa Oxford'], ['vestir', 'Camisa de vestir'],
-    ['lino', 'Camisa de lino'], ['cubana', 'Camisa cubana / resort'], ['guayabera', 'Guayabera'], ['estampada', 'Camisa estampada'], ['franela', 'Camisa de cuadros / franela'],
+    ['lino', 'Camisa de lino'], ['cubana', 'Camisa cubana / resort'], ['guayabera', 'Guayabera'], ['estampada', 'Camisa estampada'], ['franela', 'Camisa de cuadros (flannel)'], ['camisa-mao', 'Camisa cuello mao'],
     ['camisa-jean', 'Camisa de mezclilla'], ['sueter', 'Suéter'], ['crewneck', 'Sudadera sin capucha'], ['cardigan', 'Cárdigan'], ['cuello-alto', 'Cuello alto (turtleneck)'],
-    ['quarterzip', 'Quarter-zip'], ['chaleco-sueter', 'Chaleco de punto'], ['hoodie', 'Hoodie / sudadera']],
+    ['quarterzip', 'Quarter-zip'], ['chaleco-sueter', 'Chaleco de punto'], ['hoodie', 'Hoodie / sudadera'], ['zip-hoodie', 'Hoodie con cierre'],
+    ['franelilla', 'Franela / camiseta interior'], ['cuello-v', 'Camiseta cuello V'], ['termica', 'Camiseta térmica'], ['waffle', 'Henley térmica (waffle)'], ['jersey', 'Camiseta deportiva / jersey'],
+    ['mock-neck', 'Cuello medio (mock neck)'], ['sueter-v', 'Suéter cuello V'], ['sueter-trenzado', 'Suéter trenzado']],
   Encima: [['overshirt', 'Overshirt / sobrecamisa'], ['blazer', 'Blazer'], ['blazer-lino', 'Blazer de lino'], ['bomber', 'Bomber'], ['track', 'Chaqueta deportiva'],
     ['chaqueta-jean', 'Chaqueta de mezclilla'], ['cuero', 'Chaqueta de cuero'], ['harrington', 'Chaqueta Harrington'], ['varsity', 'Chaqueta varsity'],
-    ['puffer', 'Chaqueta acolchada (puffer)'], ['chaleco-puffer', 'Chaleco acolchado'], ['abrigo', 'Abrigo largo'], ['trench', 'Gabardina (trench)']],
+    ['puffer', 'Chaqueta acolchada (puffer)'], ['chaleco-puffer', 'Chaleco acolchado'], ['abrigo', 'Abrigo largo'], ['trench', 'Gabardina (trench)'],
+    ['shacket', 'Shacket (camisa-chaqueta de cuadros)'], ['utility', 'Chaqueta de campo (utility)'], ['sherpa', 'Chaqueta sherpa'], ['cortavientos', 'Cortavientos'],
+    ['peacoat', 'Chaquetón (peacoat)'], ['parka', 'Parka con capucha'], ['impermeable', 'Impermeable']],
   Abajo: [['chino', 'Chino'], ['lino-pantalon', 'Pantalón de lino'], ['vestir-pantalon', 'Pantalón de vestir'], ['plisado', 'Pantalón plisado'], ['pana', 'Pantalón de pana'],
     ['jeans', 'Jeans recto'], ['jeans-slim', 'Jeans slim'], ['jeans-ancho', 'Jeans anchos (baggy)'], ['cargo', 'Cargo'], ['joggers', 'Joggers'], ['track-pantalon', 'Pantalón deportivo con franjas'],
+    ['jeans-bootcut', 'Jeans bootcut'], ['carpenter', 'Pantalón carpintero'], ['pantalon-lana', 'Pantalón de lana'], ['sweatpants', 'Pantalón de chándal (sweatpants)'],
     ['shorts', 'Shorts chino'], ['shorts-lino', 'Shorts de lino'], ['shorts-jean', 'Shorts de mezclilla'], ['shorts-deporte', 'Shorts deportivos'], ['bermuda-cargo', 'Bermuda cargo']],
   Zapatos: [['tenis', 'Tenis'], ['tenis-alto', 'Tenis altos'], ['tenis-correr', 'Tenis de correr'], ['mocasines', 'Mocasines'], ['derby', 'Zapatos de vestir'], ['nauticos', 'Náuticos'],
-    ['alpargatas', 'Alpargatas'], ['chukka', 'Botines chukka'], ['botas', 'Botas Chelsea'], ['botas-trabajo', 'Botas de trabajo'], ['sandalias', 'Sandalias'], ['slides', 'Chancletas / slides']],
+    ['oxford-zapato', 'Zapatos Oxford'], ['monk', 'Zapatos monk'], ['tenis-retro', 'Tenis retro'], ['zuecos', 'Zuecos (clogs)'],
+    ['alpargatas', 'Alpargatas'], ['chukka', 'Botines chukka'], ['botas', 'Botas Chelsea'], ['botas-trabajo', 'Botas de trabajo'], ['botas-cordones', 'Botas de cordones'], ['botas-nieve', 'Botas de nieve'], ['sandalias', 'Sandalias'], ['slides', 'Chancletas / slides']],
   Accesorio: [['reloj', 'Reloj'], ['cinturon', 'Cinturón'], ['cadena', 'Cadena'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['gafas', 'Gafas'], ['gorra', 'Gorra'],
-    ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bufanda', 'Bufanda'], ['mochila', 'Mochila'], ['bolso', 'Bolso cruzado'], ['calcetines', 'Medias']],
+    ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bucket', 'Gorro pescador (bucket)'], ['bufanda', 'Bufanda'], ['guantes', 'Guantes'], ['corbata', 'Corbata'], ['panuelo-bolsillo', 'Pañuelo de bolsillo'],
+    ['mochila', 'Mochila'], ['bolso', 'Bolso cruzado'], ['rinonera', 'Riñonera'], ['calcetines', 'Medias']],
 };
 // Copia de la ropa de hombre y lista de ropa de mujer (se cambian en el mismo objeto para que todas las pantallas lo vean)
 const TIPOS_HOMBRE = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, [...v]]));
 const TIPOS_MUJER = {
   Arriba: [['blusa', 'Blusa'], ['top', 'Top de tirantes'], ['crop', 'Crop top'], ['body', 'Body'], ['camiseta', 'Camiseta'], ['oversize', 'Camiseta oversize'], ['manga-larga', 'Camiseta manga larga'],
     ['tank', 'Camiseta sin mangas'], ['polo', 'Polo'], ['oxford', 'Camisa'], ['vestir', 'Camisa de seda / vestir'], ['lino', 'Camisa de lino'], ['estampada', 'Blusa estampada'], ['camisa-jean', 'Camisa de mezclilla'],
-    ['sueter', 'Suéter'], ['cardigan', 'Cárdigan'], ['cuello-alto', 'Cuello alto'], ['crewneck', 'Sudadera'], ['hoodie', 'Hoodie'],
+    ['sueter', 'Suéter'], ['sueter-v', 'Suéter cuello V'], ['sueter-trenzado', 'Suéter trenzado'], ['cardigan', 'Cárdigan'], ['cuello-alto', 'Cuello alto'], ['mock-neck', 'Cuello medio'], ['crewneck', 'Sudadera'], ['hoodie', 'Hoodie'], ['zip-hoodie', 'Hoodie con cierre'],
+    ['franelilla', 'Camiseta interior'], ['cuello-v', 'Camiseta cuello V'], ['termica', 'Camiseta térmica'],
     ['vestido-corto', 'Vestido corto'], ['vestido-midi', 'Vestido midi'], ['vestido-largo', 'Vestido largo']],
   Encima: [['blazer', 'Blazer'], ['blazer-lino', 'Blazer de lino'], ['chaqueta-jean', 'Chaqueta de mezclilla'], ['cuero', 'Chaqueta de cuero'], ['bomber', 'Bomber'], ['overshirt', 'Sobrecamisa'],
-    ['trench', 'Gabardina (trench)'], ['abrigo', 'Abrigo largo'], ['puffer', 'Chaqueta acolchada'], ['chaleco-puffer', 'Chaleco acolchado'], ['track', 'Chaqueta deportiva']],
+    ['trench', 'Gabardina (trench)'], ['abrigo', 'Abrigo largo'], ['puffer', 'Chaqueta acolchada'], ['chaleco-puffer', 'Chaleco acolchado'], ['track', 'Chaqueta deportiva'],
+    ['shacket', 'Shacket'], ['sherpa', 'Chaqueta sherpa'], ['peacoat', 'Chaquetón (peacoat)'], ['parka', 'Parka con capucha'], ['impermeable', 'Impermeable']],
   Abajo: [['jeans', 'Jeans recto'], ['jeans-slim', 'Jeans skinny / slim'], ['jeans-ancho', 'Jeans anchos (wide leg)'], ['vestir-pantalon', 'Pantalón de vestir'], ['plisado', 'Pantalón palazzo / ancho'],
-    ['lino-pantalon', 'Pantalón de lino'], ['chino', 'Pantalón chino'], ['cargo', 'Cargo'], ['joggers', 'Joggers'], ['leggings', 'Leggings'],
+    ['lino-pantalon', 'Pantalón de lino'], ['chino', 'Pantalón chino'], ['cargo', 'Cargo'], ['joggers', 'Joggers'], ['leggings', 'Leggings'], ['jeans-bootcut', 'Jeans bootcut / flare'], ['pantalon-lana', 'Pantalón de lana'], ['sweatpants', 'Pantalón de chándal'],
     ['falda-mini', 'Falda corta'], ['falda-midi', 'Falda midi'], ['falda-larga', 'Falda larga'], ['shorts', 'Shorts'], ['shorts-jean', 'Shorts de mezclilla'], ['shorts-lino', 'Shorts de lino'], ['shorts-deporte', 'Shorts deportivos']],
   Zapatos: [['tenis', 'Tenis'], ['tenis-alto', 'Tenis altos'], ['tacones', 'Tacones'], ['sandalias-tacon', 'Sandalias de tacón'], ['bailarinas', 'Bailarinas / flats'], ['mocasines', 'Mocasines'],
-    ['mules', 'Mules'], ['botines', 'Botines'], ['botas-altas', 'Botas altas'], ['sandalias', 'Sandalias'], ['alpargatas', 'Alpargatas / espadrilles'], ['slides', 'Chancletas / slides']],
+    ['mules', 'Mules'], ['botines', 'Botines'], ['botas-altas', 'Botas altas'], ['botas-nieve', 'Botas de nieve'], ['tenis-retro', 'Tenis retro'], ['zuecos', 'Zuecos (clogs)'], ['sandalias', 'Sandalias'], ['alpargatas', 'Alpargatas / espadrilles'], ['slides', 'Chancletas / slides']],
   Accesorio: [['cartera', 'Cartera'], ['bolso', 'Bolso cruzado'], ['collar', 'Collar'], ['aretes', 'Aretes'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['reloj', 'Reloj'], ['gafas', 'Gafas'],
-    ['cinturon', 'Cinturón'], ['panuelo', 'Pañuelo'], ['sombrero', 'Sombrero'], ['bufanda', 'Bufanda'], ['calcetines', 'Medias']],
+    ['cinturon', 'Cinturón'], ['panuelo', 'Pañuelo'], ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bucket', 'Gorro pescador'], ['bufanda', 'Bufanda'], ['guantes', 'Guantes'], ['calcetines', 'Medias']],
 };
 export function setGeneroTipos(genero) {
   const fuente = genero === 'mujer' ? TIPOS_MUJER : TIPOS_HOMBRE;
@@ -60,9 +69,12 @@ export function setGeneroTipos(genero) {
 const TODOS_NOMBRES = Object.fromEntries([...Object.values(TIPOS_HOMBRE).flat(), ...Object.values(TIPOS_MUJER).flat()].map(([k, n]) => [k, n]));
 export const esVestido = (t) => (t || '').startsWith('vestido');
 // Camisas que van por dentro del pantalón (con cinturón)
-export const CALIENTE = ['sueter', 'quarterzip', 'hoodie', 'crewneck', 'cardigan', 'cuello-alto', 'manga-larga', 'rugby', 'franela'];
+export const CALIENTE = ['sueter', 'quarterzip', 'hoodie', 'crewneck', 'cardigan', 'cuello-alto', 'manga-larga', 'rugby', 'franela', 'zip-hoodie', 'termica', 'waffle', 'mock-neck', 'sueter-v', 'sueter-trenzado'];
+// 👕 Lo que va debajo de un suéter o cárdigan, y qué prendas lo llevan
+export const CON_DEBAJO = ['sueter', 'crewneck', 'cardigan', 'quarterzip', 'hoodie', 'zip-hoodie', 'sueter-v', 'sueter-trenzado', 'chaleco-sueter', 'cuello-alto', 'mock-neck'];
+export const DEBAJO_OK = ['franelilla', 'camiseta', 'termica', 'manga-larga', 'cuello-v', 'henley', 'waffle'];
 export const FRESCO = ['lino', 'cubana', 'guayabera', 'estampada', 'tank', 'shorts', 'shorts-lino', 'shorts-jean', 'shorts-deporte', 'bermuda-cargo', 'lino-pantalon'];
-export const POR_DENTRO = ['polo', 'polo-ml', 'oxford', 'vestir', 'lino', 'camisa-jean', 'franela', 'rugby'];
+export const POR_DENTRO = ['polo', 'polo-ml', 'oxford', 'vestir', 'lino', 'camisa-jean', 'franela', 'rugby', 'camisa-mao'];
 export const nombreTipo = (t) => { for (const c of Object.keys(TIPOS)) { const x = TIPOS[c].find(([k]) => k === t); if (x) return x[1]; } return TODOS_NOMBRES[t] || t; };
 
 export function catDe(tipo) {
@@ -87,13 +99,13 @@ export function revisar(r) {
 // ---------- ¿Qué me pongo hoy? ----------
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const OCASIONES = [
-  { k: 'trabajo', t: '💼 Trabajo', arriba: ['polo', 'oxford', 'quarterzip', 'sueter', 'blusa', 'vestir', 'vestido-midi'], abajo: ['chino', 'vestir-pantalon', 'plisado', 'falda-midi'], zapatos: ['mocasines', 'tenis', 'bailarinas', 'mules', 'tacones'] },
-  { k: 'cita', t: '❤️ Cita', arriba: ['polo', 'oxford', 'lino', 'quarterzip', 'blusa', 'body', 'vestido-corto', 'vestido-midi'], abajo: ['chino', 'jeans', 'falda-midi', 'falda-mini'], zapatos: ['mocasines', 'botas', 'sandalias-tacon', 'tacones', 'mules'] },
+  { k: 'trabajo', t: '💼 Trabajo', arriba: ['polo', 'oxford', 'quarterzip', 'sueter', 'blusa', 'vestir', 'vestido-midi', 'sueter-v', 'mock-neck', 'camisa-mao', 'cardigan'], abajo: ['chino', 'vestir-pantalon', 'plisado', 'falda-midi', 'pantalon-lana'], zapatos: ['mocasines', 'tenis', 'bailarinas', 'mules', 'tacones', 'oxford-zapato', 'monk', 'derby', 'chukka'] },
+  { k: 'cita', t: '❤️ Cita', arriba: ['polo', 'oxford', 'lino', 'quarterzip', 'blusa', 'body', 'vestido-corto', 'vestido-midi', 'sueter-v', 'mock-neck', 'cuello-alto', 'sueter-trenzado'], abajo: ['chino', 'jeans', 'falda-midi', 'falda-mini', 'pantalon-lana', 'jeans-slim'], zapatos: ['mocasines', 'botas', 'sandalias-tacon', 'tacones', 'mules'] },
   { k: 'noche', t: '🌙 Salir de noche', arriba: ['camiseta', 'polo', 'oxford', 'top', 'body', 'vestido-corto', 'vestido-largo'], abajo: ['jeans', 'chino', 'falda-mini', 'jeans-slim'], zapatos: ['botas', 'mocasines', 'tenis', 'tacones', 'sandalias-tacon', 'botines'], encima: true },
-  { k: 'casual', t: '😎 Casual', arriba: ['camiseta', 'polo', 'top', 'crop', 'blusa'], abajo: ['jeans', 'shorts', 'chino', 'jeans-ancho'], zapatos: ['tenis', 'sandalias', 'bailarinas'] },
-  { k: 'street', t: '🛹 Street', arriba: ['hoodie', 'camiseta'], abajo: ['cargo', 'jeans', 'joggers'], zapatos: ['tenis', 'botas'], encima: true },
-  { k: 'gym', t: '🏋️ Gym / deporte', arriba: ['camiseta', 'hoodie'], abajo: ['joggers', 'shorts'], zapatos: ['tenis'] },
-  { k: 'casa', t: '🏠 Relajado', arriba: ['camiseta'], abajo: ['shorts', 'jeans'], zapatos: ['tenis'] },
+  { k: 'casual', t: '😎 Casual', arriba: ['camiseta', 'polo', 'top', 'crop', 'blusa', 'henley', 'cuello-v', 'crewneck', 'sueter', 'franela', 'waffle', 'manga-larga'], abajo: ['jeans', 'shorts', 'chino', 'jeans-ancho', 'carpenter', 'jeans-bootcut'], zapatos: ['tenis', 'sandalias', 'bailarinas', 'tenis-retro', 'botas', 'chukka'] },
+  { k: 'street', t: '🛹 Street', arriba: ['hoodie', 'camiseta', 'zip-hoodie', 'oversize', 'jersey', 'crewneck'], abajo: ['cargo', 'jeans', 'joggers', 'jeans-ancho', 'carpenter', 'sweatpants'], zapatos: ['tenis', 'botas', 'tenis-retro', 'tenis-alto'], encima: true },
+  { k: 'gym', t: '🏋️ Gym / deporte', arriba: ['camiseta', 'hoodie', 'jersey', 'zip-hoodie'], abajo: ['joggers', 'shorts', 'sweatpants', 'shorts-deporte'], zapatos: ['tenis', 'tenis-correr'] },
+  { k: 'casa', t: '🏠 Relajado', arriba: ['camiseta', 'franelilla', 'hoodie', 'crewneck', 'waffle'], abajo: ['shorts', 'jeans', 'sweatpants', 'joggers'], zapatos: ['tenis', 'slides', 'zuecos'] },
 ];
 
 // 🌡️ Qué tanto abriga cada prenda (0 = nada, 7 = muchísimo)
@@ -106,6 +118,9 @@ export const ABRIGO = {
   'falda-midi': 2, 'falda-larga': 2, chino: 3, plisado: 3, 'vestir-pantalon': 3, leggings: 3, jeans: 4, 'jeans-slim': 4, 'jeans-ancho': 4, joggers: 4, 'track-pantalon': 3, cargo: 4, pana: 5,
   sandalias: 0, slides: 0, alpargatas: 0, 'sandalias-tacon': 0, mules: 1, nauticos: 1, mocasines: 1, bailarinas: 1, tacones: 1,
   tenis: 2, 'tenis-correr': 2, 'tenis-alto': 3, derby: 3, chukka: 3, botas: 4, botines: 4, 'botas-trabajo': 4, 'botas-altas': 4,
+  franelilla: 1, 'cuello-v': 2, jersey: 2, termica: 4, waffle: 4, 'camisa-mao': 3, 'mock-neck': 5, 'sueter-v': 5, 'sueter-trenzado': 7, 'zip-hoodie': 6,
+  'jeans-bootcut': 4, carpenter: 4, 'pantalon-lana': 5, sweatpants: 4, 'oxford-zapato': 3, monk: 3, 'tenis-retro': 2, zuecos: 2, 'botas-cordones': 4, 'botas-nieve': 6,
+  shacket: 4, utility: 3, sherpa: 5, cortavientos: 3, peacoat: 7, parka: 8, impermeable: 4,
   overshirt: 2, 'blazer-lino': 2, blazer: 3, 'chaqueta-jean': 3, harrington: 3, track: 3, bomber: 4, varsity: 4, cuero: 4, trench: 4, 'chaleco-puffer': 4, puffer: 7, abrigo: 7,
 };
 export const abrigo = (t) => ABRIGO[t] ?? 2;
@@ -242,7 +257,12 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     if (ocasionK === 'cita' && ['cubana', 'lino', 'cuello-alto', 'polo-ml'].includes(a.tipo)) s += 2;
     if (ocasionK === 'gym' && !['camiseta', 'tank', 'hoodie', 'oversize'].includes(a.tipo)) s -= 6;
     if (['street', 'casual'].includes(ocasionK) && ['oversize', 'jeans-ancho', 'cargo'].includes(a.tipo + b.tipo)) s += 1;
-    if (['trabajo', 'cita'].includes(ocasionK) && a.tipo === 'hoodie') s -= 6;
+    if (['trabajo', 'cita'].includes(ocasionK) && ['hoodie', 'zip-hoodie', 'jersey', 'franelilla'].includes(a.tipo)) s -= 6;
+    if (a.tipo === 'franelilla' && !['casa', 'gym'].includes(ocasionK)) s -= 4;
+    if (['trabajo', 'cita', 'noche'].includes(ocasionK) && ['sweatpants', 'joggers'].includes(b.tipo)) s -= 8;
+    if (['botas-nieve'].includes(z.tipo) && !(extra.temp != null && extra.temp < 2) && !extra.nieve) s -= 6;
+    // ❄️ Nieve: botas sí; tenis, mocasines y gamuza no
+    if (extra.nieve) { if (z.tipo === 'botas-nieve') s += 8; else if (['botas', 'botas-trabajo', 'botas-cordones', 'chukka', 'botines', 'botas-altas'].includes(z.tipo)) s += 4; else s -= 7; if (z.tipo.startsWith('tenis') && luz(z.hex) > 75) s -= 3; }
     if (ocasionK === 'gym' && !['joggers', 'shorts-deporte', 'shorts', 'track-pantalon'].includes(b.tipo)) s -= 8;
     if (ocasionK === 'gym' && z.tipo !== 'tenis') s -= 8;
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
@@ -272,14 +292,29 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
   ops.sort((x, y) => y.s - x.s);
   const o = pick(ops.filter((x) => x.s >= ops[0].s - 1.5));
   const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);
+  // 👕 Debajo del suéter o cárdigan: una franela, camiseta o térmica (si no hace calor)
+  let debajo = null;
+  if (CON_DEBAJO.includes(o.a.tipo) && !(extra.temp >= 24)) {
+    const cands = arriba.filter((x) => DEBAJO_OK.includes(x.tipo) && x.id !== o.a.id);
+    if (cands.length) {
+      const muyFrio = extra.temp != null && extra.temp < 8;
+      const visible = ['cardigan', 'sueter-v', 'chaleco-sueter', 'quarterzip', 'zip-hoodie'].includes(o.a.tipo);
+      const nota = (x) => revisar({ ...o.r, arriba: { tipo: x.tipo, hex: x.hex }, abajo: o.r.abajo, zapatos: o.r.zapatos }).nota;
+      const pts = (x) => (muyFrio && ['termica', 'waffle'].includes(x.tipo) ? 6 : 0) + (x.tipo === 'franelilla' ? 3 : 0) + (esNeutro(x.hex) ? 3 : 0) + (visible ? nota(x) / 2 - (x.other ? 4 : 0) : 0) - (evitar[x.id] || 0) * 2;
+      debajo = cands.map((x) => ({ x, p: pts(x) })).sort((a, b) => b.p - a.p)[0].x;
+      piezas.splice(1, 0, debajo);
+      o.r.debajo = { tipo: debajo.tipo, hex: debajo.hex };
+    }
+  }
   let encima = null;
-  const baseO = abrigo(o.a.tipo) + (o.b === o.a ? 0 : abrigo(o.b.tipo)) + abrigo(o.z.tipo);
-  if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia || tc?.capa) && (climaK !== 'calor' || extra.capa)) {
-    const pref = extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington'].includes(e.tipo)) : [];
+  const baseO = abrigo(o.a.tipo) + (o.b === o.a ? 0 : abrigo(o.b.tipo)) + abrigo(o.z.tipo) + (debajo ? Math.min(2, abrigo(debajo.tipo)) : 0);
+  if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia || extra.nieve || tc?.capa) && (climaK !== 'calor' || extra.capa)) {
+    const pref = extra.nieve ? encimas.filter((e) => ['parka', 'puffer', 'abrigo', 'peacoat', 'impermeable'].includes(e.tipo)) : extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington', 'impermeable', 'parka', 'cortavientos'].includes(e.tipo)) : [];
     // con temperatura: la chaqueta que deja el abrigo total más cerca de lo ideal
     const meta = tc ? (tc.meta[0] + tc.meta[1]) / 2 : null;
     const prueba = (l) => l.map((e) => ({ e, n: revisar({ ...o.r, encima: { tipo: e.tipo, hex: e.hex } }).nota - (meta != null ? Math.abs(baseO + abrigo(e.tipo) - meta) * 0.9 : 0) - (tc?.fuerte && abrigo(e.tipo) < 4 ? 6 : 0) })).sort((x, y) => y.n - x.n)[0]?.e;
     encima = prueba(pref.length && (!tc?.fuerte || pref.some((e) => abrigo(e.tipo) >= 4)) ? pref : encimas) || null;
+    if (encima && tc && !extra.lluvia && !extra.nieve && baseO + abrigo(encima.tipo) > tc.meta[1] + 3) encima = null; // demasiado abrigo para este clima
     if (encima) { piezas.unshift(encima); o.r.encima = { tipo: encima.tipo, hex: encima.hex }; }
   }
   if (o.c) piezas.push(o.c);
@@ -299,7 +334,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
   }
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
   accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
-  return { piezas, ropa: o.r, rev, temp, accesorios, estacion: est, fueraTemporada };
+  return { piezas, ropa: o.r, rev, temp, accesorios, estacion: est, fueraTemporada, nieve: !!extra.nieve, capas: debajo || encima ? [debajo && { it: debajo, capa: 'Debajo' }, { it: o.a, capa: encima ? 'En medio' : 'Encima' }, encima && { it: encima, capa: 'Afuera' }].filter(Boolean) : null };
 }
 
 // ⌚ Accesorios: cuál va con el outfit y por qué

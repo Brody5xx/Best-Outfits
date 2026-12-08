@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Chip, Button, Prenda, Muneco, Text, NotaAnimada } from './ui';
-import { leer, guardar, tipoDe, nombreTipo, outfitsCon, revisar, disponibles, CALIENTE, FRESCO, NO_FRIO, catDe } from './armario';
+import { leer, guardar, tipoDe, nombreTipo, outfitsCon, revisar, disponibles, CALIENTE, FRESCO, NO_FRIO, catDe, CON_DEBAJO, DEBAJO_OK } from './armario';
 import { ropaDeIds } from './retos';
 import { hsl, esNeutro, luz } from './estiloReglas';
 import { tomarFoto, achicar, guardarFoto } from './fotos';
@@ -162,7 +162,7 @@ function Fila({ titulo, lista, sel, onSel, opcional }) {
     <View style={{ marginTop: 12 }}>
       <Text style={T.label}>{titulo}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-        {opcional ? <Press onPress={() => onSel(null)} style={{ width: 64, height: 76, borderRadius: 12, marginRight: 8, borderWidth: 2, borderColor: sel == null ? C.accent : C.line, alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>Sin capa</Text></Press> : null}
+        {opcional ? <Press onPress={() => onSel(null)} style={{ width: 64, height: 76, borderRadius: 12, marginRight: 8, borderWidth: 2, borderColor: sel == null ? C.accent : C.line, alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>Nada</Text></Press> : null}
         {lista.map((x) => (
           <Press key={x.id} onPress={() => { onSel(x.id); Haptics.selectionAsync().catch(() => {}); }} style={{ marginRight: 8, borderRadius: 14, borderWidth: 2, borderColor: sel === x.id ? C.accent : 'transparent', padding: 2, transform: [{ scale: sel === x.id ? 1.06 : 1 }] }}>
             <MiniFoto it={x} w={64} h={76} />
@@ -179,10 +179,10 @@ export function ArmarMano({ visible, onClose, items, onUso, extra }) {
   useEffect(() => {
     if (!visible) return;
     const p = (c) => (de(c)[0] || {}).id;
-    setSel({ Arriba: p('Arriba'), Abajo: p('Abajo'), Zapatos: p('Zapatos'), Encima: null });
+    setSel({ Arriba: p('Arriba'), Abajo: p('Abajo'), Zapatos: p('Zapatos'), Encima: null, Debajo: null });
   }, [visible]);
   const byId = useMemo(() => Object.fromEntries(items.map((x) => [x.id, x])), [items]);
-  const ids = ['Encima', 'Arriba', 'Abajo', 'Zapatos'].map((c) => sel[c]).filter(Boolean);
+  const ids = ['Encima', 'Arriba', 'Debajo', 'Abajo', 'Zapatos'].map((c) => sel[c]).filter(Boolean).filter((x, i, l) => l.indexOf(x) === i);
   const o = ids.length ? ropaDeIds(ids, byId) : null;
   const rev = o ? revisar(o.r) : null;
   if (o && rev) o.r.medias = rev.medias;
@@ -203,6 +203,7 @@ export function ArmarMano({ visible, onClose, items, onUso, extra }) {
         </View>
         <Fila titulo="CAPA (OPCIONAL)" lista={de('Encima')} sel={sel.Encima} onSel={(id) => setSel({ ...sel, Encima: id })} opcional />
         <Fila titulo="ARRIBA" lista={de('Arriba')} sel={sel.Arriba} onSel={(id) => setSel({ ...sel, Arriba: id })} />
+        {CON_DEBAJO.includes(tipoDe(byId[sel.Arriba] || {})) ? <Fila titulo="DEBAJO (FRANELA O CAMISETA)" lista={de('Arriba').filter((x) => DEBAJO_OK.includes(tipoDe(x)) && x.id !== sel.Arriba)} sel={sel.Debajo} onSel={(id) => setSel({ ...sel, Debajo: id })} opcional /> : null}
         <Fila titulo="ABAJO" lista={de('Abajo')} sel={sel.Abajo} onSel={(id) => setSel({ ...sel, Abajo: id })} />
         <Fila titulo="ZAPATOS" lista={de('Zapatos')} sel={sel.Zapatos} onSel={(id) => setSel({ ...sel, Zapatos: id })} />
         {o ? (
@@ -688,16 +689,15 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.27';
+export const VERSION_NOVEDADES = '1.28';
 const NOVEDADES = [
-  ['Estaciones del año', 'La app sabe en qué estación estás según dónde vives. En invierno no te sugiero shorts, sandalias ni lino, aunque un día salga más templado.'],
-  ['Accesorios en tus outfits', 'Ahora te digo qué reloj, gorra, gorro, bufanda o cadena va con cada outfit, y por qué. Agrégalos en tu armario en "Accesorio".'],
-  ['Recrear un look', 'En Armario, "Recrear un look": pasa una foto de Instagram o Pinterest y lo armo con tu ropa.'],
-  ['Tus colores', 'Una rueda con todos los colores de tu armario: ves qué te sobra y qué te falta de tu paleta.'],
-  ['Sacude el teléfono', 'En tu armario, agita el teléfono y te sale un outfit sorpresa.'],
-  ['Planear un día', 'Aparta el outfit de una boda o una entrevista. No te sugiero esas prendas los días antes.'],
-  ['Ropa limpia', 'Te aviso cuando te quedan pocos días de ropa limpia.'],
-  ['Hace un año', 'De vez en cuando te muestro lo que te pusiste ese mismo día el año pasado.'],
+  ['Muñeco más realista', 'Ahora tiene rodillas, codos, manos, cara con ojos, cejas y nariz, y la ropa cae como ropa de verdad.'],
+  ['Franela debajo del suéter', 'Con suéter o cárdigan te pongo una franela, camiseta o térmica debajo, y el muñeco la muestra por el cuello y el ruedo.'],
+  ['Muchas prendas nuevas', 'Franela, térmica, cuello V, suéter trenzado, parka, peacoat, impermeable, botas de nieve, guantes, corbata y más.'],
+  ['Nieve y frío extremo', 'Si va a nevar te pongo botas y abrigo, y te explico tus capas: debajo, en medio y afuera.'],
+  ['Cambio de temporada', 'Al empezar cada estación te digo qué guardar, qué sacar y qué te falta comprar.'],
+  ['Viajes', 'La maleta usa la estación del lugar al que vas, aunque el viaje sea en meses.'],
+  ['Estrellas', 'Califica cómo te sentiste con tu outfit; la app aprende lo que te hace sentir mejor.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
@@ -721,4 +721,139 @@ export function Novedades() {
       </ScrollView>
     </Modal>
   );
+}
+
+// =====================================================================
+// v1.28
+// =====================================================================
+import { Path as SPath } from 'react-native-svg';
+import { estacionDelAno, NOMBRE_ESTACION, abrigo, votarOutfit, KEY_DIARIO } from './armario';
+
+// ---------- Cambio de clóset por temporada + compras de la temporada ----------
+const ESENCIALES = {
+  invierno: [
+    ['Un abrigo grueso (parka, puffer o abrigo largo)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tipoDe(x)) >= 7)],
+    ['Botas', (l) => l.some((x) => x.cat === 'Zapatos' && /^bot|chukka/.test(tipoDe(x)))],
+    ['Al menos 2 suéteres', (l) => l.filter((x) => x.cat === 'Arriba' && CALIENTE.includes(tipoDe(x))).length >= 2],
+    ['Camiseta térmica o franela para ir debajo', (l) => l.some((x) => ['termica', 'waffle', 'franelilla'].includes(tipoDe(x)))],
+    ['Gorro de lana', (l) => l.some((x) => tipoDe(x) === 'beanie')],
+    ['Bufanda', (l) => l.some((x) => tipoDe(x) === 'bufanda')],
+    ['Guantes', (l) => l.some((x) => tipoDe(x) === 'guantes')],
+  ],
+  verano: [
+    ['Al menos 2 shorts', (l) => l.filter((x) => x.cat === 'Abajo' && /^shorts|bermuda/.test(tipoDe(x))).length >= 2],
+    ['Una camisa fresca (lino, cubana o guayabera)', (l) => l.some((x) => ['lino', 'cubana', 'guayabera'].includes(tipoDe(x)))],
+    ['Sandalias, alpargatas o náuticos', (l) => l.some((x) => ['sandalias', 'alpargatas', 'nauticos', 'slides'].includes(tipoDe(x)))],
+    ['Gafas de sol', (l) => l.some((x) => tipoDe(x) === 'gafas')],
+  ],
+  otono: [
+    ['Una chaqueta ligera (bomber, overshirt, shacket o gabardina)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tipoDe(x)) >= 2 && abrigo(tipoDe(x)) <= 5)],
+    ['Un suéter ligero o cárdigan', (l) => l.some((x) => ['cardigan', 'sueter-v', 'quarterzip', 'crewneck', 'mock-neck'].includes(tipoDe(x)))],
+    ['Botines o chukka', (l) => l.some((x) => ['chukka', 'botas', 'botines'].includes(tipoDe(x)))],
+    ['Pantalones largos que no sean jeans (chino o lana)', (l) => l.some((x) => ['chino', 'pantalon-lana', 'pana', 'vestir-pantalon'].includes(tipoDe(x)))],
+  ],
+};
+ESENCIALES.primavera = ESENCIALES.otono;
+const PARA_GUARDAR = {
+  invierno: (x) => NO_FRIO.includes(tipoDe(x)),
+  otono: (x) => NO_FRIO.includes(tipoDe(x)) && !['lino', 'camiseta'].includes(tipoDe(x)),
+  verano: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 6) || ['botas-nieve', 'termica', 'waffle', 'beanie', 'guantes', 'bufanda', 'sueter-trenzado'].includes(tipoDe(x)),
+  primavera: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 7) || ['botas-nieve', 'guantes', 'beanie'].includes(tipoDe(x)),
+};
+const PARA_SACAR = {
+  invierno: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 4) || CALIENTE.includes(tipoDe(x)) || ['botas-nieve', 'beanie', 'bufanda', 'guantes', 'termica', 'botas'].includes(tipoDe(x)),
+  otono: (x) => CALIENTE.includes(tipoDe(x)) || (x.cat === 'Encima' && abrigo(tipoDe(x)) <= 5),
+  verano: (x) => NO_FRIO.includes(tipoDe(x)) || FRESCO.includes(tipoDe(x)),
+  primavera: (x) => x.cat === 'Encima' && abrigo(tipoDe(x)) <= 4,
+};
+export function CambioTemporada({ items, onCambiar }) {
+  const [hecho, setHecho] = useState(null);
+  const est = estacionDelAno();
+  const prox = estacionDelAno(new Date(Date.now() + 21 * 86400000));
+  const clave = est ? `${est}-${new Date().getFullYear()}` : null;
+  useEffect(() => { leer('temporada:hecho', '').then(setHecho); }, []);
+  if (!est || hecho == null || hecho === clave || items.length < 4) return null;
+  const guardarL = disponibles(items).filter(PARA_GUARDAR[est]);
+  const sacarL = items.filter((x) => x.estado === 'guardada' && PARA_SACAR[est](x));
+  const faltan = ESENCIALES[est].filter(([, t]) => !t(items)).map(([n]) => n);
+  const faltanProx = prox && prox !== est ? ESENCIALES[prox].filter(([, t]) => !t(items)).map(([n]) => n) : [];
+  if (!guardarL.length && !sacarL.length && !faltan.length && !faltanProx.length) return null;
+  const listo = () => { setHecho(clave); guardar('temporada:hecho', clave); };
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.label}>Cambio de temporada</Text>
+      <Text style={T.h3}>Es {NOMBRE_ESTACION[est]} donde vives</Text>
+      {guardarL.length ? (
+        <>
+          <Text style={[T.body, { marginTop: 8 }]}>Guarda esto hasta que vuelva el calor ({guardarL.length}):</Text>
+          <ScrollView horizontal style={{ marginTop: 6 }}>{guardarL.map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={50} h={58} /></View>)}</ScrollView>
+          <Button title="Guardarlas" kind="light" onPress={() => guardarL.forEach((x) => onCambiar(x.id, { estado: 'guardada' }))} style={{ marginTop: 8 }} />
+        </>
+      ) : null}
+      {sacarL.length ? (
+        <>
+          <Text style={[T.body, { marginTop: 10 }]}>Saca esto que tenías guardado ({sacarL.length}):</Text>
+          <ScrollView horizontal style={{ marginTop: 6 }}>{sacarL.map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={50} h={58} /></View>)}</ScrollView>
+          <Button title="Sacarlas" kind="light" onPress={() => sacarL.forEach((x) => onCambiar(x.id, { estado: 'disponible' }))} style={{ marginTop: 8 }} />
+        </>
+      ) : null}
+      {faltan.length ? (
+        <View style={{ marginTop: 12 }}>
+          <Text style={{ fontWeight: '700', color: C.ink }}>Para este {NOMBRE_ESTACION[est]} te falta:</Text>
+          {faltan.map((n) => <Text key={n} style={[T.small, { marginTop: 3 }]}>· {n}</Text>)}
+        </View>
+      ) : null}
+      {faltanProx.length ? (
+        <View style={{ marginTop: 12 }}>
+          <Text style={{ fontWeight: '700', color: C.ink }}>Pronto empieza el {NOMBRE_ESTACION[prox]}. Te va a hacer falta:</Text>
+          {faltanProx.map((n) => <Text key={n} style={[T.small, { marginTop: 3 }]}>· {n}</Text>)}
+        </View>
+      ) : null}
+      <Press onPress={listo} style={{ alignSelf: 'flex-end', marginTop: 8, padding: 4 }}><Text selectable={false} style={{ color: C.muted, fontSize: 13 }}>Listo, ocultar</Text></Press>
+    </FadeIn>
+  );
+}
+
+// ---------- Diario con estrellas: ¿cómo te sentiste? ----------
+function Estrella({ llena, size = 34 }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <SPath d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill={llena ? '#C9A24A' : 'none'} stroke="#C9A24A" strokeWidth={1.6} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+export function Estrellas({ items, diario, onDiario }) {
+  const [hecho, setHecho] = useState(null);
+  const ayer = hoyStr(new Date(Date.now() - 86400000));
+  const e = diario.find((d) => (d.fecha === hoyStr() || d.fecha === ayer) && d.estrellas == null);
+  const esc = useRef(new Animated.Value(1)).current;
+  if (!e || hecho === e.fecha) return null;
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const piezas = e.ids.map((id) => byId[id]).filter(Boolean);
+  if (!piezas.length) return null;
+  const poner = async (n) => {
+    setHecho(e.fecha);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const l = await leer(KEY_DIARIO, []);
+    const nl = l.map((d) => (d.fecha === e.fecha ? { ...d, estrellas: n } : d));
+    await guardar(KEY_DIARIO, nl);
+    onDiario(nl);
+    const p = piezas.filter((x) => ['Arriba', 'Abajo', 'Zapatos'].includes(x.cat));
+    if (n >= 4 || n <= 2) votarOutfit(p.map((x) => x.id), p.map((x) => tipoDe(x)), n >= 4 ? 1 : -1).catch(() => {});
+  };
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.label}>{e.fecha === ayer ? 'Tu outfit de ayer' : 'Tu outfit de hoy'}</Text>
+      <Text style={T.h3}>¿Cómo te sentiste con él?</Text>
+      <ScrollView horizontal style={{ marginTop: 8 }}>{piezas.map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={46} h={54} /></View>)}</ScrollView>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 }}>
+        {[1, 2, 3, 4, 5].map((n) => <Press key={n} onPress={() => poner(n)} hitSlop={4}><Estrella llena={false} /></Press>)}
+      </View>
+      <Text style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Con 4 o 5 estrellas te lo sugiero más; con 1 o 2, menos.</Text>
+    </FadeIn>
+  );
+}
+export function promedioEstrellas(diario) {
+  const l = diario.filter((d) => d.estrellas);
+  return l.length ? Math.round((l.reduce((s, d) => s + d.estrellas, 0) / l.length) * 10) / 10 : null;
 }

@@ -79,17 +79,17 @@ const LIMITE = {
 };
 export function grupoDe(t) {
   if (['lino', 'lino-pantalon', 'shorts-lino', 'blazer-lino'].includes(t)) return 'lino';
-  if (['oxford', 'vestir', 'camisa-jean', 'franela', 'guayabera', 'cubana', 'estampada', 'overshirt'].includes(t)) return 'camisa';
-  if (['camiseta', 'oversize', 'tank', 'manga-larga', 'henley', 'polo', 'polo-ml', 'rugby'].includes(t)) return 'camiseta';
-  if (['sueter', 'cardigan', 'crewneck', 'hoodie', 'quarterzip', 'chaleco-sueter', 'cuello-alto'].includes(t)) return 'sueter';
+  if (['oxford', 'vestir', 'camisa-jean', 'franela', 'guayabera', 'cubana', 'estampada', 'overshirt', 'camisa-mao', 'shacket'].includes(t)) return 'camisa';
+  if (['camiseta', 'oversize', 'tank', 'manga-larga', 'henley', 'polo', 'polo-ml', 'rugby', 'franelilla', 'cuello-v', 'jersey', 'termica', 'waffle'].includes(t)) return 'camiseta';
+  if (['sueter', 'cardigan', 'crewneck', 'hoodie', 'quarterzip', 'chaleco-sueter', 'cuello-alto', 'zip-hoodie', 'mock-neck', 'sueter-v', 'sueter-trenzado'].includes(t)) return 'sueter';
   if (t.startsWith('jeans') || t === 'shorts-jean' || t === 'chaqueta-jean') return 'jeans';
-  if (['chino', 'pana', 'plisado', 'vestir-pantalon', 'cargo', 'shorts', 'bermuda-cargo', 'pantalon'].includes(t)) return 'pantalon';
-  if (['joggers', 'track-pantalon', 'shorts-deporte', 'track'].includes(t)) return 'deporte';
+  if (['chino', 'pana', 'plisado', 'vestir-pantalon', 'cargo', 'shorts', 'bermuda-cargo', 'pantalon', 'pantalon-lana', 'carpenter'].includes(t)) return 'pantalon';
+  if (['joggers', 'track-pantalon', 'shorts-deporte', 'track', 'sweatpants', 'cortavientos'].includes(t)) return 'deporte';
   if (t === 'cuero') return 'cuero';
   if (['puffer', 'chaleco-puffer'].includes(t)) return 'puffer';
-  if (['blazer', 'abrigo', 'trench', 'bomber', 'harrington', 'varsity'].includes(t)) return 'chaqueta';
+  if (['blazer', 'abrigo', 'trench', 'bomber', 'harrington', 'varsity', 'peacoat', 'parka', 'impermeable', 'utility', 'sherpa'].includes(t)) return 'chaqueta';
   if (t.startsWith('tenis')) return 'tenis';
-  if (['mocasines', 'derby', 'botas', 'chukka', 'botas-trabajo', 'nauticos'].includes(t)) return 'zapato';
+  if (['mocasines', 'derby', 'botas', 'chukka', 'botas-trabajo', 'nauticos', 'oxford-zapato', 'monk', 'botas-cordones', 'botas-nieve', 'zuecos'].includes(t)) return 'zapato';
   if (['sandalias', 'slides', 'alpargatas'].includes(t)) return 'sandalia';
   return 'otro';
 }
