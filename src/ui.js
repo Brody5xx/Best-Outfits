@@ -8,9 +8,21 @@ import { t, tHijos, useIdioma } from './idioma';
 import { C, T, card } from './theme';
 
 // Todo el texto se puede seleccionar y copiar (mantén presionado)
+// 🔠 Tamaño de letra de toda la app
+let ESC = 1;
+const subsEsc = new Set();
+export function setEscalaLetra(e) { ESC = Number(e) || 1; subsEsc.forEach((f) => f()); }
+export const escalaLetra = () => ESC;
+function useEscala() { const [, s] = useState(0); useEffect(() => { const f = () => s((x) => x + 1); subsEsc.add(f); return () => { subsEsc.delete(f); }; }, []); return ESC; }
+function escalar(style, base = 14) {
+  if (ESC === 1) return style;
+  const f = StyleSheet.flatten(style) || {};
+  return [style, { fontSize: Math.round((f.fontSize || base) * ESC * 10) / 10, ...(f.lineHeight ? { lineHeight: f.lineHeight * ESC } : {}) }];
+}
 export function Text(props) {
   useIdioma();
-  return <RNText selectable {...props}>{tHijos(props.children)}</RNText>;
+  useEscala();
+  return <RNText selectable {...props} style={escalar(props.style)}>{tHijos(props.children)}</RNText>;
 }
 
 const FIG = { path: Path, circle: Circle, rect: Rect, ellipse: Ellipse };
@@ -62,7 +74,7 @@ export function Prenda({ tipo, hex, hex2, alto, suela, size = 64 }) {
 const AEllipse = Animated.createAnimatedComponent(Ellipse);
 const ESTATURA = { bajo: [1.04, 0.965], alto: [0.965, 1.03] };
 export function Muneco({ ropa, height = 220, vivo, girable }) {
-  const grande = vivo ?? height >= 140;
+  const grande = vivo ?? height >= 170;
   const puedeGirar = girable ?? height >= 170;
   const [vista, setVista] = useState('frente');
   const [mostrada, setMostrada] = useState(ropa);
@@ -181,19 +193,21 @@ export function Press({ onPress, onLongPress, style, children, disabled }) {
 // Sin emojis en los botones (se ve más profesional)
 export const sinEmoji = (x) => (typeof x === 'string' ? x.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}\u{2300}-\u{23FF}\u{25A0}-\u{25FF}\u{3030}\u{303D}]/gu, '').replace(/\s{2,}/g, ' ').trim() : x);
 export function Button({ title, onPress, kind = 'dark', style, disabled, emoji }) {
+  useEscala();
   const dark = kind === 'dark';
   return (
     <Press onPress={onPress} disabled={disabled} style={[styles.btn, { backgroundColor: dark ? C.ink : C.chip }, style]}>
-      <RNText style={[styles.btnText, { color: dark ? C.bg : C.ink }]}>{emoji ? t(title) : sinEmoji(t(title))}</RNText>
+      <RNText style={escalar([styles.btnText, { color: dark ? C.bg : C.ink }])}>{emoji ? t(title) : sinEmoji(t(title))}</RNText>
     </Press>
   );
 }
 
 export function Chip({ label, active, onPress, dot }) {
+  useEscala();
   return (
     <Press onPress={onPress} style={[styles.chip, { backgroundColor: active ? C.ink : C.chip }]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot, borderColor: C.line }]} /> : null}
-      <RNText style={[styles.chipText, { color: active ? C.bg : C.ink }]}>{sinEmoji(t(label))}</RNText>
+      <RNText style={escalar([styles.chipText, { color: active ? C.bg : C.ink }])}>{sinEmoji(t(label))}</RNText>
     </Press>
   );
 }

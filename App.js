@@ -19,6 +19,9 @@ import { cargarIdioma, t as tr, useIdioma } from './src/idioma';
 import Bienvenida from './src/Bienvenida';
 import { Candado } from './src/Candado';
 import { Novedades } from './src/Nuevas';
+import { setEscalaLetra } from './src/ui';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Guia, SinInternet } from './src/Ayudas';
 import { Icono } from './src/Iconos';
 import { cargarPerfiles, cambiarPerfil, perfilActivo } from './src/perfiles';
 const aviso = { h: null };
@@ -93,6 +96,8 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
       <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} />
       </Animated.View>
+      {!teclado ? <Guia key={TABS[tab].key} id={TABS[tab].key} /> : null}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}><SinInternet /></View>
       {teclado ? null : <View style={[styles.bar, { backgroundColor: C.card, borderTopColor: C.line, paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
         {w > 0 ? (
           <Animated.View style={[styles.pill, { backgroundColor: C.ink, width: tw - 12, transform: [{ translateX: Animated.add(6, Animated.multiply(slide, tw)) }] }]} />
@@ -129,7 +134,7 @@ export default function App() {
   const [listo, setListo] = useState(false);
   const [necesita, setNecesita] = useState(false);
   const [v, setV] = useState(0);
-  const iniciar = () => { resetPerfilMuneco(); return cargarPerfiles().catch(() => {}).then(() => { cargarIdioma().catch(() => {}); return perfilInicial(); }).then((p) => setNecesita(!p?.listo)).catch(() => {})
+  const iniciar = () => { resetPerfilMuneco(); return cargarPerfiles().catch(() => {}).then(() => { cargarIdioma().catch(() => {}); AsyncStorage.getItem('ajustes:letra').then((x) => setEscalaLetra(x ? JSON.parse(x) : 1)).catch(() => {}); return perfilInicial(); }).then((p) => setNecesita(!p?.listo)).catch(() => {})
     .finally(() => arrancar()); };
   useEffect(() => { iniciar(); }, []);
   // al cambiar de perfil: se vuelve a cargar todo

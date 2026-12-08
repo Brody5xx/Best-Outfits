@@ -689,14 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.29';
+export const VERSION_NOVEDADES = '1.30';
 const NOVEDADES = [
-  ['Muñeco a tu medida', 'En Ajustes: 12 tonos de piel, color de pelo, afro, twists, peinado hacia atrás, calvo, más barbas, cuerpo atlético, estatura y lentes.'],
-  ['Muñeco con vida', 'Respira, parpadea y gira cuando cambias de outfit. Tócalo para verlo de espalda.'],
-  ['Estampados y telas', 'Marca si tu prenda es de rayas, cuadros, puntos, flores o camuflaje, y si es de mezclilla, lana, cuero o gamuza. La IA lo detecta sola y el muñeco lo dibuja.'],
-  ['Cómo te queda', 'Marca si la prenda es ajustada, regular u oversize, y el largo del pantalón. Te aviso si no combina.'],
-  ['Calendario', 'Todos los días del mes con lo que te pusiste, y cuáles repetiste.'],
-  ['Perfume y cuidado', 'Te digo qué perfume usar según la ocasión y el clima, y te recuerdo el corte de pelo antes de tus planes.'],
+  ['Armario ordenado', 'Todo está en 4 secciones con íconos: Hoy, Mi ropa, Planear y Compras. La app recuerda la última que usaste.'],
+  ['Más rápida', 'Tu armario carga las prendas poco a poco mientras bajas, aunque tengas cientos.'],
+  ['Guía de cada pantalla', 'La primera vez que entras a una pestaña, un globito te explica qué hace. En Ajustes puedes verla otra vez.'],
+  ['Sin internet', 'Si te quedas sin internet, arriba te aviso qué funciona igual y qué vuelve cuando te conectes.'],
+  ['Tamaño de letra', 'En Ajustes puedes poner las letras más grandes o más pequeñas.'],
+  ['Copia automática', 'Tu teléfono ahora guarda una copia de la app en tu cuenta de Google (si tienes activada la copia de seguridad de Android).'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);

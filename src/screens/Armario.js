@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions } from 'react-native';
+import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions, Text as RNText } from 'react-native';
+import { Icono } from '../Iconos';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
@@ -512,6 +513,39 @@ function Voto({ piezas }) {
       <Press onPress={() => votar(-1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === -1 ? C.bad : C.chip }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>No me gusta</Text></Press>
       {v ? <Text style={{ fontSize: 12, color: C.muted }}>{v > 0 ? '¡Anotado! Te daré más así' : 'Ok, te daré menos así'}</Text> : <Text style={{ fontSize: 12, color: C.muted }}>¿Te gusta?</Text>}
     </Animated.View>
+  );
+}
+
+// 🗂️ Menú del armario en 4 secciones con íconos
+function MenuArmario({ secciones }) {
+  const [sec, setSec] = useState(0);
+  const anim = useRef(new Animated.Value(1)).current;
+  useEffect(() => { leer('menu:seccion', 0).then((v) => { if (v < secciones.length) setSec(v); }); }, []);
+  const elegir = (i) => {
+    if (i === sec) return;
+    Haptics.selectionAsync().catch(() => {});
+    Animated.timing(anim, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => { setSec(i); guardar('menu:seccion', i).catch(() => {}); Animated.spring(anim, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 6 }).start(); });
+  };
+  const S = secciones[sec] || secciones[0];
+  const ancho = (W - 40 - 20) / 3;
+  return (
+    <FadeIn delay={100} style={[card, { padding: 12, marginTop: 14 }]}>
+      <View style={{ flexDirection: 'row', backgroundColor: C.chip, borderRadius: 14, padding: 3 }}>
+        {secciones.map((x, i) => (
+          <Press key={x.k} onPress={() => elegir(i)} style={{ flex: 1, paddingVertical: 8, borderRadius: 11, alignItems: 'center', backgroundColor: i === sec ? C.ink : 'transparent' }}>
+            <Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: i === sec ? C.bg : C.ink }}>{x.t}</Text>
+          </Press>
+        ))}
+      </View>
+      <Animated.View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 12, opacity: anim, transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+        {S.l.map(([ic, t, fn]) => (
+          <Press key={t} onPress={fn} style={{ width: ancho, paddingVertical: 12, borderRadius: 14, backgroundColor: C.bg, borderWidth: 1, borderColor: C.line, alignItems: 'center', gap: 6 }}>
+            {/^[a-z]/.test(ic) ? <Icono nombre={ic} color={C.ink} size={24} /> : <RNText style={{ fontSize: 21 }}>{ic}</RNText>}
+            <Text selectable={false} style={{ fontSize: 12, color: C.ink, textAlign: 'center', fontWeight: '600' }} numberOfLines={2}>{t}</Text>
+          </Press>
+        ))}
+      </Animated.View>
+    </FadeIn>
   );
 }
 
@@ -1343,6 +1377,9 @@ export default function Armario() {
   };
   const [papeleraV, setPapeleraV] = useState(false);
   const [favV, setFavV] = useState(false);
+  // ⚡ Velocidad: la lista carga de 36 en 36 mientras bajas
+  const [limite, setLimite] = useState(36);
+  const alBajar = (e) => { const { layoutMeasurement: l, contentOffset: o, contentSize: c } = e.nativeEvent; if (l.height + o.y >= c.height - 900) setLimite((n) => (n < lista.length ? n + 36 : n)); };
   const [comproV, setComproV] = useState(false);
   const [deseosV, setDeseosV] = useState(false);
   const [manoV, setManoV] = useState(false);
@@ -1377,7 +1414,7 @@ export default function Armario() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 110 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 110 }} onScroll={alBajar} scrollEventThrottle={250}>
         <FadeIn style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <View>
             <Text style={T.label}>{items.length} prenda{items.length === 1 ? '' : 's'}</Text>
@@ -1433,44 +1470,12 @@ export default function Armario() {
         <CuidadoPersonalAviso onAbrir={() => setPerfV(true)} />
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
-        <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
-          <Button title="🧳 Maleta" kind="light" onPress={() => setMaletaV(true)} style={{ flex: 1 }} />
-          <Button title="📅" emoji kind="light" onPress={() => setCalendario(true)} style={{ width: 56, minWidth: 0, paddingHorizontal: 0 }} />
-        </FadeIn>
-        <FadeIn delay={115} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="🛍️ Compras" kind="light" onPress={() => setFalta(true)} style={{ flex: 1 }} />
-          <Button title={porLavar ? `🧺 Cuidado (${porLavar})` : '🧺 Cuidado'} kind="light" onPress={() => setCuidado(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={120} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="📈 Mi progreso" kind="light" onPress={() => setProgresoV(true)} style={{ flex: 1 }} />
-          <Button title="📦 Cápsula" kind="light" onPress={() => setCapsulaV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="🎉 Evento" kind="light" onPress={() => setEvento(true)} style={{ flex: 1 }} />
-          <Button title="📸 Álbum" kind="light" onPress={() => setAlbumV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="Favoritos" kind="light" onPress={() => setFavV(true)} style={{ flex: 1 }} />
-          <Button title="¿Lo compro?" kind="light" onPress={() => setComproV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="Lista de deseos" kind="light" onPress={() => setDeseosV(true)} style={{ flex: 1 }} />
-          <Button title="Armar a mano" kind="light" onPress={() => setManoV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="Recrear un look" kind="light" onPress={() => setRecrearV(true)} style={{ flex: 1 }} />
-          <Button title="Tus colores" kind="light" onPress={() => setRuedaV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="Planear un día" kind="light" onPress={() => setPlanV(true)} style={{ flex: 1 }} />
-          <Button title="Outfit sorpresa" kind="light" onPress={() => setSorpresaV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <Button title="Calendario" kind="light" onPress={() => setCalV(true)} style={{ flex: 1 }} />
-          <Button title="Perfume y cuidado" kind="light" onPress={() => setPerfV(true)} style={{ flex: 1 }} />
-        </FadeIn>
-        {variosPerfiles ? <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}><Button title="Combinar" kind="light" onPress={() => setCombinarV(true)} style={{ flex: 1 }} /></FadeIn> : null}
+        <MenuArmario secciones={[
+          { k: 'hoy', t: 'Hoy', l: [['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+          { k: 'ropa', t: 'Mi ropa', l: [['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
+          { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
+          { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)]] },
+        ]} />
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
         {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
         <FadeIn delay={125}><Olvidadas items={items} diario={diario} onVerOutfit={(x) => setCombos({ it: x.it, l: outfitsCon(x.it, items) })} /></FadeIn>
@@ -1501,8 +1506,8 @@ export default function Armario() {
           </FadeIn>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 }}>
-            {lista.map((it, i) => (
-              <FadeIn key={it.id} delay={Math.min(i, 12) * 40}>
+            {lista.slice(0, limite).map((it, i) => (
+              <FadeIn key={it.id} delay={i < 12 ? i * 40 : 0}>
                 <Press onLongPress={() => borrar(it)} onPress={() => setVer(it)} style={{ width: CELL }}>
                   <View style={{ opacity: it.estado && it.estado !== 'disponible' ? 0.45 : 1 }}><Foto it={it} w={CELL} h={CELL * 1.2} zoom={false} /></View>
                   {it.estado && it.estado !== 'disponible' ? <View style={{ position: 'absolute', left: 6, top: 6, backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 5, paddingVertical: 1 }}><Text selectable={false} style={{ fontSize: 10, color: C.bg }}>{(ESTADOS.find(([k]) => k === it.estado) || [, ''])[1].split(' ')[0]}</Text></View> : null}

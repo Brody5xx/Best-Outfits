@@ -2,14 +2,15 @@
   "expo": {
     "name": "Best Outfits",
     "slug": "best-outfits",
-    "version": "1.29.0",
+    "version": "1.30.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F2E8",
     "android": {
       "package": "com.luisell.bestoutfits",
-      "versionCode": 36,
+      "allowBackup": true,
+      "versionCode": 37,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2B1E16"

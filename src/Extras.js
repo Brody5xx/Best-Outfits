@@ -5,13 +5,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
-import { FadeIn, Press, Chip, Button, Text } from './ui';
+import { FadeIn, Press, Chip, Button, Text , setEscalaLetra, escalaLetra } from './ui';
 import { LOGROS, estado, alGanar } from './logros';
 import ClaveIA from './ClaveIA';
 import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
 import { evitarReservadas, K_PLANES } from './Nuevas';
+import { reiniciarGuias } from './Ayudas';
 import { setLatitud } from './armario';
 import { esMujer } from './estado';
 import { tipDelDia } from './Mas';
@@ -244,6 +245,15 @@ export function Ajustes({ visible, onClose, onTema, onPerfil, onCambiarPerfil })
             {HORAS.map((h) => <Chip key={String(h)} label={horaTxt(h)} active={(a.aviso ?? null) === h} onPress={() => cambiar('aviso', h)} />)}
           </View>
           {msg ? <Text style={[T.body, { color: C.good, fontWeight: '600' }]}>{msg}</Text> : null}
+        </View>
+
+        <View style={[card, { padding: 16, marginTop: 14 }]}>
+          <Text style={T.h3}>Tamaño de letra</Text>
+          <Text style={[T.small, { marginBottom: 10 }]}>Cambia el tamaño de las letras de toda la app.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {[[0.9, 'Pequeña'], [1, 'Normal'], [1.15, 'Grande'], [1.3, 'Muy grande']].map(([v, n]) => <Chip key={n} label={n} active={escalaLetra() === v} onPress={() => { setEscalaLetra(v); guardar('ajustes:letra', v).catch(() => {}); Haptics.selectionAsync().catch(() => {}); }} />)}
+          </View>
+          <Button title="Ver otra vez la guía de cada pantalla" kind="light" onPress={() => reiniciarGuias().then(() => setMsg('Listo: la guía vuelve a salir en cada pestaña.'))} style={{ marginTop: 12 }} />
         </View>
 
         <View style={[card, { padding: 16, marginTop: 14 }]}>

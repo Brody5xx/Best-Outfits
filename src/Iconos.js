@@ -15,6 +15,25 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'test': d = [<Path key="a" d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" {...s} />, <Path key="b" d="M7 15h10" {...s} />]; break;
     case 'estilista': d = [<Path key="a" d="M4 5h16v11H9l-4 4v-4H4z" {...s} />, <Path key="b" d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" {...s} strokeWidth={2.6} />]; break;
     case 'guardar': d = [<Path key="a" d="M5 4h11l3 3v13H5z" {...s} />, <Path key="b" d="M8 4v5h7V4M8 20v-6h8v6" {...s} />]; break;
+    case 'sorpresa': d = [<Rect key="a" x="4" y="9" width="16" height="11" rx="1.5" {...s} />, <Path key="b" d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" {...s} />]; break;
+    case 'mano': d = [<Path key="a" d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 13" {...s} />]; break;
+    case 'recrear': d = [<Rect key="a" x="3" y="5" width="18" height="14" rx="2" {...s} />, <Circle key="b" cx="9" cy="10" r="2" {...s} />, <Path key="c" d="M21 16l-5-5-8 8" {...s} />]; break;
+    case 'favoritos': d = [<Path key="a" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" {...s} />]; break;
+    case 'perfume': d = [<Rect key="a" x="6" y="9" width="12" height="12" rx="2.5" {...s} />, <Path key="b" d="M10 9V6h4v3M12 6V3M9 3h5" {...s} />]; break;
+    case 'combinar': d = [<Circle key="a" cx="8" cy="8" r="3" {...s} />, <Circle key="b" cx="16" cy="8" r="3" {...s} />, <Path key="c" d="M3 20c0-3 2.2-5 5-5s5 2 5 5M11 20c0-3 2.2-5 5-5s5 2 5 5" {...s} />]; break;
+    case 'cuidado': d = [<Rect key="a" x="4" y="3" width="16" height="18" rx="2" {...s} />, <Circle key="b" cx="12" cy="13" r="4.5" {...s} />, <Path key="c" d="M7 6.5h.01M10 6.5h.01" {...s} strokeWidth={2.4} />]; break;
+    case 'calendario': d = [<Rect key="a" x="3.5" y="5" width="17" height="15" rx="2" {...s} />, <Path key="b" d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" {...s} />]; break;
+    case 'album': d = [<Rect key="a" x="3" y="6" width="18" height="14" rx="2" {...s} />, <Circle key="b" cx="12" cy="13" r="3.5" {...s} />, <Path key="c" d="M8 6l1.5-2h5L16 6" {...s} />]; break;
+    case 'colores': d = [<Circle key="a" cx="12" cy="12" r="8.5" {...s} />, <Circle key="b" cx="12" cy="12" r="3" {...s} />, <Path key="c" d="M12 3.5V9M12 15v5.5M3.5 12H9M15 12h5.5" {...s} />]; break;
+    case 'progreso': d = [<Path key="a" d="M4 20h16M6 16l4-5 3 3 5-7" {...s} />, <Path key="b" d="M15 7h3v3" {...s} />]; break;
+    case 'capsula': d = [<Path key="a" d="M4 8l8-4 8 4v8l-8 4-8-4z" {...s} />, <Path key="b" d="M4 8l8 4 8-4M12 12v8" {...s} />]; break;
+    case 'semana': d = [<Rect key="a" x="3.5" y="5" width="17" height="15" rx="2" {...s} />, <Path key="b" d="M3.5 10h17M8 3v4M16 3v4M7 14h10" {...s} />]; break;
+    case 'planear': d = [<Path key="a" d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" {...s} />, <Circle key="b" cx="12" cy="10" r="2.3" {...s} />]; break;
+    case 'evento': d = [<Path key="a" d="M5 20l3.5-11L15 15.5z" {...s} />, <Path key="b" d="M14 4l.5 2M19 6l-1.5 1.5M20 11l-2-.5M11 6.5c1.5 1 2 2.5 1.5 4" {...s} />]; break;
+    case 'maleta': d = [<Rect key="a" x="4" y="7" width="16" height="12" rx="2" {...s} />, <Path key="b" d="M9 7V5h6v2M4 12h16" {...s} />]; break;
+    case 'compras': d = [<Path key="a" d="M5 8h14l-1 12H6z" {...s} />, <Path key="b" d="M9 8V6a3 3 0 0 1 6 0v2" {...s} />]; break;
+    case 'compro': d = [<Path key="a" d="M4 4h2l2.5 11h10L21 7H7" {...s} />, <Circle key="b" cx="10" cy="19" r="1.3" {...s} />, <Circle key="c" cx="17" cy="19" r="1.3" {...s} />, <Path key="d" d="M11 10.5l2 2 3.5-3.5" {...s} />]; break;
+    case 'deseos': d = [<Path key="a" d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" {...s} />]; break;
     default: d = [<Circle key="a" cx="12" cy="12" r="8" {...s} />];
   }
   return <Svg width={size} height={size} viewBox="0 0 24 24">{d}</Svg>;
