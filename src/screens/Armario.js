@@ -10,7 +10,7 @@ import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
 import { capsula, buscarPrendas, comodines } from '../cuidado';
 import { ropaDeIds } from '../retos';
-import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar } from '../Nuevas';
+import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES } from '../Nuevas';
 import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
 import { Album, ProbarColor, BuenosDias, EtiquetaPrenda } from '../Mas';
@@ -328,7 +328,8 @@ function Hoy({ items, onUso, diario }) {
     const c = clima && !clima.error ? clima : await verClima();
     const ck = climaDe(c ? c.max : null).k;
     const hh = horas || (c && c.lluvia != null ? { lluvia: c.lluvia, cambio: c.cambio } : null);
-    const o = queMePongo(items, oc, ck, evitarPorLugar(diario, oc), diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
+    const planes = await leer(K_PLANES, []).catch(() => []);
+    const o = queMePongo(items, oc, ck, unirEvitar(evitarPorLugar(diario, oc), evitarReservadas(planes)), diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -411,6 +412,12 @@ function Hoy({ items, onUso, diario }) {
           </View>
           <View style={{ marginTop: 10 }}><ColorBar colors={res.piezas.map((p) => p.hex)} /></View>
           <NotaAnimada nota={res.rev.nota} prefijo="Nota: " style={[T.body, { marginTop: 8, color: C.ink, fontWeight: '700' }]} />
+          {res.accesorios && res.accesorios.length ? (
+            <View style={{ marginTop: 8 }}>
+              <Text style={T.label}>Accesorios</Text>
+              {res.accesorios.map((a) => <Text key={a.it.id} style={[T.small, { marginTop: 2 }]}><Text style={{ fontWeight: '700', color: C.ink }}>{a.it.nombre || nombreTipo(tipoDe(a.it))}</Text>: {a.por}</Text>)}
+            </View>
+          ) : null}
           {res.temp ? (
             <View style={{ backgroundColor: C.chip, borderRadius: 12, padding: 10, marginTop: 8 }}>
               <Text style={{ color: res.temp.ok ? C.good : C.warn, fontWeight: '700' }}>🌡️ {res.temp.ok ? '✓' : '~'} Abrigo para {res.temp.sens}°: {res.temp.total} de {res.temp.meta[0]}–{res.temp.meta[1]}</Text>
@@ -1299,6 +1306,11 @@ export default function Armario() {
   const [comproV, setComproV] = useState(false);
   const [deseosV, setDeseosV] = useState(false);
   const [manoV, setManoV] = useState(false);
+  const [planV, setPlanV] = useState(false);
+  const [ruedaV, setRuedaV] = useState(false);
+  const [recrearV, setRecrearV] = useState(false);
+  const [sorpresaV, setSorpresaV] = useState(false);
+  useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
   const respaldo = () => Alert.alert('💾 Copia de seguridad', 'Guarda TODO (ropa con fotos, diario, looks, tallas, "Sobre ti", calendario y logros) en un archivo. Guárdalo en Google Drive para no perder nada.', [
@@ -1371,7 +1383,10 @@ export default function Armario() {
             <Text selectable={false} style={{ color: C.panelText, fontSize: 22 }}>›</Text>
           </Press>
         </FadeIn>
+        {items.length ? <PlanDeHoy items={items} onUso={usar} /> : null}
         <FadeIn delay={60}><Hoy items={items} onUso={usar} diario={diario} /></FadeIn>
+        {items.length ? <RopaLimpia items={items} diario={diario} /> : null}
+        {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <FadeIn delay={100} style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Button title="🗓️ Mi semana" kind="light" onPress={() => setSemana(true)} style={{ flex: 1 }} />
@@ -1397,6 +1412,14 @@ export default function Armario() {
         <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <Button title="Lista de deseos" kind="light" onPress={() => setDeseosV(true)} style={{ flex: 1 }} />
           <Button title="Armar a mano" kind="light" onPress={() => setManoV(true)} style={{ flex: 1 }} />
+        </FadeIn>
+        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <Button title="Recrear un look" kind="light" onPress={() => setRecrearV(true)} style={{ flex: 1 }} />
+          <Button title="Tus colores" kind="light" onPress={() => setRuedaV(true)} style={{ flex: 1 }} />
+        </FadeIn>
+        <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <Button title="Planear un día" kind="light" onPress={() => setPlanV(true)} style={{ flex: 1 }} />
+          <Button title="Outfit sorpresa" kind="light" onPress={() => setSorpresaV(true)} style={{ flex: 1 }} />
         </FadeIn>
         {variosPerfiles ? <FadeIn delay={121} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}><Button title="Combinar" kind="light" onPress={() => setCombinarV(true)} style={{ flex: 1 }} /></FadeIn> : null}
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
@@ -1510,6 +1533,10 @@ export default function Armario() {
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
       <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { guardarLista([it, ...items]); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); }} />
       <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />
+      <PlanearDia visible={planV} onClose={() => setPlanV(false)} items={items} diario={diario} />
+      <RuedaColores visible={ruedaV} onClose={() => setRuedaV(false)} items={items} />
+      <Recrear visible={recrearV} onClose={() => setRecrearV(false)} items={items} onUso={usar} />
+      <Sorpresa visible={sorpresaV} onClose={() => setSorpresaV(false)} items={items} diario={diario} onUso={usar} />
       <Favoritos visible={favV} onClose={() => setFavV(false)} items={items} diario={diario} onUso={usar} />
       <Papelera visible={papeleraV} onClose={() => setPapeleraV(false)} onRestaurar={(it) => guardarLista([it, ...items])} />
       <Album visible={albumV} onClose={() => setAlbumV(false)} items={items} />

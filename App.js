@@ -18,6 +18,7 @@ import { perfilInicial } from './src/perfil';
 import { cargarIdioma, t as tr, useIdioma } from './src/idioma';
 import Bienvenida from './src/Bienvenida';
 import { Candado } from './src/Candado';
+import { Novedades } from './src/Nuevas';
 import { Icono } from './src/Iconos';
 import { cargarPerfiles, cambiarPerfil, perfilActivo } from './src/perfiles';
 const aviso = { h: null };
@@ -146,7 +147,7 @@ export default function App() {
   );
   return (
     <SafeAreaProvider>
-      <Candado><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} onCambiarPerfil={alCambiarPerfil} /></Candado>
+      <Candado><Novedades /><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} onCambiarPerfil={alCambiarPerfil} /></Candado>
     </SafeAreaProvider>
   );
 }

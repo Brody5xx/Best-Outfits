@@ -11,6 +11,7 @@ import ClaveIA from './ClaveIA';
 import { setPerfilMuneco, getPerfilMuneco } from './dibujos';
 import { Muneco } from './ui';
 import { leerYo, guardarYo, OPCIONES_YO, trabajoDe } from './yo';
+import { evitarReservadas, K_PLANES } from './Nuevas';
 import { esMujer } from './estado';
 import { tipDelDia } from './Mas';
 import { nombreEstilista } from './yo';
@@ -60,7 +61,7 @@ export async function programarAviso(h) {
   let pron = {};
   try { const u = await leer('clima:ultimo', null); if (u && u.la != null) pron = await pronosticoDias(u.la, u.lo, 9); } catch (e) {}
   const pDe = (f) => pron[hoyStr(f)] || null;
-  const evitar = {};
+  const evitar = evitarReservadas(await leer(K_PLANES, []).catch(() => []));
   let n = 0;
   for (let d = 0; d < 8 && n < 7 && h != null; d++) {
     const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(h), h % 1 ? 30 : 0, 0, 0);
@@ -89,7 +90,7 @@ export async function programarAviso(h) {
   // 🌙 Rutina de la noche: el outfit de MAÑANA listo desde la noche anterior
   if (noche != null) {
     const yoN = await leerYo().catch(() => ({}));
-    const evitarN = {};
+    const evitarN = evitarReservadas(await leer(K_PLANES, []).catch(() => []));
     for (let d = 0; d < 7; d++) {
       const f = new Date(ahora); f.setDate(f.getDate() + d); f.setHours(Math.floor(noche), noche % 1 ? 30 : 0, 0, 0);
       if (f <= ahora) continue;

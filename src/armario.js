@@ -1,7 +1,7 @@
 // Datos del armario, tallas, looks y reglas para armar outfits (compartido entre pantallas)
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AVOID, COLORES } from './data';
-import { revisarDetalle, mediasPara } from './estiloReglas';
+import { revisarDetalle, mediasPara, hsl, esNeutro } from './estiloReglas';
 export { mediasPara };
 
 export const KEY = 'armario:items';
@@ -284,7 +284,60 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     if (extra.temp < 10) avisos.push('🧣 Bufanda, gorro y medias gruesas te van a ayudar.');
     temp = { sens: extra.temp, texto: tc.t, total, meta: tc.meta, ok: total >= mn && total <= mx + 2, avisos };
   }
-  return { piezas, ropa: o.r, rev, temp };
+  const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
+  accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
+  return { piezas, ropa: o.r, rev, temp, accesorios };
+}
+
+// ⌚ Accesorios: cuál va con el outfit y por qué
+const metal = (h) => { const x = hsl(h); return x.s < 0.18 || (x.h >= 38 && x.h <= 55 && x.s > 0.35 && x.l > 0.4); };
+function parecido(a, b) {
+  if (!a || !b) return false;
+  if (esNeutro(a) && esNeutro(b)) return Math.abs(luz(a) - luz(b)) < 14;
+  const x = hsl(a), y = hsl(b);
+  const dh = Math.min(Math.abs(x.h - y.h), 360 - Math.abs(x.h - y.h));
+  return dh < 25 && Math.abs(luz(a) - luz(b)) < 20;
+}
+export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) {
+  if (!accs.length) return [];
+  const out = [];
+  const zap = o.z.hex, cinto = o.c?.hex;
+  const ropaHex = [o.a.hex, o.b.hex, zap, encima?.hex].filter(Boolean);
+  const formal = ['trabajo', 'cita'].includes(ocasionK);
+  const frio = extra.temp != null ? extra.temp < 13 : climaK === 'frio';
+  const mejor = (lista, puntos) => lista.map((x) => ({ x, p: puntos(x) })).sort((a, b) => b.p - a.p)[0];
+  const de = (t) => accs.filter((x) => (Array.isArray(t) ? t : [t]).includes(x.tipo));
+  // Reloj: la correa de cuero va con los zapatos (y el cinturón); el metal va con todo
+  const relojes = de('reloj');
+  if (relojes.length && ocasionK !== 'gym') {
+    const m = mejor(relojes, (x) => (parecido(x.hex, zap) || parecido(x.hex, cinto) ? 6 : 0) + (metal(x.hex) ? (formal ? 5 : 4) : 0) - Math.abs(luz(x.hex) - luz(zap)) / 20);
+    out.push({ it: m.x, por: parecido(m.x.hex, zap) ? 'Su correa combina con tus zapatos.' : metal(m.x.hex) ? 'Es de metal: va con todo.' : 'Es el reloj que mejor va con este outfit.' });
+  }
+  // Gorra / sombrero / gorro: solo en planes relajados (o gorro con frío)
+  if (frio) {
+    const g = de('beanie');
+    if (g.length) { const m = mejor(g, (x) => (ropaHex.some((h) => parecido(x.hex, h)) ? 5 : 0) + (esNeutro(x.hex) ? 3 : 0) - (x.other ? 3 : 0)); out.push({ it: m.x, por: 'Hace frío: el gorro te mantiene caliente.' }); }
+  } else if (['casual', 'street', 'gym', 'relajado', 'casa'].includes(ocasionK)) {
+    const g = de(climaK === 'calor' && ocasionK === 'casual' ? ['sombrero', 'gorra'] : ['gorra']);
+    const m = g.length ? mejor(g, (x) => (ropaHex.some((h) => parecido(x.hex, h)) ? 5 : 0) + (esNeutro(x.hex) ? 2 : 0) - (x.other ? 4 : 0)) : null;
+    if (m && m.p >= 2) out.push({ it: m.x, por: ropaHex.some((h) => parecido(m.x.hex, h)) ? 'Repite un color de tu outfit: se ve pensado.' : 'Color neutro: no compite con tu ropa.' });
+  }
+  // Bufanda con frío (cerca de la cara: mejor de tu paleta)
+  if (frio) {
+    const b = de('bufanda');
+    if (b.length) { const m = mejor(b, (x) => (x.other ? -5 : 3) + (ropaHex.some((h) => parecido(x.hex, h)) ? 3 : 0)); out.push({ it: m.x, por: m.x.other ? 'Abriga, pero su color no es de tu paleta: úsala abierta.' : 'Abriga y su color te favorece cerca de la cara.' }); }
+  }
+  // Cadena: para salir, cita o street (no en el trabajo ni el gym)
+  if (['noche', 'cita', 'street'].includes(ocasionK)) {
+    const c = de(['cadena', 'pulsera']);
+    if (c.length) { const m = mejor(c, (x) => (metal(x.hex) ? 4 : 0) + (relojes.length && out[0] && parecido(x.hex, out[0].it.hex) ? 3 : 0)); out.push({ it: m.x, por: 'Un detalle de metal le da brillo al outfit.' }); }
+  }
+  // Gafas de sol: con calor o planes de día
+  if (!frio && ['casual', 'street', 'relajado'].includes(ocasionK)) {
+    const g = de('gafas');
+    if (g.length) out.push({ it: g[0], por: 'Para el sol: completan el look.' });
+  }
+  return out;
 }
 
 export function resumenArmario(items) {

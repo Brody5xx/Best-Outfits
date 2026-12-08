@@ -258,6 +258,26 @@ export async function reconocerPrenda(base64, opciones = {}) {
   return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), colores: unicos, papel };
 }
 
+// ---------- Recrear un look: qué lleva la persona de la foto ----------
+export async function analizarLook(base64) {
+  const texto =
+    'Eres un estilista experto. Mira el outfit COMPLETO que lleva la persona de la foto (ignora el fondo). ' +
+    'Lista cada prenda visible: lo de arriba, la capa encima si hay (chaqueta, blazer, abrigo, sobrecamisa), lo de abajo, los zapatos y los accesorios visibles (reloj, gorra, gafas, cadena, bufanda). ' +
+    'Corrige mentalmente la luz y da el color REAL de cada tela en hex. ' +
+    'Responde SOLO con JSON válido: {"estilo":"frase corta en español que describe el look","piezas":[{"cat":"Arriba | Encima | Abajo | Zapatos | Accesorio","tipo":"uno de: ' + TIPOS_IA() + ', reloj, gorra, gafas, cadena, bufanda, beanie, cinturon","nombre":"nombre corto en español","hex":"#RRGGBB"}]}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const piezas = (Array.isArray(d.piezas) ? d.piezas : []).filter((p) => /^#[0-9a-f]{6}$/i.test(p.hex || '')).map((p) => {
+    const c = colorCercano(p.hex);
+    return { cat: String(p.cat || '').trim(), tipo: String(p.tipo || '').toLowerCase().split(' ')[0], nombre: String(p.nombre || ''), hex: p.hex, color: c ? c.name : '' };
+  });
+  return { estilo: String(d.estilo || ''), piezas };
+}
+
 // ---------- 💬 Estilista: chat con memoria ----------
 const MODELOS_TEXTO = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.1-8b-instant'];
 let textoBueno = null;

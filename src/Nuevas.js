@@ -305,3 +305,419 @@ export function evitarPorLugar(diario, lugar, dias = 21) {
   diario.filter((d) => d.lugar === lugar && new Date(d.fecha + 'T12:00:00').getTime() >= lim).forEach((d) => d.ids.forEach((id) => { ev[id] = (ev[id] || 0) + 1; }));
   return ev;
 }
+
+// =====================================================================
+// v1.27
+// =====================================================================
+import Svg, { Circle as SCircle, G as SG, Line as SLine } from 'react-native-svg';
+import { Accelerometer } from 'expo-sensors';
+import { queMePongo, OCASIONES, hoyStr, usoDe } from './armario';
+import { estadoLavado, leerLavado } from './cuidado';
+import { estacionActual, dE } from './perfil';
+import { analizarLook } from './ia';
+import { colorCercano } from './data';
+
+// ---------- Planes: outfit apartado para un día exacto ----------
+export const K_PLANES = 'planes:lista';
+export function evitarReservadas(planes, dias = 10) {
+  const ev = {};
+  const hoy = hoyStr();
+  const lim = hoyStr(new Date(Date.now() + dias * 86400000));
+  (planes || []).filter((p) => p.fecha > hoy && p.fecha <= lim).forEach((p) => p.ids.forEach((id) => { ev[id] = (ev[id] || 0) + 10; }));
+  return ev;
+}
+export const unirEvitar = (...l) => l.reduce((m, e) => { Object.entries(e || {}).forEach(([k, v]) => { m[k] = (m[k] || 0) + v; }); return m; }, {});
+const fechaTxt = (f) => { const d = new Date(f + 'T12:00:00'); return d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' }); };
+
+export function PlanearDia({ visible, onClose, items, diario }) {
+  const [planes, setPlanes] = useState([]);
+  const [nuevo, setNuevo] = useState(null);
+  useEffect(() => { if (visible) { leer(K_PLANES, []).then((l) => { const hoy = hoyStr(); const v = l.filter((p) => p.fecha >= hoy); setPlanes(v); if (v.length !== l.length) guardar(K_PLANES, v); }); setNuevo(null); } }, [visible]);
+  const dias = useMemo(() => Array.from({ length: 60 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 1); return hoyStr(d); }), [visible]);
+  const byId = useMemo(() => Object.fromEntries(items.map((x) => [x.id, x])), [items]);
+  const disp = disponibles(items);
+  const sugerir = () => {
+    const o = queMePongo(items, nuevo.oc, null, evitarReservadas(planes, 400), diario, {});
+    if (o) setNuevo({ ...nuevo, sel: { Encima: o.piezas.find((p) => p.cat === 'Encima')?.id || null, Arriba: o.piezas.find((p) => p.cat === 'Arriba')?.id, Abajo: o.piezas.find((p) => p.cat === 'Abajo')?.id, Zapatos: o.piezas.find((p) => p.cat === 'Zapatos')?.id } });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  };
+  const ids = nuevo ? ['Encima', 'Arriba', 'Abajo', 'Zapatos'].map((c) => nuevo.sel[c]).filter(Boolean) : [];
+  const o = ids.length ? ropaDeIds(ids, byId) : null;
+  const rev = o ? revisar(o.r) : null;
+  const guardarPlan = async () => {
+    const p = { id: Date.now().toString(36), titulo: nuevo.titulo.trim() || 'Mi plan', fecha: nuevo.fecha, oc: nuevo.oc, ids };
+    const l = [...planes, p].sort((a, b) => a.fecha.localeCompare(b.fecha));
+    setPlanes(l); await guardar(K_PLANES, l); setNuevo(null);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  const quitar = async (p) => { const l = planes.filter((x) => x.id !== p.id); setPlanes(l); await guardar(K_PLANES, l); };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Button title="← Volver" kind="light" onPress={nuevo ? () => setNuevo(null) : onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Planear un día</Text>
+        {!nuevo ? (
+          <>
+            <Text style={[T.body, { marginTop: 6 }]}>Aparta el outfit de una boda, una entrevista o un viaje. Los días antes no te sugiero esas prendas, para que estén limpias.</Text>
+            <Button title="Nuevo plan" onPress={() => setNuevo({ titulo: '', fecha: dias[6], oc: 'cita', sel: {} })} style={{ marginTop: 14 }} />
+            {!planes.length ? <Text style={[T.body, { marginTop: 18 }]}>No tienes planes todavía.</Text> : planes.map((p, i) => {
+              const r = ropaDeIds(p.ids, byId);
+              return (
+                <FadeIn key={p.id} delay={i * 60} style={[card, { padding: 14, marginTop: 12 }]}>
+                  <Text style={T.h3}>{p.titulo}</Text>
+                  <Text style={T.small}>{fechaTxt(p.fecha)}</Text>
+                  <ScrollView horizontal style={{ marginTop: 8 }}>{p.ids.map((id) => byId[id]).filter(Boolean).map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} /></View>)}</ScrollView>
+                  {r ? <Text style={[T.small, { marginTop: 6 }]}>Nota {revisar(r.r).nota}/10</Text> : <Text style={[T.small, { color: C.bad }]}>Faltan prendas de este outfit.</Text>}
+                  <Press onPress={() => quitar(p)} style={{ alignSelf: 'flex-end' }}><Text selectable={false} style={{ color: C.muted, fontSize: 12 }}>Borrar plan</Text></Press>
+                </FadeIn>
+              );
+            })}
+          </>
+        ) : (
+          <>
+            <TextInput value={nuevo.titulo} onChangeText={(v) => setNuevo({ ...nuevo, titulo: v })} placeholder="¿Qué es? (ej. Boda de mi primo)" placeholderTextColor={C.muted} style={{ backgroundColor: C.panel ? C.bg : C.bg, borderRadius: 12, borderWidth: 1, borderColor: C.line, padding: 12, color: C.ink, marginTop: 12 }} />
+            <Text style={[T.label, { marginTop: 14 }]}>Fecha</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+              {dias.map((f) => { const d = new Date(f + 'T12:00:00'); return (
+                <Press key={f} onPress={() => setNuevo({ ...nuevo, fecha: f })} style={{ width: 58, paddingVertical: 8, marginRight: 6, borderRadius: 12, alignItems: 'center', backgroundColor: nuevo.fecha === f ? C.ink : C.chip }}>
+                  <Text selectable={false} style={{ fontSize: 11, color: nuevo.fecha === f ? C.bg : C.muted }}>{d.toLocaleDateString('es', { weekday: 'short' })}</Text>
+                  <Text selectable={false} style={{ fontSize: 18, fontWeight: '700', color: nuevo.fecha === f ? C.bg : C.ink }}>{d.getDate()}</Text>
+                  <Text selectable={false} style={{ fontSize: 10, color: nuevo.fecha === f ? C.bg : C.muted }}>{d.toLocaleDateString('es', { month: 'short' })}</Text>
+                </Press>
+              ); })}
+            </ScrollView>
+            <Text style={[T.label, { marginTop: 14 }]}>Ocasión</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>{OCASIONES.map((x) => <Chip key={x.k} label={x.t} active={nuevo.oc === x.k} onPress={() => setNuevo({ ...nuevo, oc: x.k })} />)}</View>
+            <Button title="Sugiéreme un outfit" kind="light" onPress={sugerir} style={{ marginTop: 10 }} />
+            {o ? <View style={[card, { padding: 12, marginTop: 12, flexDirection: 'row', alignItems: 'center' }]}><Muneco ropa={o.r} height={170} /><View style={{ marginLeft: 12 }}>{rev ? <NotaAnimada nota={rev.nota} /> : null}</View></View> : null}
+            <Fila titulo="CAPA (OPCIONAL)" lista={disp.filter((x) => x.cat === 'Encima')} sel={nuevo.sel.Encima} onSel={(id) => setNuevo({ ...nuevo, sel: { ...nuevo.sel, Encima: id } })} opcional />
+            <Fila titulo="ARRIBA" lista={disp.filter((x) => x.cat === 'Arriba')} sel={nuevo.sel.Arriba} onSel={(id) => setNuevo({ ...nuevo, sel: { ...nuevo.sel, Arriba: id } })} />
+            <Fila titulo="ABAJO" lista={disp.filter((x) => x.cat === 'Abajo')} sel={nuevo.sel.Abajo} onSel={(id) => setNuevo({ ...nuevo, sel: { ...nuevo.sel, Abajo: id } })} />
+            <Fila titulo="ZAPATOS" lista={disp.filter((x) => x.cat === 'Zapatos')} sel={nuevo.sel.Zapatos} onSel={(id) => setNuevo({ ...nuevo, sel: { ...nuevo.sel, Zapatos: id } })} />
+            <Button title="Guardar plan" onPress={guardarPlan} disabled={!o} style={{ marginTop: 16 }} />
+          </>
+        )}
+      </ScrollView>
+    </Modal>
+  );
+}
+// En el día del plan: tarjeta arriba en el armario
+export function PlanDeHoy({ items, onUso }) {
+  const [p, setP] = useState(null);
+  useEffect(() => { leer(K_PLANES, []).then((l) => setP(l.find((x) => x.fecha === hoyStr()) || null)); }, [items.length]);
+  if (!p) return null;
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const piezas = p.ids.map((id) => byId[id]).filter(Boolean);
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14, borderWidth: 1.5, borderColor: C.accent }]}>
+      <Text style={T.label}>Hoy es el día</Text>
+      <Text style={T.h2}>{p.titulo}</Text>
+      <Text style={T.small}>Este es el outfit que apartaste:</Text>
+      <ScrollView horizontal style={{ marginTop: 8 }}>{piezas.map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={70} h={82} /></View>)}</ScrollView>
+      <Button title="Me lo pongo" onPress={() => onUso(p.ids, p.oc)} style={{ marginTop: 10 }} />
+    </FadeIn>
+  );
+}
+
+// ---------- Hace un año ----------
+export function HaceUnAno({ items, diario, onUso }) {
+  const [foto, setFoto] = useState(null);
+  const e = useMemo(() => {
+    for (const k of [0, -1, 1, -2, 2, -3, 3]) {
+      const d = new Date(); d.setFullYear(d.getFullYear() - 1); d.setDate(d.getDate() + k);
+      const f = hoyStr(d);
+      const x = diario.find((y) => y.fecha === f);
+      if (x) return x;
+    }
+    return null;
+  }, [diario]);
+  useEffect(() => { if (e) leer('diario:fotos', {}).then((m) => setFoto(m[e.fecha] || null)); }, [e]);
+  if (!e) return null;
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const piezas = e.ids.map((id) => byId[id]).filter(Boolean);
+  if (!piezas.length && !foto) return null;
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.label}>Hace un año</Text>
+      <Text style={T.h3}>Esto te pusiste el {fechaTxt(e.fecha)}</Text>
+      <ScrollView horizontal style={{ marginTop: 8 }}>
+        {foto ? <Image source={{ uri: foto }} style={{ width: 70, height: 82, borderRadius: 10, marginRight: 8 }} /> : null}
+        {piezas.map((x) => <View key={x.id} style={{ marginRight: 8 }}><MiniFoto it={x} w={70} h={82} /></View>)}
+      </ScrollView>
+      {piezas.length >= 3 ? <Button title="Repetirlo hoy" kind="light" onPress={() => onUso(piezas.map((x) => x.id))} style={{ marginTop: 10 }} /> : null}
+    </FadeIn>
+  );
+}
+
+// ---------- Ropa limpia que te queda ----------
+export function diasLimpios(items, diario, lav) {
+  const disp = disponibles(items);
+  const est = Object.fromEntries(estadoLavado(disp, diario, lav).map((x) => [x.it.id, x]));
+  const quedan = (cat) => disp.filter((x) => x.cat === cat).reduce((s, x) => { const e = est[x.id]; return s + (e ? Math.max(0, e.lim - e.usos) : 1); }, 0);
+  return Math.min(quedan('Arriba'), quedan('Abajo') + disp.filter((x) => x.cat === 'Arriba' && (tipoDe(x) || '').startsWith('vestido')).length);
+}
+export function RopaLimpia({ items, diario }) {
+  const [lav, setLav] = useState(null);
+  useEffect(() => { leerLavado().then(setLav); }, [diario.length, items.length]);
+  if (!lav || items.length < 4) return null;
+  const n = diasLimpios(items, diario, lav);
+  if (n > 3) return null;
+  const d = new Date(); d.setDate(d.getDate() + Math.max(0, n - 1));
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: n <= 1 ? C.bad : C.warn, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800', fontSize: 22 }}>{n}</Text></View>
+      <View style={{ flex: 1 }}>
+        <Text style={T.h3}>{n === 0 ? 'Ya no te queda ropa limpia' : `Te ${n === 1 ? 'queda 1 día' : `quedan ${n} días`} de ropa limpia`}</Text>
+        <Text style={T.small}>{n === 0 ? 'Toca lavar hoy.' : `Lava a más tardar el ${d.toLocaleDateString('es', { weekday: 'long' })}.`}</Text>
+      </View>
+    </FadeIn>
+  );
+}
+
+// ---------- Rueda de colores de tu armario ----------
+export function RuedaColores({ visible, onClose, items }) {
+  const esc = useRef(new Animated.Value(0)).current;
+  const giro = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!visible) return;
+    esc.setValue(0); giro.setValue(0);
+    Animated.parallel([Animated.spring(esc, { toValue: 1, friction: 6, useNativeDriver: true }), Animated.timing(giro, { toValue: 1, duration: 900, useNativeDriver: true })]).start();
+  }, [visible]);
+  const S = Math.min(W - 40, 340), c = S / 2;
+  const e = estacionActual();
+  const ropa = items.filter((x) => ['Arriba', 'Abajo', 'Zapatos', 'Encima', 'Accesorio'].includes(x.cat) && x.hex);
+  const neutros = ropa.filter((x) => esNeutro(x.hex));
+  const color = ropa.filter((x) => !esNeutro(x.hex));
+  const pal = (e.mejores || []).slice(0, 12).map(([n, h]) => ({ n, h, tiene: ropa.filter((x) => dE(x.hex, h) < 18).length }));
+  const faltan = pal.filter((p) => !p.tiene);
+  const sobran = pal.filter((p) => p.tiene >= 3);
+  const fuera = ropa.filter((x) => x.other);
+  const pos = (h, r) => [c + r * Math.cos(((h - 90) * Math.PI) / 180), c + r * Math.sin(((h - 90) * Math.PI) / 180)];
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Tus colores</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Cada punto es una prenda tuya. El aro de afuera son los colores de tu paleta: los vacíos son los que te faltan.</Text>
+        <Animated.View style={{ alignSelf: 'center', marginTop: 16, transform: [{ scale: esc }, { rotate: giro.interpolate({ inputRange: [0, 1], outputRange: ['-90deg', '0deg'] }) }] }}>
+          <Svg width={S} height={S}>
+            <SCircle cx={c} cy={c} r={c - 4} fill={C.card || '#fff'} stroke={C.line} />
+            <SCircle cx={c} cy={c} r={c * 0.28} fill="none" stroke={C.line} strokeDasharray="3,4" />
+            {[0, 60, 120, 180, 240, 300].map((h) => { const [x, y] = pos(h, c * 0.72); return <SLine key={h} x1={c} y1={c} x2={x} y2={y} stroke={C.line} strokeWidth={0.6} />; })}
+            {pal.map((p, i) => { const [x, y] = pos(hsl(p.h).h, c - 18); return <SCircle key={'p' + i} cx={x} cy={y} r={10} fill={p.tiene ? p.h : 'none'} stroke={p.h} strokeWidth={3} />; })}
+            {color.map((x, i) => { const q = hsl(x.hex); const [px, py] = pos(q.h + ((i % 5) - 2) * 3, c * 0.34 + q.s * c * 0.48); return <SCircle key={x.id} cx={px} cy={py} r={7} fill={x.hex} stroke={x.other ? '#D32F2F' : '#fff'} strokeWidth={1.6} />; })}
+            {neutros.map((x, i) => { const [px, py] = pos((360 / Math.max(1, neutros.length)) * i, c * 0.16); return <SCircle key={x.id} cx={px} cy={py} r={6} fill={x.hex} stroke="#fff" strokeWidth={1.4} />; })}
+          </Svg>
+        </Animated.View>
+        <FadeIn delay={500} style={[card, { padding: 14, marginTop: 16 }]}>
+          <Text style={T.h3}>{neutros.length} neutros · {color.length} de color</Text>
+          {sobran.length ? <Text style={[T.body, { marginTop: 6 }]}>Tienes bastante de: {sobran.map((p) => p.n.toLowerCase()).join(', ')}.</Text> : null}
+          {faltan.length ? <Text style={[T.body, { marginTop: 6, color: C.warn, fontWeight: '600' }]}>Te faltan de tu paleta: {faltan.slice(0, 6).map((p) => p.n.toLowerCase()).join(', ')}.</Text> : <Text style={[T.body, { marginTop: 6, color: C.good, fontWeight: '600' }]}>Tienes todos los colores de tu paleta.</Text>}
+          {fuera.length ? <Text style={[T.small, { marginTop: 6 }]}>Los puntos con borde rojo ({fuera.length}) no son de tu paleta: úsalos lejos de la cara.</Text> : null}
+        </FadeIn>
+      </ScrollView>
+    </Modal>
+  );
+}
+
+// ---------- Recrear un look de una foto ----------
+const CAT_OK = ['Arriba', 'Encima', 'Abajo', 'Zapatos', 'Accesorio'];
+export function Recrear({ visible, onClose, items, onUso }) {
+  const [uri, setUri] = useState(null);
+  const [res, setRes] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+  const [listo, setListo] = useState(false);
+  useEffect(() => { if (visible) { setUri(null); setRes(null); setError(''); setListo(false); } }, [visible]);
+  const foto = async (desde) => {
+    const u = await tomarFoto(desde);
+    if (!u) return;
+    setUri(u); setRes(null); setError(''); setListo(false);
+    if (!(await leerClave())) { setError('Conecta la IA en la pestaña IA para poder leer la foto.'); return; }
+    setCargando(true);
+    try {
+      const img = await achicar(u, 900, true);
+      const d = await analizarLook(img.base64);
+      const disp = disponibles(items);
+      const usados = new Set();
+      const filas = d.piezas.filter((p) => CAT_OK.includes(p.cat)).map((p) => {
+        const cand = disp.filter((x) => x.cat === p.cat && !usados.has(x.id)).map((x) => ({ x, s: dE(x.hex, p.hex) + (tipoDe(x) === p.tipo ? 0 : p.cat === 'Accesorio' ? 60 : 14) })).sort((a, b) => a.s - b.s)[0];
+        const ok = cand && cand.s < 38;
+        if (ok) usados.add(cand.x.id);
+        return { p, tuya: ok ? cand.x : null, cerca: ok && cand.s < 18 };
+      });
+      setRes({ estilo: d.estilo, filas });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch (e) { setError('No pude leer el outfit de la foto. Prueba con una foto donde se vea la persona completa.'); }
+    setCargando(false);
+  };
+  const byId = Object.fromEntries(items.map((x) => [x.id, x]));
+  const ids = res ? res.filas.filter((f) => f.tuya).map((f) => f.tuya.id) : [];
+  const o = ids.length ? ropaDeIds(ids, byId) : null;
+  const rev = o ? revisar(o.r) : null;
+  const faltan = res ? res.filas.filter((f) => !f.tuya) : [];
+  const aDeseos = async () => {
+    const l = await leer(K_DESEOS, []);
+    const nuevos = faltan.map((f, i) => { const cc = colorCercano(f.p.hex); return { id: 'd' + Date.now().toString(36) + i, cat: f.p.cat, tipo: f.p.tipo, nombre: f.p.nombre || nombreTipo(f.p.tipo), hex: f.p.hex, color: f.p.color, other: cc?.tipo === 'evitar', fecha: Date.now() }; });
+    await guardar(K_DESEOS, [...nuevos, ...l]); setListo(true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>Recrear un look</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Elige una foto de un outfit que te guste (una captura de Instagram o Pinterest sirve). Lo armo con tu propia ropa y te digo qué te falta.</Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Button title="De la galería" onPress={() => foto('galeria')} style={{ flex: 1 }} />
+          <Button title="Tomar foto" kind="light" onPress={() => foto('camara')} style={{ flex: 1 }} />
+        </View>
+        {uri ? <FadeIn><Image source={{ uri }} style={{ width: W - 40, height: (W - 40) * 1.2, borderRadius: 18, marginTop: 16, backgroundColor: C.chip }} resizeMode="cover" /></FadeIn> : null}
+        {cargando ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}><ActivityIndicator color={C.accent} /><Text style={T.body}>Mirando el outfit…</Text></View> : null}
+        {error ? <Text style={[T.body, { color: C.bad, marginTop: 12 }]}>{error}</Text> : null}
+        {res ? (
+          <>
+            {res.estilo ? <FadeIn><Text style={[T.h3, { marginTop: 16 }]}>{res.estilo}</Text></FadeIn> : null}
+            {res.filas.map((f, i) => (
+              <FadeIn key={i} delay={i * 80} style={[card, { padding: 12, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: f.p.hex, borderWidth: 1, borderColor: C.line }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontWeight: '700', color: C.ink }}>{f.p.nombre || nombreTipo(f.p.tipo)}</Text>
+                  <Text style={[T.small, { color: f.tuya ? (f.cerca ? C.good : C.warn) : C.bad, fontWeight: '600' }]}>{f.tuya ? `${f.cerca ? 'Tienes una igual' : 'Usa esta, se parece'}: ${f.tuya.nombre || f.tuya.color}` : `Te falta (${f.p.color.toLowerCase()})`}</Text>
+                </View>
+                {f.tuya ? <MiniFoto it={f.tuya} w={50} h={58} /> : null}
+              </FadeIn>
+            ))}
+            {o ? (
+              <FadeIn delay={300} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center' }]}>
+                <Muneco ropa={o.r} height={180} />
+                <View style={{ flex: 1, marginLeft: 12 }}>
+                  <Text style={T.label}>Tu versión</Text>
+                  {rev ? <NotaAnimada nota={rev.nota} /> : null}
+                  <Button title="Me lo pongo hoy" onPress={() => { onUso(ids); onClose(); }} style={{ marginTop: 10 }} />
+                </View>
+              </FadeIn>
+            ) : res.filas.length ? <Text style={[T.body, { marginTop: 12 }]}>Te faltan piezas principales para armarlo completo.</Text> : null}
+            {faltan.length ? <Button title={listo ? 'Agregado a tu lista de deseos' : `Agregar lo que falta a la lista de deseos (${faltan.length})`} kind="light" disabled={listo} onPress={aDeseos} style={{ marginTop: 12 }} /> : null}
+          </>
+        ) : null}
+      </ScrollView>
+    </Modal>
+  );
+}
+
+// ---------- Outfit sorpresa: sacude el teléfono ----------
+export function useSacudir(onSacudir, activo = true) {
+  const ult = useRef(0);
+  const cb = useRef(onSacudir); cb.current = onSacudir;
+  useEffect(() => {
+    if (!activo) return;
+    let sub;
+    try {
+      Accelerometer.setUpdateInterval(120);
+      sub = Accelerometer.addListener(({ x, y, z }) => {
+        const g = Math.sqrt(x * x + y * y + z * z);
+        if (g > 2.4 && Date.now() - ult.current > 2500) { ult.current = Date.now(); cb.current(); }
+      });
+    } catch (e) {}
+    return () => { try { sub && sub.remove(); } catch (e) {} };
+  }, [activo]);
+}
+function Rodillo({ lista, final, parar, delay }) {
+  const [it, setIt] = useState(lista[0]);
+  const rebote = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!lista.length) return;
+    let vivo = true, t = 0, vel = 60;
+    const paso = () => {
+      if (!vivo) return;
+      t += vel;
+      if (t > parar) {
+        setIt(final);
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+        rebote.setValue(0.8); Animated.spring(rebote, { toValue: 1, friction: 4, useNativeDriver: true }).start();
+        return;
+      }
+      setIt(lista[Math.floor(Math.random() * lista.length)]);
+      if (t > parar * 0.6) vel += 25;
+      setTimeout(paso, vel);
+    };
+    const h = setTimeout(paso, delay);
+    return () => { vivo = false; clearTimeout(h); };
+  }, [final]);
+  return (
+    <Animated.View style={{ transform: [{ scale: rebote }], borderRadius: 16, padding: 3, backgroundColor: C.chip, marginBottom: 8 }}>
+      {it ? <MiniFoto it={it} w={W * 0.42} h={W * 0.32} /> : null}
+    </Animated.View>
+  );
+}
+export function Sorpresa({ visible, onClose, items, diario, onUso }) {
+  const [o, setO] = useState(null);
+  const [vuelta, setVuelta] = useState(0);
+  const [fin, setFin] = useState(false);
+  const girar = async () => {
+    const c = await leer('clima:ultimo', null).catch(() => null);
+    const r = queMePongo(items, 'casual', null, {}, diario, { temp: c?.sens ?? null });
+    setFin(false); setO(r); setVuelta((v) => v + 1);
+    setTimeout(() => setFin(true), 2300);
+  };
+  useEffect(() => { if (visible) girar(); }, [visible]);
+  const disp = disponibles(items);
+  const cats = o ? ['Arriba', 'Abajo', 'Zapatos'].map((c) => ({ c, final: o.piezas.find((p) => p.cat === c) || o.piezas.find((p) => c === 'Abajo' && (tipoDe(p) || '').startsWith('vestido')) })).filter((x) => x.final) : [];
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(20,14,10,0.7)', justifyContent: 'center', padding: 24 }}>
+        <View style={[card, { padding: 18, alignItems: 'center' }]}>
+          <Text style={T.label}>Outfit sorpresa</Text>
+          {!o ? <Text style={[T.body, { marginTop: 10 }]}>Necesitas ropa de arriba, de abajo y zapatos.</Text> : (
+            <View style={{ marginTop: 12 }}>
+              {cats.map((x, i) => <Rodillo key={x.c + vuelta} lista={disp.filter((p) => p.cat === x.c)} final={x.final} parar={1100 + i * 500} delay={0} />)}
+            </View>
+          )}
+          {o && fin ? <FadeIn style={{ alignItems: 'center' }}><NotaAnimada nota={o.rev.nota} /></FadeIn> : null}
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12, alignSelf: 'stretch' }}>
+            <Button title="Otra vez" kind="light" onPress={girar} style={{ flex: 1 }} />
+            {o ? <Button title="Me lo pongo" disabled={!fin} onPress={() => { onUso(o.piezas.map((p) => p.id), 'casual'); onClose(); }} style={{ flex: 1 }} /> : null}
+          </View>
+          <Press onPress={onClose} style={{ marginTop: 10, padding: 6 }}><Text selectable={false} style={{ color: C.muted }}>Cerrar</Text></Press>
+          <Text style={[T.small, { marginTop: 4, textAlign: 'center' }]}>Sacude el teléfono en tu armario para otro outfit sorpresa.</Text>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// ---------- Qué hay de nuevo (después de actualizar) ----------
+export const VERSION_NOVEDADES = '1.27';
+const NOVEDADES = [
+  ['Accesorios en tus outfits', 'Ahora te digo qué reloj, gorra, gorro, bufanda o cadena va con cada outfit, y por qué. Agrégalos en tu armario en "Accesorio".'],
+  ['Recrear un look', 'En Armario, "Recrear un look": pasa una foto de Instagram o Pinterest y lo armo con tu ropa.'],
+  ['Tus colores', 'Una rueda con todos los colores de tu armario: ves qué te sobra y qué te falta de tu paleta.'],
+  ['Sacude el teléfono', 'En tu armario, agita el teléfono y te sale un outfit sorpresa.'],
+  ['Planear un día', 'Aparta el outfit de una boda o una entrevista. No te sugiero esas prendas los días antes.'],
+  ['Ropa limpia', 'Te aviso cuando te quedan pocos días de ropa limpia.'],
+  ['Hace un año', 'De vez en cuando te muestro lo que te pusiste ese mismo día el año pasado.'],
+];
+export function Novedades() {
+  const [ver, setVer] = useState(false);
+  useEffect(() => { leer('novedades:visto', null).then((v) => { if (v !== VERSION_NOVEDADES) setTimeout(() => setVer(true), 900); }); }, []);
+  const cerrar = () => { setVer(false); guardar('novedades:visto', VERSION_NOVEDADES); };
+  return (
+    <Modal visible={ver} animationType="slide" onRequestClose={cerrar}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 40 }}>
+        <FadeIn><Text style={T.label}>Versión {VERSION_NOVEDADES}</Text></FadeIn>
+        <FadeIn delay={80}><Text style={[T.h1, { marginTop: 6 }]}>Qué hay de nuevo</Text></FadeIn>
+        {NOVEDADES.map(([t, d], i) => (
+          <FadeIn key={t} delay={180 + i * 110} style={[card, { padding: 14, marginTop: 12, flexDirection: 'row', gap: 12 }]}>
+            <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{i + 1}</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontWeight: '700', color: C.ink, fontSize: 16 }}>{t}</Text>
+              <Text style={[T.body, { marginTop: 2 }]}>{d}</Text>
+            </View>
+          </FadeIn>
+        ))}
+        <FadeIn delay={180 + NOVEDADES.length * 110}><Button title="Empezar" onPress={cerrar} style={{ marginTop: 20 }} /></FadeIn>
+      </ScrollView>
+    </Modal>
+  );
+}
