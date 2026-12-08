@@ -11,7 +11,7 @@ import Evento from '../Evento';
 import { progresoReto, marcarRetoCumplido } from '../retos';
 import { capsula, buscarPrendas, comodines } from '../cuidado';
 import { ropaDeIds } from '../retos';
-import { setLatitud, NOMBRE_ESTACION, estacionDelAno } from '../armario';
+import { setLatitud, NOMBRE_ESTACION, estacionDelAno, OCASIONES_MAS, GRUPOS_OCASION, nombreOcasion } from '../armario';
 import { LoCompro, Deseos, ArmarMano, CompartirOutfit, AvisosArmario, LUGARES, evitarPorLugar, PlanearDia, PlanDeHoy, HaceUnAno, RopaLimpia, RuedaColores, Recrear, Sorpresa, useSacudir, evitarReservadas, unirEvitar, K_PLANES, CambioTemporada, Estrellas, CalendarioMes, PerfumeHoy, CuidadoPersonalAviso, PerfumesCuidado, ropaDeEjemplo, AvisoEjemplo } from '../Nuevas';
 import { hsl as hslC, esNeutro as esNeutroC, luz as luzC } from '../estiloReglas';
 import Combinados from '../Combinados';
@@ -308,6 +308,7 @@ function Hoy({ items, onUso, diario }) {
   const tr = trabajoDe(new Date(), getYo());
   const [oc, setOc] = useState(tr.ocasion || 'casual');
   const [clima, setClima] = useState(null);
+  const [masOc, setMasOc] = useState(false);
   const [horas, setHoras] = useState(null);
   const [agenda, setAgenda] = useState([]);
   const [agendaOn, setAgendaOn] = useState(true);
@@ -418,7 +419,10 @@ function Hoy({ items, onUso, diario }) {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
         {OCASIONES.map((o) => <Chip key={o.k} label={o.t} active={oc === o.k} onPress={() => setOc(o.k)} />)}
+        {!OCASIONES.some((o) => o.k === oc) ? <Chip label={nombreOcasion(oc)} active onPress={() => setMasOc(true)} /> : null}
+        <Chip label={`Más ocasiones (${OCASIONES_MAS.length})`} onPress={() => setMasOc(true)} />
       </View>
+      <MasOcasiones visible={masOc} actual={oc} onClose={() => setMasOc(false)} onElegir={(k) => { setOc(k); setMasOc(false); }} />
       <Button title={cargando ? 'Mirando el clima…' : res ? '🔄 Otro outfit' : '✨ Vísteme'} onPress={armar} disabled={cargando} style={{ marginTop: 6 }} />
       {res ? (
         <Animated.View style={{ marginTop: 14, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
@@ -468,7 +472,7 @@ function Hoy({ items, onUso, diario }) {
             const principales = res.piezas.filter((p) => ['Arriba', 'Abajo', 'Zapatos'].includes(p.cat)).map((p) => p.id);
             const u = usoDe(principales, diario);
             const uL = usoDe(principales, diario.filter((d) => d.lugar === oc));
-            const ocT = ((OCASIONES.find((x) => x.k === oc) || {}).t || '').replace(/^\S+\s/, '');
+            const ocT = nombreOcasion(oc);
             return (
               <>
                 {uL && uL.dias <= 21 ? <Text style={[T.small, { marginTop: 8, color: C.warn, fontWeight: '700' }]}>Ya lo usaste en {ocT.toLowerCase()} hace {uL.dias} días: la misma gente ya te lo vio. Toca "Otro" para cambiarlo.</Text> : null}
@@ -513,6 +517,33 @@ function Voto({ piezas }) {
       <Press onPress={() => votar(-1)} style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: v === -1 ? C.bad : C.chip }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>No me gusta</Text></Press>
       {v ? <Text style={{ fontSize: 12, color: C.muted }}>{v > 0 ? '¡Anotado! Te daré más así' : 'Ok, te daré menos así'}</Text> : <Text style={{ fontSize: 12, color: C.muted }}>¿Te gusta?</Text>}
     </Animated.View>
+  );
+}
+
+// 📅 Elegir entre todas las ocasiones, por grupos
+function MasOcasiones({ visible, actual, onClose, onElegir }) {
+  const [q, setQ] = useState('');
+  const buscar = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const lista = OCASIONES_MAS.filter((o) => !q || buscar(o.t).includes(buscar(q)));
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <Text style={[T.h1, { marginTop: 14 }]}>¿A dónde vas?</Text>
+        <Text style={[T.body, { marginTop: 6 }]}>Elige la ocasión y te visto para eso, con el clima de hoy.</Text>
+        <TextInput value={q} onChangeText={setQ} placeholder="Buscar (ej. boda, gym, avión)" placeholderTextColor={C.muted} style={{ backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, color: C.ink, marginTop: 12 }} />
+        {GRUPOS_OCASION.map((g, gi) => {
+          const l = lista.filter((o) => o.g === gi);
+          if (!l.length) return null;
+          return (
+            <FadeIn key={g} delay={gi * 50} style={{ marginTop: 16 }}>
+              <Text style={T.label}>{g}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>{l.map((o) => <Chip key={o.k} label={o.t} active={actual === o.k} onPress={() => { Haptics.selectionAsync().catch(() => {}); onElegir(o.k); }} />)}</View>
+            </FadeIn>
+          );
+        })}
+      </ScrollView>
+    </Modal>
   );
 }
 

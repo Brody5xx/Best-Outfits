@@ -108,6 +108,94 @@ export const OCASIONES = [
   { k: 'casa', t: '🏠 Relajado', arriba: ['camiseta', 'franelilla', 'hoodie', 'crewneck', 'waffle'], abajo: ['shorts', 'jeans', 'sweatpants', 'joggers'], zapatos: ['tenis', 'slides', 'zuecos'] },
 ];
 
+// 📅 Más ocasiones (cada una se basa en una de las 7 principales y tiene sus prendas preferidas)
+const F_A = ['vestir', 'oxford', 'sueter-v', 'cuello-alto', 'mock-neck', 'blusa', 'vestido-midi', 'vestido-largo'];
+const F_B = ['vestir-pantalon', 'plisado', 'pantalon-lana', 'chino', 'falda-midi', 'falda-larga', 'vestido-midi', 'vestido-largo'];
+const F_Z = ['oxford-zapato', 'derby', 'monk', 'mocasines', 'chukka', 'tacones', 'mules', 'bailarinas'];
+const SC_A = ['oxford', 'polo', 'polo-ml', 'sueter', 'sueter-v', 'cuello-alto', 'mock-neck', 'quarterzip', 'henley', 'blusa', 'cardigan', 'vestido-midi'];
+const SC_B = ['chino', 'jeans', 'jeans-slim', 'pantalon-lana', 'pana', 'falda-midi', 'vestir-pantalon'];
+const SC_Z = ['mocasines', 'chukka', 'botas', 'derby', 'tenis', 'botines', 'bailarinas', 'mules'];
+const CA_A = ['camiseta', 'polo', 'henley', 'crewneck', 'sueter', 'franela', 'oxford', 'cuello-v', 'blusa', 'top', 'manga-larga', 'waffle'];
+const CA_B = ['jeans', 'chino', 'shorts', 'jeans-ancho', 'carpenter', 'falda-midi', 'shorts-jean'];
+const CA_Z = ['tenis', 'tenis-retro', 'chukka', 'botas', 'alpargatas', 'bailarinas', 'botines'];
+const SP_A = ['camiseta', 'jersey', 'hoodie', 'zip-hoodie', 'tank', 'manga-larga', 'termica', 'top'];
+const SP_B = ['joggers', 'shorts-deporte', 'sweatpants', 'track-pantalon', 'leggings', 'shorts'];
+export const GRUPOS_OCASION = ['Trabajo y estudio', 'Citas y pareja', 'Fiestas y eventos', 'Familia y amigos', 'Salir', 'Deporte y aire libre', 'Viajes', 'Casa y diligencias'];
+export const OCASIONES_MAS = [
+  // Trabajo y estudio
+  { k: 'oficina', t: 'Oficina', g: 0, base: 'trabajo' },
+  { k: 'entrevista', t: 'Entrevista de trabajo', g: 0, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'], encima: true, sobrio: true },
+  { k: 'reunion', t: 'Reunión importante', g: 0, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'], encima: true },
+  { k: 'presentacion', t: 'Presentación o charla', g: 0, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'], encima: true },
+  { k: 'primer-dia', t: 'Primer día de trabajo', g: 0, base: 'trabajo', arriba: SC_A, abajo: SC_B, zapatos: SC_Z, sobrio: true },
+  { k: 'trabajo-campo', t: 'Trabajo de campo / obra', g: 0, base: 'casual', arriba: ['camiseta', 'polo', 'henley', 'franela', 'crewneck', 'hoodie', 'termica', 'camisa-jean'], abajo: ['jeans', 'carpenter', 'cargo'], zapatos: ['botas-trabajo', 'botas-cordones', 'botas', 'tenis'], encimaPref: ['utility', 'chaqueta-jean', 'puffer', 'parka', 'sherpa', 'shacket'] },
+  { k: 'casa-trabajo', t: 'Trabajar desde casa', g: 0, base: 'casa', arriba: ['camiseta', 'polo', 'henley', 'crewneck', 'sueter', 'quarterzip', 'cuello-v'], abajo: ['joggers', 'chino', 'jeans', 'sweatpants'], zapatos: ['tenis', 'slides', 'mocasines'] },
+  { k: 'videollamada', t: 'Videollamada', g: 0, base: 'trabajo', arriba: ['oxford', 'polo', 'sueter', 'quarterzip', 'cuello-alto', 'blusa', 'henley'], abajo: ['chino', 'jeans', 'joggers'], zapatos: ['tenis', 'mocasines'] },
+  { k: 'clase', t: 'Clases / universidad', g: 0, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  { k: 'cita-medica', t: 'Cita médica', g: 0, base: 'casual', arriba: ['camiseta', 'polo', 'henley', 'crewneck', 'oxford', 'blusa'], abajo: ['jeans', 'chino', 'joggers'], zapatos: ['tenis', 'mocasines'] },
+  // Citas y pareja
+  { k: 'primera-cita', t: 'Primera cita', g: 1, base: 'cita', arriba: SC_A, abajo: SC_B, zapatos: SC_Z },
+  { k: 'aniversario', t: 'Aniversario', g: 1, base: 'cita', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'] },
+  { k: 'cena-romantica', t: 'Cena romántica', g: 1, base: 'cita', arriba: SC_A, abajo: SC_B, zapatos: SC_Z, encimaPref: ['blazer', 'overshirt'] },
+  { k: 'cita-cafe', t: 'Cita en un café', g: 1, base: 'cita', arriba: CA_A, abajo: SC_B, zapatos: SC_Z },
+  { k: 'cita-parque', t: 'Cita en el parque', g: 1, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  // Fiestas y eventos
+  { k: 'boda-noche', t: 'Boda de noche', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'], encima: true, oscuro: true },
+  { k: 'boda-dia', t: 'Boda de día', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer', 'blazer-lino'], encima: true, claro: true },
+  { k: 'boda-playa', t: 'Boda en la playa', g: 2, base: 'cita', arriba: ['lino', 'cubana', 'guayabera', 'oxford', 'blusa', 'vestido-midi', 'vestido-largo'], abajo: ['lino-pantalon', 'chino', 'falda-larga', 'vestido-midi'], zapatos: ['mocasines', 'alpargatas', 'sandalias', 'mules'], claro: true },
+  { k: 'graduacion', t: 'Graduación', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'], encima: true },
+  { k: 'bautizo', t: 'Bautizo o comunión', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, claro: true },
+  { k: 'funeral', t: 'Funeral', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer', 'abrigo', 'peacoat'], oscuro: true, sobrio: true },
+  { k: 'iglesia', t: 'Iglesia / servicio religioso', g: 2, base: 'trabajo', arriba: SC_A, abajo: SC_B, zapatos: SC_Z, sobrio: true },
+  { k: 'gala', t: 'Gala o evento elegante', g: 2, base: 'trabajo', arriba: F_A, abajo: F_B, zapatos: ['oxford-zapato', 'derby', 'tacones', 'mules'], encimaPref: ['blazer'], encima: true, oscuro: true },
+  { k: 'cumple', t: 'Fiesta de cumpleaños', g: 2, base: 'noche', arriba: SC_A.concat(['camiseta', 'top']), abajo: SC_B, zapatos: SC_Z },
+  { k: 'navidad', t: 'Cena de Navidad / fin de año', g: 2, base: 'cita', arriba: ['sueter', 'sueter-trenzado', 'cuello-alto', 'oxford', 'vestir', 'blusa', 'vestido-midi'], abajo: SC_B, zapatos: SC_Z, encimaPref: ['blazer'] },
+  { k: 'concierto', t: 'Concierto', g: 2, base: 'street', arriba: ['camiseta', 'oversize', 'hoodie', 'top', 'crewneck', 'henley'], abajo: ['jeans', 'cargo', 'jeans-ancho', 'shorts-jean'], zapatos: ['tenis', 'tenis-alto', 'botas', 'tenis-retro'], encimaPref: ['cuero', 'chaqueta-jean', 'bomber'] },
+  { k: 'teatro', t: 'Teatro u ópera', g: 2, base: 'cita', arriba: F_A, abajo: F_B, zapatos: F_Z, encimaPref: ['blazer'] },
+  { k: 'festival', t: 'Festival o feria', g: 2, base: 'street', arriba: ['camiseta', 'cubana', 'estampada', 'top', 'crop', 'tank'], abajo: ['shorts', 'shorts-jean', 'jeans', 'cargo'], zapatos: ['tenis', 'tenis-retro', 'botas', 'sandalias'] },
+  // Familia y amigos
+  { k: 'familia', t: 'Visitar a la familia', g: 3, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  { k: 'almuerzo-familiar', t: 'Almuerzo familiar', g: 3, base: 'casual', arriba: SC_A.concat(['camiseta']), abajo: SC_B, zapatos: SC_Z },
+  { k: 'brunch', t: 'Brunch', g: 3, base: 'cita', arriba: ['oxford', 'polo', 'lino', 'henley', 'blusa', 'cardigan', 'vestido-corto'], abajo: ['chino', 'jeans', 'shorts', 'falda-midi'], zapatos: ['mocasines', 'tenis', 'alpargatas', 'bailarinas'] },
+  { k: 'barbacoa', t: 'Barbacoa / parrillada', g: 3, base: 'casual', arriba: ['camiseta', 'polo', 'cubana', 'henley', 'top'], abajo: ['shorts', 'jeans', 'chino'], zapatos: ['tenis', 'alpargatas', 'nauticos'] },
+  { k: 'fiesta-casa', t: 'Fiesta en casa de amigos', g: 3, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  { k: 'partido-fan', t: 'Ver un partido (fan)', g: 3, base: 'street', arriba: ['jersey', 'camiseta', 'hoodie', 'crewneck'], abajo: ['jeans', 'joggers', 'shorts'], zapatos: ['tenis', 'tenis-retro'] },
+  // Salir
+  { k: 'discoteca', t: 'Discoteca', g: 4, base: 'noche', arriba: ['camiseta', 'polo', 'oxford', 'cubana', 'top', 'body', 'vestido-corto', 'estampada'], abajo: ['jeans', 'jeans-slim', 'chino', 'falda-mini'], zapatos: ['botas', 'tenis', 'mocasines', 'tacones', 'botines'], encimaPref: ['cuero', 'bomber'] },
+  { k: 'bar', t: 'Bar con amigos', g: 4, base: 'noche', arriba: ['camiseta', 'polo', 'oxford', 'henley', 'franela', 'top', 'blusa'], abajo: ['jeans', 'chino'], zapatos: ['botas', 'tenis', 'chukka', 'botines'] },
+  { k: 'cena-amigos', t: 'Cena con amigos', g: 4, base: 'cita', arriba: SC_A, abajo: SC_B, zapatos: SC_Z },
+  { k: 'cine', t: 'Cine', g: 4, base: 'casual', arriba: CA_A.concat(['hoodie']), abajo: CA_B, zapatos: CA_Z },
+  { k: 'museo', t: 'Museo o galería', g: 4, base: 'cita', arriba: SC_A, abajo: SC_B, zapatos: ['tenis', 'mocasines', 'chukka', 'bailarinas', 'botines'] },
+  { k: 'mall', t: 'Ir de compras / mall', g: 4, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: ['tenis', 'tenis-retro', 'chukka', 'bailarinas'] },
+  // Deporte y aire libre
+  { k: 'correr', t: 'Correr', g: 5, base: 'gym', arriba: SP_A, abajo: ['shorts-deporte', 'joggers', 'leggings', 'shorts'], zapatos: ['tenis-correr', 'tenis'] },
+  { k: 'senderismo', t: 'Senderismo / caminata', g: 5, base: 'casual', arriba: ['camiseta', 'manga-larga', 'termica', 'franela', 'crewneck', 'zip-hoodie'], abajo: ['cargo', 'jeans', 'joggers', 'shorts'], zapatos: ['botas-trabajo', 'botas-cordones', 'tenis'], encimaPref: ['cortavientos', 'impermeable', 'puffer', 'utility'] },
+  { k: 'bici', t: 'Bicicleta', g: 5, base: 'gym', arriba: SP_A, abajo: ['shorts-deporte', 'joggers', 'shorts', 'leggings'], zapatos: ['tenis'] },
+  { k: 'yoga', t: 'Yoga / estiramiento', g: 5, base: 'gym', arriba: ['camiseta', 'tank', 'top', 'manga-larga'], abajo: ['joggers', 'leggings', 'sweatpants', 'shorts-deporte'], zapatos: ['tenis', 'slides'] },
+  { k: 'playa', t: 'Playa', g: 5, base: 'casa', arriba: ['camiseta', 'tank', 'cubana', 'lino', 'top'], abajo: ['shorts', 'shorts-lino', 'shorts-deporte'], zapatos: ['sandalias', 'slides', 'alpargatas'], claro: true },
+  { k: 'piscina', t: 'Piscina', g: 5, base: 'casa', arriba: ['camiseta', 'tank', 'cubana', 'top'], abajo: ['shorts', 'shorts-deporte'], zapatos: ['slides', 'sandalias'] },
+  { k: 'parque', t: 'Paseo por el parque', g: 5, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  { k: 'nieve', t: 'Jugar en la nieve', g: 5, base: 'casual', arriba: ['sueter', 'sueter-trenzado', 'crewneck', 'hoodie', 'termica', 'franela'], abajo: ['jeans', 'joggers', 'cargo', 'pantalon-lana'], zapatos: ['botas-nieve', 'botas-trabajo', 'botas'], encimaPref: ['parka', 'puffer'], encima: true },
+  // Viajes
+  { k: 'avion', t: 'Viaje en avión', g: 6, base: 'casual', arriba: ['camiseta', 'henley', 'crewneck', 'sueter', 'quarterzip', 'hoodie', 'cuello-v'], abajo: ['joggers', 'jeans', 'chino', 'sweatpants'], zapatos: ['tenis', 'mocasines', 'slides'], encimaPref: ['overshirt', 'bomber', 'chaqueta-jean', 'puffer'] },
+  { k: 'carretera', t: 'Viaje por carretera', g: 6, base: 'casa', arriba: ['camiseta', 'henley', 'crewneck', 'hoodie'], abajo: ['joggers', 'jeans', 'shorts'], zapatos: ['tenis', 'slides'] },
+  { k: 'turismo', t: 'Turismo (caminar todo el día)', g: 6, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: ['tenis', 'tenis-retro', 'alpargatas'] },
+  // Casa y diligencias
+  { k: 'diligencias', t: 'Diligencias / banco', g: 7, base: 'casual', arriba: CA_A, abajo: CA_B, zapatos: CA_Z },
+  { k: 'super', t: 'Supermercado', g: 7, base: 'casa', arriba: ['camiseta', 'hoodie', 'crewneck', 'henley'], abajo: ['jeans', 'joggers', 'shorts'], zapatos: ['tenis', 'slides'] },
+  { k: 'casa-visitas', t: 'Recibir visitas en casa', g: 7, base: 'casual', arriba: ['polo', 'henley', 'camiseta', 'sueter', 'cardigan', 'blusa'], abajo: ['chino', 'jeans'], zapatos: ['tenis', 'mocasines'] },
+];
+// Datos de cualquier ocasión (principal o de las demás)
+export function ocasionInfo(k) {
+  const p = OCASIONES.find((o) => o.k === k);
+  if (p) return { ...p, base: p.k };
+  const x = OCASIONES_MAS.find((o) => o.k === k);
+  if (!x) return { ...OCASIONES[3], base: 'casual' };
+  const b = OCASIONES.find((o) => o.k === x.base) || OCASIONES[3];
+  return { ...b, ...x, arriba: x.arriba || b.arriba, abajo: x.abajo || b.abajo, zapatos: x.zapatos || b.zapatos, encima: x.encima ?? b.encima };
+}
+export const nombreOcasion = (k) => (ocasionInfo(k).t || '').replace(/^[^\wÁÉÍÓÚÑáéíóúñ¿]+\s*/, '');
+
 // 🌡️ Qué tanto abriga cada prenda (0 = nada, 7 = muchísimo)
 export const ABRIGO = {
   tank: 0, top: 0, crop: 0, cubana: 1, guayabera: 1, lino: 1, estampada: 1, 'vestido-corto': 1,
@@ -220,7 +308,9 @@ export function resumenGustos(items) {
   return [si.length ? `outfits que le ENCANTARON: ${si.join('; ')}` : '', no.length ? `outfits que NO le gustaron: ${no.join('; ')}` : ''].filter(Boolean).join('. ');
 }
 
-export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = [], extra = {}) {
+export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario = [], extra = {}) {
+  const ocX = ocasionInfo(ocasionK0);
+  const ocasionK = ocX.base;
   const tc = climaTemp(extra.temp);
   const est = extra.estacion !== undefined ? extra.estacion : estacionDelAno(extra.fecha || new Date());
   const climaK = tc ? (tc.k === 'calor' ? 'calor' : tc.k === 'templado' ? 'templado' : 'frio') : est === 'invierno' ? 'frio' : est === 'verano' && !climaK0 ? 'calor' : climaK0;
@@ -235,7 +325,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     if (hay('Arriba') && (hay('Abajo') || sin.some((x) => esVestido(tipoDe(x)))) && hay('Zapatos')) items = sin.concat(items.filter((x) => x.cat === 'Encima' && !sin.includes(x)));
   }
   const memo = memoriaCombos(diario);
-  const oc = OCASIONES.find((o) => o.k === ocasionK) || OCASIONES[3];
+  const oc = ocX;
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
   const arriba = it.filter((x) => x.cat === 'Arriba');
   const encimas = it.filter((x) => x.cat === 'Encima');
@@ -250,7 +340,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     if (climaK === 'calor' && CALIENTE.includes(x.tipo)) s -= 8;
     if (climaK === 'frio' && NO_FRIO.includes(x.tipo)) s -= 6;
     if (tc) s -= Math.max(0, abrigo(x.tipo) - tc.meta[1]) + (tc.k === 'calor' ? 0 : Math.max(0, 2 - abrigo(x.tipo)) * 0.5);
-    if (ocasionK === 'gym' && x.cat === 'Zapatos' && x.tipo !== 'tenis') s -= 8;
+    if (ocasionK === 'gym' && x.cat === 'Zapatos' && !x.tipo.startsWith('tenis')) s -= 8;
     if (extra.nieve && x.cat === 'Zapatos' && /^bot|chukka/.test(x.tipo)) s += 5;
     return s;
   };
@@ -278,6 +368,9 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     if (a.tipo === 'franelilla' && !['casa', 'gym'].includes(ocasionK)) s -= 4;
     if (['trabajo', 'cita', 'noche'].includes(ocasionK) && ['sweatpants', 'joggers'].includes(b.tipo)) s -= 8;
     if (['botas-nieve'].includes(z.tipo) && !(extra.temp != null && extra.temp < 2) && !extra.nieve) s -= 6;
+    if (ocX.oscuro) s += (luz(a.hex) < 45 || esNeutro(a.hex) ? 0 : -2) + (luz(b.hex) < 40 ? 2 : -2) + (luz(z.hex) < 35 ? 1 : 0);
+    if (ocX.claro) s += (luz(a.hex) > 70 ? 2 : 0) + (luz(b.hex) > 55 ? 1 : 0);
+    if (ocX.sobrio) { if (a.estampado && !['liso'].includes(a.estampado)) s -= 4; if (!esNeutro(a.hex) && hsl(a.hex).s > 0.55) s -= 2; }
     // 🎨 Dos estampados juntos chocan; holgado arriba + ancho abajo se ve descuidado
     const conEst = (x) => x.estampado && !['liso', 'logo'].includes(x.estampado);
     if (conEst(a) && conEst(b) && a !== b) s -= 6;
@@ -286,7 +379,7 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
     // ❄️ Nieve: botas sí; tenis, mocasines y gamuza no
     if (extra.nieve) { if (z.tipo === 'botas-nieve') s += 8; else if (['botas', 'botas-trabajo', 'botas-cordones', 'chukka', 'botines', 'botas-altas'].includes(z.tipo)) s += 4; else s -= 7; if (z.tipo.startsWith('tenis') && luz(z.hex) > 75) s -= 3; }
     if (ocasionK === 'gym' && !['joggers', 'shorts-deporte', 'shorts', 'track-pantalon'].includes(b.tipo)) s -= 8;
-    if (ocasionK === 'gym' && z.tipo !== 'tenis') s -= 8;
+    if (ocasionK === 'gym' && !z.tipo.startsWith('tenis')) s -= 8;
     if (['joggers'].includes(b.tipo) && z.tipo === 'mocasines') s -= 6;
     if (b.tipo === 'shorts' && z.tipo === 'botas') s -= 8;
     if (z.tipo === 'sandalias') { if (climaK === 'calor' && ['casual', 'casa'].includes(ocasionK)) s += 3; else if (['trabajo', 'cita', 'noche', 'gym'].includes(ocasionK)) s -= 9; else s -= 2; if (['chino', 'pantalon', 'jeans', 'cargo'].includes(b.tipo)) s -= 2; }
@@ -332,12 +425,18 @@ export function queMePongo(itemsTodos, ocasionK, climaK0, evitar = {}, diario = 
   let encima = null;
   const baseO = abrigo(o.a.tipo) + (o.b === o.a ? 0 : abrigo(o.b.tipo)) + abrigo(o.z.tipo) + (debajo ? Math.min(2, abrigo(debajo.tipo)) : 0);
   if (encimas.length && (oc.encima || climaK === 'frio' || extra.capa || extra.lluvia || extra.nieve || tc?.capa) && (climaK !== 'calor' || extra.capa)) {
-    const pref = extra.nieve ? encimas.filter((e) => ['parka', 'puffer', 'abrigo', 'peacoat', 'impermeable'].includes(e.tipo)) : extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington', 'impermeable', 'parka', 'cortavientos'].includes(e.tipo)) : [];
+    const pref = extra.nieve ? encimas.filter((e) => ['parka', 'puffer', 'abrigo', 'peacoat', 'impermeable'].includes(e.tipo)) : ocX.encimaPref && !extra.lluvia ? encimas.filter((e) => ocX.encimaPref.includes(e.tipo)) : extra.lluvia ? encimas.filter((e) => ['trench', 'puffer', 'cuero', 'bomber', 'abrigo', 'track', 'harrington', 'impermeable', 'parka', 'cortavientos'].includes(e.tipo)) : [];
     // con temperatura: la chaqueta que deja el abrigo total más cerca de lo ideal
     const meta = tc ? (tc.meta[0] + tc.meta[1]) / 2 : null;
     const prueba = (l) => l.map((e) => ({ e, n: revisar({ ...o.r, encima: { tipo: e.tipo, hex: e.hex } }).nota - (meta != null ? Math.abs(baseO + abrigo(e.tipo) - meta) * 0.9 : 0) - (tc?.fuerte && abrigo(e.tipo) < 4 ? 6 : 0) })).sort((x, y) => y.n - x.n)[0]?.e;
-    encima = prueba(pref.length && (!tc?.fuerte || pref.some((e) => abrigo(e.tipo) >= 4)) ? pref : encimas) || null;
-    if (encima && tc && !extra.lluvia && !extra.nieve && baseO + abrigo(encima.tipo) > tc.meta[1] + 3) encima = null; // demasiado abrigo para este clima
+    // la chaqueta tiene que ir con la ocasión: blazer solo en lo arreglado; en deporte, solo chaquetas deportivas o de abrigo
+    const DEPORTE_E = ['track', 'cortavientos', 'zip-hoodie', ...(extra.lluvia ? ['impermeable'] : []), ...(extra.temp != null && extra.temp < 5 ? ['puffer', 'chaleco-puffer', 'parka'] : [])];
+    const BLAZER = ['blazer', 'blazer-lino'];
+    let encimasOk = ocasionK === 'gym' ? encimas.filter((e) => DEPORTE_E.includes(e.tipo)) : ['casual', 'street', 'casa'].includes(ocasionK) && !(ocX.encimaPref || []).some((t) => BLAZER.includes(t)) ? encimas.filter((e) => !BLAZER.includes(e.tipo)) : encimas;
+    if (!encimasOk.length) encimasOk = ocasionK === 'gym' ? [] : encimas;
+    const prefOk = pref.filter((e) => encimasOk.includes(e));
+    encima = encimasOk.length ? prueba(prefOk.length && (!tc?.fuerte || prefOk.some((e) => abrigo(e.tipo) >= 4)) ? prefOk : encimasOk) || null : null;
+    if (encima && tc && !extra.lluvia && !extra.nieve && !(ocX.encimaPref || []).includes(encima.tipo) && baseO + abrigo(encima.tipo) > tc.meta[1] + 3) encima = null; // demasiado abrigo para este clima
     if (encima) { piezas.unshift(encima); o.r.encima = { tipo: encima.tipo, hex: encima.hex, ...det(encima) }; }
   }
   if (o.c) piezas.push(o.c);

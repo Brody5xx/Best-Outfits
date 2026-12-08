@@ -247,6 +247,7 @@ export function GuiasEspeciales() {
         {GUIAS.map(([k, n]) => <Chip key={k} label={n} active={g2 === k} onPress={() => { Haptics.selectionAsync().catch(() => {}); setG2(k); }} />)}
       </ScrollView>
       <View key={g2} style={{ marginTop: 8 }}>
+        {['frio', 'calor', 'lluvia'].includes(g2) ? <TuKit clima={g2} /> : null}
         {g2 === 'frio' ? <CapasFrio /> : <Leccion L={{ calor: CALOR, lluvia: LLUVIA, codigos: CODIGOS, errores: ERRORES }[g2]()} />}
       </View>
     </View>
@@ -354,5 +355,105 @@ export function FichaPrenda({ prenda, onClose }) {
         </FadeIn>
       </ScrollView>
     </Modal>
+  );
+}
+
+// ---------- 🧺 Con tu ropa: qué tienes, qué te falta y tu outfit capa por capa ----------
+import { useEffect } from 'react';
+import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, tipoDe, disponibles } from './armario';
+import { MiniFoto, K_DESEOS } from './Nuevas';
+import { luz } from './estiloReglas';
+
+const KIT = {
+  frio: { temp: -3, estacion: 'invierno', hex: '#2B2B2B', filas: [
+    { capa: 'Capa 1 · Base (pegada al cuerpo)', tipos: ['termica', 'waffle', 'franelilla', 'manga-larga', 'cuello-v'], cat: 'Arriba', compra: 'Camiseta térmica (lana merino o deportiva)', tipoC: 'termica' },
+    { capa: 'Capa 2 · Media (guarda el calor)', tipos: ['sueter', 'sueter-trenzado', 'sueter-v', 'crewneck', 'hoodie', 'zip-hoodie', 'quarterzip', 'cardigan', 'cuello-alto', 'mock-neck', 'franela'], cat: 'Arriba', compra: 'Suéter de lana o polar', tipoC: 'sueter' },
+    { capa: 'Capa 3 · Exterior (corta el viento)', tipos: ['parka', 'puffer', 'abrigo', 'peacoat', 'sherpa', 'impermeable'], cat: 'Encima', compra: 'Parka o chaqueta acolchada (puffer)', tipoC: 'parka' },
+    { capa: 'Cabeza', tipos: ['beanie'], cat: 'Accesorio', compra: 'Gorro de lana', tipoC: 'beanie' },
+    { capa: 'Cuello', tipos: ['bufanda'], cat: 'Accesorio', compra: 'Bufanda', tipoC: 'bufanda' },
+    { capa: 'Manos', tipos: ['guantes'], cat: 'Accesorio', compra: 'Guantes', tipoC: 'guantes' },
+    { capa: 'Piernas', tipos: ['jeans', 'pantalon-lana', 'pana', 'cargo', 'carpenter', 'jeans-bootcut', 'jeans-slim', 'chino'], cat: 'Abajo', compra: 'Pantalón grueso (jean o lana)', tipoC: 'pantalon-lana' },
+    { capa: 'Pies', tipos: ['botas', 'botas-nieve', 'botas-trabajo', 'botas-cordones', 'chukka', 'botines', 'botas-altas'], cat: 'Zapatos', compra: 'Botas impermeables', tipoC: 'botas-nieve' },
+  ] },
+  calor: { temp: 31, estacion: 'verano', hex: '#F4F1EA', filas: [
+    { capa: 'Arriba fresco', tipos: ['lino', 'cubana', 'guayabera', 'polo', 'camiseta', 'tank', 'top', 'blusa'], cat: 'Arriba', compra: 'Camisa de lino o cubana en color claro', tipoC: 'lino' },
+    { capa: 'Abajo', tipos: ['shorts', 'shorts-lino', 'shorts-jean', 'lino-pantalon', 'chino', 'falda-midi', 'falda-mini'], cat: 'Abajo', compra: 'Shorts de chino o de lino', tipoC: 'shorts' },
+    { capa: 'Pies', tipos: ['alpargatas', 'nauticos', 'sandalias', 'tenis', 'slides', 'mocasines'], cat: 'Zapatos', compra: 'Alpargatas o náuticos', tipoC: 'alpargatas' },
+    { capa: 'Sol', tipos: ['gafas', 'gorra', 'sombrero', 'bucket'], cat: 'Accesorio', compra: 'Gafas de sol y gorra o sombrero', tipoC: 'gafas' },
+  ] },
+  lluvia: { temp: 9, estacion: undefined, lluvia: true, hex: '#2F3A2A', filas: [
+    { capa: 'Exterior que no deje pasar el agua', tipos: ['impermeable', 'trench', 'parka', 'cortavientos', 'puffer'], cat: 'Encima', compra: 'Impermeable con capucha o gabardina', tipoC: 'impermeable' },
+    { capa: 'Pies que aguanten el agua', tipos: ['botas', 'botas-trabajo', 'botas-cordones', 'botas-nieve', 'chukka', 'botines', 'botas-altas'], cat: 'Zapatos', compra: 'Botas de cuero o de goma', tipoC: 'botas', sinGamuza: true },
+    { capa: 'Pantalón oscuro', tipos: ['jeans', 'chino', 'cargo', 'pantalon-lana', 'vestir-pantalon', 'jeans-slim', 'carpenter'], cat: 'Abajo', compra: 'Jean o chino oscuro', tipoC: 'jeans', oscuro: true },
+  ] },
+};
+const NOMBRE_CAPA = { Debajo: 'Primero, pegada al cuerpo', 'En medio': 'Encima, la capa que abriga', Afuera: 'Por último, la de afuera', Encima: 'Arriba' };
+export function TuKit({ clima }) {
+  const K = KIT[clima];
+  const [items, setItems] = useState(null);
+  const [diario, setDiario] = useState([]);
+  const [vuelta, setVuelta] = useState(0);
+  const [deseo, setDeseo] = useState({});
+  useEffect(() => { leerArmario().then(setItems).catch(() => setItems([])); leer(KEY_DIARIO, []).then(setDiario).catch(() => {}); }, []);
+  if (!items) return null;
+  const disp = disponibles(items);
+  const filas = K.filas.map((f) => ({ ...f, tengo: disp.filter((x) => x.cat === f.cat && f.tipos.includes(tipoDe(x)) && !(f.sinGamuza && x.tela === 'gamuza') && !(f.oscuro && luz(x.hex) > 50)) }));
+  const faltan = filas.filter((f) => !f.tengo.length);
+  const o = items.length >= 3 ? queMePongo(items, clima === 'calor' ? 'casual' : 'casual', null, {}, diario, { temp: K.temp, lluvia: !!K.lluvia, estacion: K.estacion, _v: vuelta }) : null;
+  const orden = o ? [
+    ...(o.capas || [{ it: o.piezas.find((p) => p.cat === 'Arriba'), capa: 'Encima' }]).filter((c) => c.it),
+    ...o.piezas.filter((p) => p.cat === 'Abajo' && !(o.capas || []).some((c) => c.it.id === p.id)).map((it) => ({ it, capa: 'Abajo' })),
+    ...o.piezas.filter((p) => p.cat === 'Zapatos').map((it) => ({ it, capa: 'Zapatos' })),
+    ...(o.accesorios || []).map((a) => ({ it: a.it, capa: 'Accesorio', por: a.por })),
+  ] : [];
+  const aDeseos = async (f) => {
+    const l = await leer(K_DESEOS, []);
+    await guardar(K_DESEOS, [{ id: 'd' + Date.now().toString(36), cat: f.cat, tipo: f.tipoC, nombre: f.compra, hex: K.hex, color: '', other: false, fecha: Date.now() }, ...l]);
+    setDeseo({ ...deseo, [f.capa]: true });
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
+  return (
+    <View>
+      <FadeIn style={[card, { padding: 14, marginTop: 10, borderWidth: 1.5, borderColor: C.accent }]}>
+        <Text style={T.label}>Con tu ropa</Text>
+        <Text style={T.h3}>{faltan.length ? `Tienes ${filas.length - faltan.length} de ${filas.length}: te ${faltan.length === 1 ? 'falta 1 cosa' : `faltan ${faltan.length} cosas`}` : '¡Tienes todo lo necesario!'}</Text>
+        {filas.map((f, i) => (
+          <View key={f.capa} style={{ marginTop: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: f.tengo.length ? C.good : C.bad, alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ color: C.bg, fontWeight: '800', fontSize: 12 }}>{f.tengo.length ? '✓' : '!'}</Text></View>
+              <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{f.capa}</Text>
+            </View>
+            {f.tengo.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, marginLeft: 30 }}>
+                {f.tengo.slice(0, 8).map((x) => <View key={x.id} style={{ marginRight: 8, width: 54 }}><MiniFoto it={x} w={50} h={58} /><Text numberOfLines={1} style={{ fontSize: 10, color: C.muted }}>{x.nombre || x.color}</Text></View>)}
+              </ScrollView>
+            ) : (
+              <View style={{ marginLeft: 30, marginTop: 4 }}>
+                <Text style={[T.small, { color: C.bad, fontWeight: '600' }]}>Te falta comprar: {f.compra}</Text>
+                <Press onPress={() => aDeseos(f)} disabled={!!deseo[f.capa]} style={{ alignSelf: 'flex-start', marginTop: 6, backgroundColor: deseo[f.capa] ? C.good : C.chip, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: deseo[f.capa] ? C.bg : C.ink }}>{deseo[f.capa] ? 'En tu lista de deseos' : 'Agregar a la lista de deseos'}</Text></Press>
+              </View>
+            )}
+          </View>
+        ))}
+      </FadeIn>
+      {o ? (
+        <FadeIn key={vuelta} style={[card, { padding: 14, marginTop: 12 }]}>
+          <Text style={T.label}>Tu outfit {clima === 'frio' ? 'para el frío' : clima === 'calor' ? 'para el calor' : 'para la lluvia'}, paso a paso</Text>
+          <View style={{ alignItems: 'center', marginTop: 8 }}><Muneco ropa={o.ropa} height={260} /></View>
+          {orden.map((c, i) => (
+            <FadeIn key={c.it.id + i} delay={i * 90} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700', fontSize: 13 }}>{i + 1}</Text></View>
+              <MiniFoto it={c.it} w={44} h={50} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontWeight: '700', color: C.ink }}>{c.it.nombre || nombreTipo(tipoDe(c.it))}</Text>
+                <Text style={T.small}>{c.por || NOMBRE_CAPA[c.capa] || c.capa}</Text>
+              </View>
+            </FadeIn>
+          ))}
+          {faltan.length ? <Text style={[T.small, { marginTop: 10, color: C.warn }]}>Cuando compres {faltan.map((f) => f.compra.toLowerCase()).join(', ')}, este outfit va a quedar completo.</Text> : null}
+          <Button title="Otra combinación" kind="light" onPress={() => { Haptics.selectionAsync().catch(() => {}); setVuelta(vuelta + 1); }} style={{ marginTop: 12 }} />
+        </FadeIn>
+      ) : <Text style={[T.small, { marginTop: 10 }]}>Agrega ropa a tu armario (arriba, abajo y zapatos) para que te arme el outfit capa por capa.</Text>}
+    </View>
   );
 }

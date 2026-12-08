@@ -16,7 +16,7 @@ import { WARDROBE_COLORS } from './data';
 const W = Dimensions.get('window').width;
 export const K_DESEOS = 'deseos:lista';
 
-function MiniFoto({ it, w = 56, h = 64 }) {
+export function MiniFoto({ it, w = 56, h = 64 }) {
   if (it.uri) return <Image source={{ uri: it.uri }} style={{ width: w, height: h, borderRadius: 10, backgroundColor: C.chip }} resizeMode="cover" />;
   return <View style={{ width: w, height: h, borderRadius: 10, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}><Prenda tipo={tipoDe(it)} hex={it.hex} size={Math.min(w, h) - 6} /></View>;
 }
@@ -312,7 +312,7 @@ export function evitarPorLugar(diario, lugar, dias = 21) {
 // =====================================================================
 import Svg, { Circle as SCircle, G as SG, Line as SLine } from 'react-native-svg';
 import { Accelerometer } from 'expo-sensors';
-import { queMePongo, OCASIONES, hoyStr, usoDe } from './armario';
+import { queMePongo, OCASIONES, hoyStr, usoDe, ocasionInfo } from './armario';
 import { estadoLavado, leerLavado } from './cuidado';
 import { estacionActual, dE } from './perfil';
 import { analizarLook } from './ia';
@@ -689,12 +689,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.33';
+export const VERSION_NOVEDADES = '1.34';
 const NOVEDADES = [
-  ['Guías nuevas en Aprende', 'Toca "Guías: frío, calor, lluvia y más": capas para el frío, calor, lluvia, códigos de vestimenta y errores comunes, con el muñeco, ejemplos y mini examen.'],
-  ['Códigos de vestimenta', 'Qué significa formal, semi formal, business casual, smart casual y casual, y qué ponerte en una entrevista, una boda, un funeral, una cena o una cita.'],
-  ['Cómo se usa cada prenda', 'En "Tu ropa, prenda por prenda", toca cualquier prenda: el muñeco la lleva puesta y te digo cómo se usa, en qué ocasiones y con qué clima.'],
-  ['Corbata', 'El muñeco ahora puede llevar corbata.'],
+  ['52 ocasiones', 'En "¿Qué me pongo hoy?" toca "Más ocasiones": entrevista, boda de día o de noche, funeral, discoteca, playa, avión, senderismo, correr y muchas más, con buscador.'],
+  ['Con tu ropa', 'En las guías de frío, calor y lluvia te digo qué tienes y qué te falta capa por capa, y te armo el outfit paso a paso con tu propia ropa.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
@@ -929,7 +927,8 @@ export const K_PERFUMES = 'perfumes:lista';
 export const K_CPERSONAL = 'cuidado:personal';
 const FAMILIAS = [['fresca', 'Fresca / cítrica'], ['acuatica', 'Acuática'], ['amaderada', 'Amaderada'], ['especiada', 'Especiada / intensa'], ['dulce', 'Dulce / vainilla'], ['floral', 'Floral']];
 const nombreFam = (k) => (FAMILIAS.find((x) => x[0] === k) || [, k])[1];
-export function perfumePara(ocasion, temp, lista = []) {
+export function perfumePara(ocasion0, temp, lista = []) {
+  const ocasion = ocasionInfo(ocasion0).base;
   if (ocasion === 'gym') return { texto: 'Para el gym, mejor sin perfume: solo desodorante.' };
   const calor = temp != null && temp >= 24, frio = temp != null && temp < 12;
   const noche = ['noche', 'cita'].includes(ocasion);
