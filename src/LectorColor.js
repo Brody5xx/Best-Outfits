@@ -6,6 +6,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { SaveFormat } from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
 import jpeg from 'jpeg-js';
+import inflate from 'tiny-inflate';
 import { C, T } from './theme';
 import { FadeIn, Press, Button, Text } from './ui';
 import { leer, guardar, tipoDe, nombreTipo } from './armario';
@@ -29,6 +30,7 @@ export const NOMBRES = [
   ['Naranja', '#E8782A'], ['Durazno', '#F2B48C'], ['Salmón', '#EE9A86'], ['Coral', '#E8695A'], ['Terracota', '#B65A3C'], ['Óxido', '#9A4A2A'], ['Ladrillo', '#8F3B2B'],
   ['Rojo', '#C62828'], ['Rojo tomate', '#DA3B2E'], ['Rojo vino', '#6E1F2B'], ['Borgoña', '#5A1A26'], ['Granate', '#7A1F2E'], ['Cereza', '#A3182F'],
   ['Rosa palo', '#E3B8B4'], ['Rosa claro', '#F4C6D0'], ['Rosa', '#E88AA8'], ['Rosa viejo', '#C08A8E'], ['Fucsia', '#D02D85'], ['Magenta', '#B3246F'],
+  ['Verde neón', '#9CF02C'], ['Amarillo neón', '#E6FF1E'], ['Naranja neón', '#FF5E1A'], ['Rosa neón', '#FF3FA4'],
   ['Lavanda', '#C3B4DE'], ['Lila', '#B79CCF'], ['Malva', '#A07C96'], ['Morado', '#6B3FA0'], ['Berenjena', '#4A2545'], ['Ciruela', '#6A2C55'], ['Violeta', '#7E57C2'],
 ];
 export function nombreColor(hex) {
@@ -100,19 +102,73 @@ export function analizarPixeles(data) {
   const sd = Math.sqrt(L.reduce((s, x) => s + (x - m) ** 2, 0) / L.length);
   return { r, g, b, sd, lum: lum(r, g, b) };
 }
+// Lector de PNG pequeño (plan B si el JPEG falla): 8 bits, RGB o RGBA
+export function leerPNG(b) {
+  const u32 = (o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  let o = 8, w = 0, h = 0, tipo = 6, prof = 8;
+  const idat = [];
+  while (o < b.length) {
+    const len = u32(o), t = String.fromCharCode(b[o + 4], b[o + 5], b[o + 6], b[o + 7]);
+    if (t === 'IHDR') { w = u32(o + 8); h = u32(o + 12); prof = b[o + 16]; tipo = b[o + 17]; }
+    else if (t === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len));
+    else if (t === 'IEND') break;
+    o += 12 + len;
+  }
+  if (prof !== 8 || (tipo !== 2 && tipo !== 6)) throw new Error('png tipo ' + tipo + '/' + prof);
+  const tot = idat.reduce((x, y) => x + y.length, 0), z = new Uint8Array(tot);
+  let k = 0; idat.forEach((x) => { z.set(x, k); k += x.length; });
+  const bpp = tipo === 6 ? 4 : 3, fila = w * bpp;
+  const raw = new Uint8Array(h * (fila + 1));
+  inflate(z.subarray(2), raw);
+  const px = new Uint8Array(w * h * bpp);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (fila + 1)], src = y * (fila + 1) + 1, dst = y * fila;
+    for (let x = 0; x < fila; x++) {
+      const a = x >= bpp ? px[dst + x - bpp] : 0, up = y ? px[dst - fila + x] : 0, c = x >= bpp && y ? px[dst - fila + x - bpp] : 0;
+      let v = raw[src + x];
+      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
+      else if (f === 4) { const p = a + up - c, pa = Math.abs(p - a), pb = Math.abs(p - up), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; }
+      px[dst + x] = v & 255;
+    }
+  }
+  if (bpp === 4) return px;
+  const r = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) { r[i * 4] = px[i * 3]; r[i * 4 + 1] = px[i * 3 + 1]; r[i * 4 + 2] = px[i * 3 + 2]; r[i * 4 + 3] = 255; }
+  return r;
+}
+
+// Paso a paso, para saber exactamente dónde falla si algo sale mal
 async function leerCentro(uri) {
-  // Primero la achico (rápido y con la orientación correcta), luego tomo el centro
-  const c0 = ImageManipulator.manipulate(uri);
-  c0.resize({ width: 240 });
-  const ref = await c0.renderAsync();
-  const w = ref.width, h = ref.height;
-  const lado = Math.max(8, Math.round(Math.min(w, h) * 0.08));
-  const ctx = ImageManipulator.manipulate(ref);
-  ctx.crop({ originX: Math.round(w / 2 - lado / 2), originY: Math.round(h / 2 - lado / 2), width: lado, height: lado });
-  ctx.resize({ width: 12, height: 12 });
-  const img = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 1, base64: true });
-  const d = jpeg.decode(deBase64(img.base64), { useTArray: true, formatAsRGBA: true });
-  return analizarPixeles(d.data);
+  let paso = 'recortar';
+  try {
+    // Lo hago cuadrado (240×240): el centro sigue siendo el centro, sin importar cómo esté girada la foto
+    const ctx = ImageManipulator.manipulate(uri);
+    ctx.resize({ width: 240, height: 240 });
+    ctx.crop({ originX: 108, originY: 108, width: 24, height: 24 });
+    ctx.resize({ width: 12, height: 12 });
+    paso = 'procesar';
+    const ref = await ctx.renderAsync();
+    paso = 'guardar';
+    const img = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 1, base64: true });
+    if (!img || !img.base64) throw new Error('sin datos');
+    paso = 'leer';
+    let datos;
+    try {
+      const dec = (jpeg && jpeg.decode) || (jpeg && jpeg.default && jpeg.default.decode);
+      datos = dec(deBase64(img.base64), { useTArray: true, formatAsRGBA: true, tolerantDecoding: true, maxMemoryUsageInMB: 16 }).data;
+    } catch (e1) {
+      // Plan B: la misma imagen en PNG
+      paso = 'leer png';
+      const png = await ref.saveAsync({ format: SaveFormat.PNG, base64: true });
+      datos = leerPNG(deBase64(png.base64));
+    }
+    paso = 'calcular';
+    return analizarPixeles(datos);
+  } catch (e) {
+    const er = new Error(paso + ': ' + (e && e.message ? e.message : String(e)));
+    er.paso = paso;
+    throw er;
+  }
 }
 
 // ---------- Retícula animada en el centro ----------
@@ -144,6 +200,7 @@ export function LectorColor({ visible, onClose, items = [] }) {
   const [modoCal, setModoCal] = useState(false);
   const [hist, setHist] = useState([]);
   const ocupado = useRef(false);
+  const fallos = useRef(0);
   const ultimo = useRef('');
   const panel = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (visible) { setRes(null); setAviso(''); setModoCal(false); setListo(false); leer(K_CAL, null).then(setCal); if (perm && !perm.granted && perm.canAskAgain) pedir(); } }, [visible]);
@@ -153,8 +210,11 @@ export function LectorColor({ visible, onClose, items = [] }) {
     if (ocupado.current || !cam.current || !listo) return;
     ocupado.current = true; setLeyendo(true);
     try {
-      const f = await cam.current.takePictureAsync({ quality: 0.5, skipProcessing: true, shutterSound: false });
+      let f;
+      try { f = await cam.current.takePictureAsync({ quality: 0.4, shutterSound: false }); } catch (e) { throw new Error('cámara: ' + (e && e.message ? e.message : e)); }
+      if (!f || !f.uri) throw new Error('cámara: sin foto');
       let p = await leerCentro(f.uri);
+      fallos.current = 0;
       if (modoCal) {
         const m = (p.r + p.g + p.b) / 3;
         if (m < 90) { setAviso('Para calibrar, apunta a algo blanco (una hoja de papel) con buena luz.'); }
@@ -176,7 +236,10 @@ export function LectorColor({ visible, onClose, items = [] }) {
           Haptics.selectionAsync().catch(() => {});
         }
       }
-    } catch (e) { setAviso('No pude leer el color. Intenta otra vez.'); }
+    } catch (e) {
+      fallos.current += 1;
+      setAviso('No pude leer el color. Intenta otra vez.' + (fallos.current >= 2 ? '\nDetalle: ' + String(e && e.message ? e.message : e).slice(0, 120) : ''));
+    }
     ocupado.current = false; setLeyendo(false);
   };
   useEffect(() => {
