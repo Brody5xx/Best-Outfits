@@ -7,7 +7,9 @@ import { BolsoDelDia, Espejo, RopaVieja, ColoresFoto, MisTallas } from '../Mas13
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
-import { agendaActiva, conectarAgenda, eventosDelDia, ocasionDe, hora, climaPorHoras } from '../agenda';
+import { agendaActiva, conectarAgenda, eventosDelDia, ocasionDe, hora, climaPorHoras, avisarCapas } from '../agenda';
+import { LectorColor } from '../LectorColor';
+import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
 import Evento from '../Evento';
@@ -346,7 +348,7 @@ function Hoy({ items, onUso, diario }) {
       const c = { temp: Math.round(j.current.temperature_2m), max: Math.round(j.daily.temperature_2m_max[0]), code: j.current.weather_code, nieve: [71, 73, 75, 77, 85, 86].includes(j.current.weather_code) || (j.daily.snowfall_sum?.[0] || 0) >= 0.5 };
       try {
         const h = await climaPorHoras(la, lo);
-        setHoras(h); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; c.sens = h.sensMin; c.cuandoMin = h.cuandoMin;
+        setHoras(h); avisarCapas(h.capas); c.lluvia = h.lluvia; c.cambio = h.cambio; c.noche = h.partes.noche?.temp; c.sens = h.sensMin; c.cuandoMin = h.cuandoMin;
       } catch (e) {}
       if (c.sens == null) c.sens = Math.min(c.temp, c.max);
       setClima(c);
@@ -1464,6 +1466,9 @@ export default function Armario() {
   const [viejaV, setViejaV] = useState(false);
   const [fotoCV, setFotoCV] = useState(false);
   const [tallasV, setTallasV] = useState(false);
+  const [tallasTab, setTallasTab] = useState('mias');
+  const [lectorV, setLectorV] = useState(false);
+  const [recibosV, setRecibosV] = useState(false);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
@@ -1550,7 +1555,7 @@ export default function Armario() {
           { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
           { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
-          { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => setTallasV(true)]] },
+          { k: 'compras', t: 'Compras', l: [['gotero', 'Lector de color', () => setLectorV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)]] },
         ]} />
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
         {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
@@ -1643,6 +1648,7 @@ export default function Armario() {
                   style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 6, paddingHorizontal: 10, color: C.ink }} />
               </View>
               {Number(ver.precio) > 0 ? (() => { const usos = diario.filter((d) => d.ids.includes(ver.id)).length; const pu = Number(ver.precio) / Math.max(1, usos); return <Text style={[T.small, { alignSelf: 'stretch', marginTop: 6, color: pu <= 5 ? C.good : C.ink }]}>Costo por uso: ${pu.toFixed(2)} ({usos} {usos === 1 ? 'uso' : 'usos'}). {usos < 3 ? 'Úsala más para que valga la pena.' : pu <= 5 ? 'Ya valió la pena.' : 'Va bajando cada vez que la usas.'}</Text>; })() : null}
+              <CompraRecibo it={ver} onGuardar={(n) => { setVer(n); agregar(n, true); }} />
               <ContadorLavado it={ver} diario={diario} lavado={lavadoMap} onLavada={() => marcarLavado([ver.id]).then(setLavadoMap)} />
               {cuidadoDe(ver) ? <Text style={[T.small, { marginTop: 10, alignSelf: 'stretch' }]}>{cuidadoDe(ver)}</Text> : null}
               <EtiquetaPrenda it={ver} onGuardar={(n) => { setVer(n); agregar(n, true); }} />
@@ -1672,7 +1678,9 @@ export default function Armario() {
       <Espejo visible={espejoV} onClose={() => setEspejoV(false)} />
       <RopaVieja visible={viejaV} onClose={() => setViejaV(false)} items={items} onCambiar={cambiarPrenda} onSacar={sacarDelArmario} />
       <ColoresFoto visible={fotoCV} onClose={() => setFotoCV(false)} items={items} />
-      <MisTallas visible={tallasV} onClose={() => setTallasV(false)} />
+      <MisTallas visible={tallasV} tab={tallasTab} onClose={() => setTallasV(false)} />
+      <LectorColor visible={lectorV} onClose={() => setLectorV(false)} items={items} />
+      <Recibos visible={recibosV} onClose={() => setRecibosV(false)} items={items} onAbrir={(x) => { setRecibosV(false); setTimeout(() => setVer(x), 350); }} />
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
       <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { guardarLista([it, ...items]); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); }} />
       <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />

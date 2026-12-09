@@ -86,7 +86,22 @@ export async function climaPorHoras(la, lo) {
   if (partes.tarde && partes.tarde.temp >= 30) consejos.push('🥵 Mucho calor en la tarde: telas frescas (lino, algodón) y colores claros abajo.');
   if (partes.manana && partes.manana.temp <= 12) consejos.push('🥶 Mañana fría: empieza con capas que te puedas quitar.');
   if (sensMin != null && sensMin < 18) consejos.push('🚫 Con este frío no te sugiero lino, shorts, sandalias ni telas finas.');
-  return { partes, lluvia, cambio, consejos, sensMin, cuandoMin };
+  // 🧥 ¿A qué hora te puedes quitar la capa (y cuándo ponértela otra vez)?
+  const fmt = (x) => (x === 12 ? '12 pm' : x > 12 ? x - 12 + ' pm' : x + ' am');
+  let capas = null;
+  if (fuera.length >= 4) {
+    const fr = fuera.map(([x, i]) => [x, Math.round(sensDe(i))]);
+    const fria = Math.min(...fr.filter(([x]) => x <= Math.max(fr[0][0], 11)).map(([, v]) => v));
+    if (fria < 14) {
+      const q = fr.find(([x, v]) => x > fr[0][0] && v >= 16 && v - fria >= 5);
+      if (q) {
+        const p = fr.find(([x, v]) => x > q[0] && v <= Math.min(13, q[1] - 5));
+        capas = { quitar: q[0], sensQ: q[1], poner: p ? p[0] : null, sensP: p ? p[1] : null };
+        consejos.push(`🧥 Cerca de las ${fmt(q[0])} sube a ${q[1]}°: te puedes quitar el suéter o la chaqueta.` + (p ? ` A las ${fmt(p[0])} baja a ${p[1]}°: vuelve a ponértela.` : ''));
+      }
+    }
+  }
+  return { partes, lluvia, cambio, consejos, sensMin, cuandoMin, capas };
 }
 
 // Pronóstico de varios días (para avisos y widget): sensación aproximada cuando estás fuera
@@ -100,4 +115,23 @@ export async function pronosticoDias(la, lo, dias = 8) {
     out[t] = { sens: Math.round(mn + (mx - mn) * 0.2), max: Math.round(d.temperature_2m_max[i]), min: Math.round(d.temperature_2m_min[i]), lluvia: (d.precipitation_probability_max?.[i] ?? 0) >= 50, nieve: (d.snowfall_sum?.[i] || 0) >= 0.5 || [71, 73, 75, 77, 85, 86].includes(d.weather_code?.[i]) };
   });
   return out;
+}
+
+// 🔔 Avisos de quitarte / ponerte la capa (solo hoy, si tienes los avisos activados)
+export async function avisarCapas(capas) {
+  try {
+    const N = require('expo-notifications');
+    await N.cancelScheduledNotificationAsync('capas-quitar').catch(() => {});
+    await N.cancelScheduledNotificationAsync('capas-poner').catch(() => {});
+    if (!capas) return;
+    const p = await N.getPermissionsAsync();
+    if (!p.granted) return;
+    const hoy = (h) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d; };
+    const q = hoy(capas.quitar);
+    if (q.getTime() > Date.now() + 60000) await N.scheduleNotificationAsync({ identifier: 'capas-quitar', content: { title: `Ya subió a ${capas.sensQ}°`, body: 'Te puedes quitar el suéter o la chaqueta. Guárdala, que la vas a necesitar más tarde.', data: { ir: 'armario' } }, trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: q, channelId: 'manana' } });
+    if (capas.poner != null) {
+      const pp = hoy(capas.poner);
+      if (pp.getTime() > Date.now() + 60000) await N.scheduleNotificationAsync({ identifier: 'capas-poner', content: { title: `Está bajando a ${capas.sensP}°`, body: 'Vuelve a ponerte la capa que te quitaste.', data: { ir: 'armario' } }, trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: pp, channelId: 'manana' } });
+    }
+  } catch (e) {}
 }

@@ -8,7 +8,7 @@ import { FadeIn, Press, Button, Chip, Text } from './ui';
 import { leer, guardar, tipoDe, baseDe, hoyStr, nombreTipo, KEY_DIARIO, KEY_TALLAS } from './armario';
 import { tomarFoto, achicar } from './fotos';
 import { revisarEspejo } from './ia';
-import { estacionActual, dE } from './perfil';
+import { listasPaleta, dE } from './perfil';
 import { luz, hsl } from './estiloReglas';
 import { MiniFoto } from './Nuevas';
 
@@ -277,7 +277,7 @@ export function RopaVieja({ visible, onClose, items, onCambiar, onSacar }) {
 
 // ======================= 📸 Colores que salen bien en fotos =======================
 export function ColoresFoto({ visible, onClose, items }) {
-  const e = estacionActual();
+  const e = listasPaleta();
   const ropa = items.filter((x) => ['Arriba', 'Encima'].includes(x.cat) && x.hex);
   const buenos = useMemo(() => [...(e.mejores || []), ...(e.neutros || [])].filter(([, h]) => { const l = luz(h), s = hsl(h).s; return l >= 18 && l <= 85 && !(s > 0.9 && l > 45); }).slice(0, 12)
     .map(([n, h]) => ({ n, h, mia: ropa.find((x) => dE(x.hex, h) < 18 && (!x.estampado || x.estampado === 'liso')) })), [e, items]);
@@ -330,7 +330,51 @@ const K_MARCAS = 'tallas:marcas';
 const QUE = ['Camisa / top', 'Pantalón', 'Zapatos', 'Chaqueta', 'Otro'];
 const QUEDA = ['Justa', 'Un poco grande', 'Un poco chica'];
 const GENERAL = [['camisa', 'Camisa / polo'], ['pantalon', 'Pantalón'], ['shorts', 'Shorts'], ['zapatos', 'Zapatos'], ['cinturon', 'Cinturón'], ['blazer', 'Blazer / saco']];
-export function MisTallas({ visible, onClose }) {
+// ---------- 🔁 Conversor de tallas (aproximado; cada marca puede variar) ----------
+const TABLAS = {
+  zh: { t: 'Zapatos de hombre', c: ['EE. UU.', 'Europa', 'Reino Unido', 'México (cm)'], f: [['7', '40', '6', '25'], ['7.5', '40.5', '6.5', '25.5'], ['8', '41', '7', '26'], ['8.5', '41.5', '7.5', '26.5'], ['9', '42', '8', '27'], ['9.5', '42.5', '8.5', '27.5'], ['10', '43', '9', '28'], ['10.5', '44', '9.5', '28.5'], ['11', '44.5', '10', '29'], ['11.5', '45', '10.5', '29.5'], ['12', '46', '11', '30'], ['13', '47', '12', '31']] },
+  zm: { t: 'Zapatos de mujer', c: ['EE. UU.', 'Europa', 'Reino Unido', 'México (cm)'], f: [['5', '35.5', '3', '22'], ['5.5', '36', '3.5', '22.5'], ['6', '36.5', '4', '23'], ['6.5', '37', '4.5', '23.5'], ['7', '37.5', '5', '24'], ['7.5', '38', '5.5', '24.5'], ['8', '38.5', '6', '25'], ['8.5', '39', '6.5', '25.5'], ['9', '40', '7', '26'], ['10', '41', '8', '27'], ['11', '42', '9', '28']] },
+  ah: { t: 'Camisas y tops de hombre', c: ['Letra', 'Pecho (pulg.)', 'Europa', 'Cuello camisa de vestir'], f: [['XS', '32-34', '44', '13.5-14'], ['S', '35-37', '46', '14-14.5'], ['M', '38-40', '48-50', '15-15.5'], ['L', '41-43', '52', '16-16.5'], ['XL', '44-46', '54', '17-17.5'], ['XXL', '47-49', '56', '18-18.5']] },
+  am: { t: 'Ropa de mujer', c: ['Letra', 'EE. UU.', 'Europa', 'Reino Unido'], f: [['XS', '0-2', '32-34', '4-6'], ['S', '4-6', '36-38', '8-10'], ['M', '8-10', '40-42', '12-14'], ['L', '12-14', '44-46', '16-18'], ['XL', '16-18', '48-50', '20-22']] },
+  ph: { t: 'Pantalón de hombre', c: ['Cintura (pulg.)', 'Cintura (cm)', 'Europa', 'Letra'], f: [['28', '71', '44', 'XS'], ['30', '76', '46', 'S'], ['32', '81', '48', 'M'], ['34', '86', '50', 'M-L'], ['36', '91', '52', 'L'], ['38', '97', '54', 'XL'], ['40', '102', '56', 'XL-XXL'], ['42', '107', '58', 'XXL']] },
+};
+function Conversor() {
+  const [k, setK] = useState('zh');
+  const [sel, setSel] = useState(null);
+  const tb = TABLAS[k];
+  return (
+    <FadeIn style={[card, { padding: 14, marginTop: 14 }]}>
+      <Text style={T.h3}>Convertir tallas</Text>
+      <Text style={T.small}>Toca tu talla y ves la equivalente en otros países.</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>{Object.entries(TABLAS).map(([x, v]) => <Chip key={x} label={v.t} active={k === x} onPress={() => { setK(x); setSel(null); }} />)}</ScrollView>
+      <View style={{ flexDirection: 'row', marginTop: 10, paddingBottom: 6, borderBottomWidth: 1.5, borderColor: C.ink }}>
+        {tb.c.map((c) => <Text key={c} style={{ flex: 1, fontSize: 12, fontWeight: '800', color: C.ink, textAlign: 'center' }}>{c}</Text>)}
+      </View>
+      {tb.f.map((r, i) => (
+        <FadeIn key={k + i} delay={i * 30}>
+          <Press onPress={() => { Haptics.selectionAsync().catch(() => {}); setSel(sel === i ? null : i); }} style={{ flexDirection: 'row', paddingVertical: sel === i ? 10 : 7, borderBottomWidth: 1, borderColor: C.line, backgroundColor: sel === i ? C.accent : 'transparent', borderRadius: sel === i ? 10 : 0 }}>
+            {r.map((v, j) => <Text key={j} style={{ flex: 1, textAlign: 'center', color: sel === i ? '#fff' : C.ink, fontWeight: sel === i || j === 0 ? '800' : '400', fontSize: sel === i ? 16 : 14 }}>{v}</Text>)}
+          </Press>
+        </FadeIn>
+      ))}
+      <Text style={[T.small, { marginTop: 8 }]}>Es una guía aproximada: cada marca talla un poco diferente. Si puedes, revisa la tabla de tallas de la tienda.</Text>
+    </FadeIn>
+  );
+}
+export function MisTallas({ visible, onClose, tab = 'mias' }) {
+  const [pest, setPest] = useState(tab);
+  useEffect(() => { if (visible) setPest(tab); }, [visible, tab]);
+  return (
+    <Hoja visible={visible} onClose={onClose} titulo="Mis tallas" intro="Para la tienda: escribe la marca y ves tu talla al instante, o convierte tallas de otros países.">
+      <View style={{ flexDirection: 'row', marginTop: 12 }}>
+        <Chip label="Mis tallas" active={pest === 'mias'} onPress={() => setPest('mias')} />
+        <Chip label="Convertir tallas" active={pest === 'conv'} onPress={() => setPest('conv')} />
+      </View>
+      {pest === 'conv' ? <Conversor /> : <TallasMias />}
+    </Hoja>
+  );
+}
+function TallasMias() {
   const [l, setL] = useState([]);
   const [gen, setGen] = useState({});
   const [busca, setBusca] = useState('');
@@ -338,7 +382,7 @@ export function MisTallas({ visible, onClose }) {
   const [talla, setTalla] = useState('');
   const [que, setQue] = useState(QUE[0]);
   const [queda, setQueda] = useState(QUEDA[0]);
-  useEffect(() => { if (visible) { leer(K_MARCAS, []).then(setL); leer(KEY_TALLAS, {}).then(setGen); setBusca(''); } }, [visible]);
+  useEffect(() => { leer(K_MARCAS, []).then(setL); leer(KEY_TALLAS, {}).then(setGen); }, []);
   const guardarL = (n) => { setL(n); guardar(K_MARCAS, n).catch(() => {}); };
   const b = busca.trim().toLowerCase();
   const hall = b ? l.map((x, i) => ({ ...x, i })).filter((x) => x.marca.toLowerCase().includes(b)) : [];
@@ -354,7 +398,7 @@ export function MisTallas({ visible, onClose }) {
     </View>
   );
   return (
-    <Hoja visible={visible} onClose={onClose} titulo="Mis tallas" intro="Para la tienda: escribe la marca y ves tu talla al instante.">
+    <View>
       <TextInput value={busca} onChangeText={setBusca} placeholder="¿En qué tienda o marca estás?" placeholderTextColor={C.muted}
         style={{ backgroundColor: C.card, borderWidth: 1.5, borderColor: C.accent, borderRadius: 14, padding: 13, fontSize: 17, color: C.ink, marginTop: 14 }} />
       {b ? (
@@ -396,6 +440,6 @@ export function MisTallas({ visible, onClose }) {
           ))}
         </FadeIn>
       ) : null}
-    </Hoja>
+    </View>
   );
 }

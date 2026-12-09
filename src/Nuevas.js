@@ -689,8 +689,12 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.39';
+export const VERSION_NOVEDADES = '1.40';
 const NOVEDADES = [
+  ['Lector de color', 'En Compras: apunta la cámara a una prenda y lees el nombre del color, si es de tu paleta y si ya tienes algo igual. Es en silencio, solo texto. Si la luz de la tienda es rara, calíbralo con una hoja blanca.'],
+  ['Cuándo quitarte la capa', 'Si la mañana es fría y la tarde caliente, Vísteme te dice a qué hora te puedes quitar el suéter o la chaqueta y cuándo ponértela otra vez. Si tienes los avisos activados, te llega un aviso a esa hora.'],
+  ['Convertir tallas', 'En Compras: tallas de Estados Unidos, Europa, Reino Unido y México para zapatos, camisas y pantalones.'],
+  ['Recibos y garantías', 'Abre una prenda y guarda la foto del recibo, cuántos días tienes para devolverla y la garantía. Te aviso 2 días antes de que se acabe el tiempo para devolverla.'],
   ['Espejo con IA', 'En Hoy: tómate una foto antes de salir y la IA te da una nota del 1 al 10, lo que está bien y lo que puedes cambiar.'],
   ['Bolso del día', 'En Hoy: la lista de lo que tienes que llevar según el clima y lo que vas a hacer (paraguas, guantes, cargador, ropa del gym...). Puedes agregar lo que siempre llevas.'],
   ['Cuántas veces más la puedes usar', 'Abre cualquier prenda: una barra te dice cuántas veces más la puedes usar antes de lavarla, y un botón para marcarla como lavada.'],

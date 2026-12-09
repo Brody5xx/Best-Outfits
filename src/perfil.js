@@ -35,6 +35,13 @@ const cercano = (hex, lista) => lista.reduce((m, x) => (dE(hex, x[1]) < dE(hex, 
 
 export const estacionActual = () => ESTACIONES[getEstado().estacion] || ESTACIONES['otono-profundo'];
 export const esOriginal = () => !!estacionActual().original;
+// Listas [nombre, hex] de la paleta actual (también para la paleta original, que vive en COLORES)
+export function listasPaleta() {
+  const e = estacionActual();
+  if (e.mejores && e.neutros) return { mejores: e.mejores, neutros: e.neutros, evitar: e.evitar || [] };
+  const de = (t) => COLORES.filter((c) => c.tipo === t).map((c) => [c.name, c.hex]);
+  return { mejores: de('paleta'), neutros: de('neutro'), evitar: de('evitar') };
+}
 
 function clasificar(e) {
   COLORES.forEach((c) => {
