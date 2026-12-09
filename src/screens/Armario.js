@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions, Text as RNText } from 'react-native';
 import { Icono } from '../Iconos';
+import { RopaTrabajo, ocTrabajo } from '../RopaTrabajo';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
@@ -81,6 +82,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
   const [tela, setTela] = useState(null);
   const [fit, setFit] = useState(null);
   const [largoP, setLargoP] = useState(null);
+  const [esTrab, setEsTrab] = useState(false);
   useEffect(() => { leer('opc:foto', {}).then((o) => { setHojaB(!!o.hoja); setSinFondo(o.sinFondo !== false); }); }, []);
   const opc = (k, v) => { const n = { hoja: hojaB, sinFondo, [k]: v }; setHojaB(n.hoja); setSinFondo(n.sinFondo); guardar('opc:foto', n).catch(() => {}); Haptics.selectionAsync().catch(() => {}); };
   const y = useRef(new Animated.Value(700)).current;
@@ -88,7 +90,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
   useEffect(() => {
     if (visible) {
       if (editar) {
-        setUri(editar.uri || null); setLimpia(false); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setEstam(editar.estampado || 'liso'); setTela(editar.tela || null); setFit(editar.fit || null); setLargoP(editar.largoP || null); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
+        setUri(editar.uri || null); setLimpia(false); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setEstam(editar.estampado || 'liso'); setTela(editar.tela || null); setFit(editar.fit || null); setLargoP(editar.largoP || null); setEsTrab(!!editar.trabajo); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
         setCol(WARDROBE_COLORS.find((c) => c.hex.toLowerCase() === (editar.hex || '').toLowerCase()) || { name: editar.color, hex: editar.hex, L: editar.L, other: editar.other });
       } else { setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null); }
       setOtros(editar?.colores ? editar.colores.slice(1) : []); setModoColor('principal');
@@ -124,7 +126,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
   const [loteN, setLoteN] = useState({ i: 0, total: 0 });
   useEffect(() => { if (visible && !editar) { setCola([]); setLoteN({ i: 0, total: 0 }); } }, [visible]);
   const procesar = async (u) => {
-    setCol(null); setOtros([]); setNombre(''); setModelo(null); setModoColor('principal'); setEstam('liso'); setTela(null); setFit(null); setLargoP(null);
+    setCol(null); setOtros([]); setNombre(''); setModelo(null); setModoColor('principal'); setEstam('liso'); setTela(null); setFit(null); setLargoP(null); setEsTrab(false);
     setUri(u); setLimpia(false);
     detectar(u); // la IA mira la foto original (con la hoja blanca si la pusiste)
     if (sinFondo) {
@@ -165,14 +167,14 @@ function Hoja({ visible, onClose, onSave, editar }) {
           nuevaUri = await guardarFoto(uri, editar.id + '-sf' + Date.now().toString(36).slice(-3), true);
           if (editar.uri) borrarFoto(editar.uri);
         }
-        await onSave({ ...editar, uri: nuevaUri, mini: nuevaUri !== editar.uri ? false : editar.mini, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), estampado: estam, tela, fit, largoP, ...extraE }, true);
+        await onSave({ ...editar, uri: nuevaUri, mini: nuevaUri !== editar.uri ? false : editar.mini, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), estampado: estam, tela, fit, largoP, trabajo: esTrab, ...extraE }, true);
         onClose();
         return;
       }
       const id = Date.now().toString(36);
       const saved = await guardarFoto(uri, id, limpia);
       const extra = modelo && tipo === 'tenis' ? { hex2: modelo.hex2, alto: modelo.alto, suela: modelo.suela, hex: modelo.hex } : {};
-      await onSave({ id, uri: saved, mini: false, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), estampado: estam, tela, fit, largoP, ...extra });
+      await onSave({ id, uri: saved, mini: false, cat, tipo, hex: col.hex, L: col.L, color: col.name, other: !!col.other, nombre: nombre.trim(), colores: [col, ...otros].map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })), estampado: estam, tela, fit, largoP, trabajo: esTrab, ...extra });
       if (cola.length) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); siguiente(); } else onClose();
     } catch (e) {
       Alert.alert('Ups', 'No se pudo guardar la foto.');
@@ -274,6 +276,10 @@ function Hoja({ visible, onClose, onSave, editar }) {
           </View>
           <NombreColor color={col} />
           <SelectorColor conOtro sugeridos={[col, ...otros].filter(Boolean)} valor={col?.hex} onChange={(c) => (modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c))} tam={34} />
+          <Press onPress={() => setEsTrab(!esTrab)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: esTrab ? C.accent : C.line, backgroundColor: esTrab ? C.chip : 'transparent' }}>
+            <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: esTrab ? C.accent : C.muted, backgroundColor: esTrab ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{esTrab ? <Text selectable={false} style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✓</Text> : null}</View>
+            <Text selectable={false} style={{ color: C.ink, fontWeight: '600', flex: 1 }}>Es de mi uniforme / ropa de trabajo</Text>
+          </Press>
           <Text style={[T.label, { marginTop: 14 }]}>Estampado</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>{(cat === 'Accesorio' ? [] : ESTAMPADOS).map(([k, n]) => <Chip key={k} label={n} active={estam === k} onPress={() => setEstam(k)} />)}</View>
           <Text style={[T.label, { marginTop: 10 }]}>Tela</Text>
@@ -358,7 +364,8 @@ function Hoy({ items, onUso, diario }) {
     const ck = climaDe(c ? c.max : null).k;
     const hh = horas || (c && c.lluvia != null ? { lluvia: c.lluvia, cambio: c.cambio } : null);
     const planes = await leer(K_PLANES, []).catch(() => []);
-    const o = queMePongo(items, oc, ck, unirEvitar(evitarPorLugar(diario, oc), evitarReservadas(planes)), diario, { temp: c?.sens ?? null, lluvia: !!hh?.lluvia, nieve: !!c?.nieve, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
+    const usaTrab = items.some((x) => x.trabajo) && ['trabajo', 'oficina', 'trabajo-campo', 'primer-dia', 'reunion', 'presentacion'].includes(oc);
+    const o = queMePongo(items, oc, ck, unirEvitar(evitarPorLugar(diario, oc), evitarReservadas(planes)), diario, { trabajo: usaTrab, temp: c?.sens ?? null, lluvia: !!hh?.lluvia, nieve: !!c?.nieve, capa: (hh?.cambio || 0) >= 7 || (c?.noche != null && c.noche <= 18) });
     if (!o) { Alert.alert('Faltan prendas', 'Agrega al menos algo de Arriba, algo de Abajo y unos Zapatos a tu armario.'); return; }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     setRes(o);
@@ -1420,6 +1427,7 @@ export default function Armario() {
   const [sorpresaV, setSorpresaV] = useState(false);
   const [calV, setCalV] = useState(false);
   const [perfV, setPerfV] = useState(false);
+  const [trabV, setTrabV] = useState(false);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
@@ -1429,7 +1437,7 @@ export default function Armario() {
     { text: 'Guardar copia', onPress: () => exportarTodo().then(() => setDiasCopia(0)).catch(() => Alert.alert('Ups', 'No pude crear la copia.')) },
   ]);
 
-  const lista0 = filtro === 'Todo' ? items : items.filter((i) => i.cat === filtro);
+  const lista0 = filtro === 'Todo' ? items : filtro === 'Trabajo' ? items.filter((i) => i.trabajo) : items.filter((i) => i.cat === filtro);
   const lista1 = busca.trim() ? buscarPrendas(lista0, busca) : lista0;
   const lista = React.useMemo(() => {
     if (orden === 'color') return [...lista1].sort((a, b) => { const na = esNeutroC(a.hex || '#888888'), nb = esNeutroC(b.hex || '#888888'); if (na !== nb) return na ? -1 : 1; if (na) return luzC(b.hex) - luzC(a.hex); return hslC(a.hex).h - hslC(b.hex).h; });
@@ -1503,8 +1511,8 @@ export default function Armario() {
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <MenuArmario secciones={[
-          { k: 'hoy', t: 'Hoy', l: [['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
-          { k: 'ropa', t: 'Mi ropa', l: [['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
+          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+          { k: 'ropa', t: 'Mi ropa', l: [['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
           { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)]] },
         ]} />
@@ -1526,7 +1534,7 @@ export default function Armario() {
           {[['recientes', 'Recientes'], ['color', 'Por color'], ['usadas', 'Más usadas'], ['comodin', 'Más combinables']].map(([k, t]) => <Chip key={k} label={t} active={orden === k} onPress={() => setOrden(k)} />)}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
-          {['Todo', ...CATS].map((c) => <Chip key={c} label={c} active={filtro === c} onPress={() => setFiltro(c)} />)}
+          {['Todo', ...CATS, ...(items.some((i) => i.trabajo) ? ['Trabajo'] : [])].map((c) => <Chip key={c} label={c === 'Trabajo' ? 'Ropa de trabajo' : c} active={filtro === c} onPress={() => setFiltro(c)} />)}
         </ScrollView>
 
         {lista.length === 0 ? (
@@ -1587,6 +1595,10 @@ export default function Armario() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignSelf: 'stretch', marginTop: 4 }}>
                 {LUGARES.map((l) => <Chip key={l} label={l} active={ver.lugar === l} onPress={() => { const n = { ...ver, lugar: ver.lugar === l ? null : l }; setVer(n); agregar(n, true); }} />)}
               </View>
+              <Press onPress={() => { const n = { ...ver, trabajo: !ver.trabajo }; setVer(n); agregar(n, true); Haptics.selectionAsync().catch(() => {}); }} style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1.5, borderColor: ver.trabajo ? C.accent : C.line }}>
+                <View style={{ width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: ver.trabajo ? C.accent : C.muted, backgroundColor: ver.trabajo ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{ver.trabajo ? <Text selectable={false} style={{ color: '#fff', fontWeight: '800', fontSize: 11 }}>✓</Text> : null}</View>
+                <Text selectable={false} style={{ color: C.ink, fontWeight: '600' }}>Uniforme / ropa de trabajo</Text>
+              </Press>
               {ver.estado && ver.estado !== 'disponible' ? <Text style={[T.small, { textAlign: 'center' }]}>No te la voy a sugerir hasta que la pongas como "Disponible".</Text> : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, alignSelf: 'stretch' }}>
                 <Text style={{ color: C.ink, fontWeight: '600' }}>💵 Precio</Text>
@@ -1620,6 +1632,7 @@ export default function Armario() {
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
       <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { guardarLista([it, ...items]); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); }} />
       <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />
+      <RopaTrabajo visible={trabV} onClose={() => setTrabV(false)} items={items} diario={diario} onCambiar={cambiarPrenda} onUso={usar} />
       <CalendarioMes visible={calV} onClose={() => setCalV(false)} items={items} diario={diario} />
       <PerfumesCuidado visible={perfV} onClose={() => setPerfV(false)} />
       <PlanearDia visible={planV} onClose={() => setPlanV(false)} items={items} diario={diario} />

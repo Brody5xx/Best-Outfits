@@ -689,10 +689,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.36';
+export const VERSION_NOVEDADES = '1.37';
 const NOVEDADES = [
-  ['110 prendas nuevas', 'Jeans con rotos, desgastados, con parches, skinny, tapered, relaxed, baggy, flare y cargo; polar, suéter grueso, chaqueta de aviador, biker, anorak, pantalón térmico, botas de lluvia, de seguridad, vaqueras, paraguas, corbatín y mucho más.'],
-  ['El muñeco los dibuja', 'Los rotos, los parches, lo desgastado, las gráficas de las camisetas y el chaleco de alta visibilidad se ven en el muñeco.'],
+  ['Uniforme / ropa de trabajo', 'Marca las prendas de tu uniforme (al agregarlas, en la prenda o en "Mi ropa de trabajo"). Hay un filtro nuevo "Ropa de trabajo" en el armario.'],
+  ['Vestirme para trabajar', 'En el menú Hoy, "Ropa de trabajo": eliges el clima (hoy, frío, mucho frío, calor, lluvia o nieve) y te arma el outfit con tu uniforme, por capas y en orden, y te dice qué te falta.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);

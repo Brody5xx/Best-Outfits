@@ -331,10 +331,17 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
   const memo = memoriaCombos(diario);
   const oc = ocX;
   const it = items.map((x) => ({ ...x, tipo: tipoDe(x) }));
-  const arriba = it.filter((x) => x.cat === 'Arriba');
-  const encimas = it.filter((x) => x.cat === 'Encima');
-  const abajos = it.filter((x) => x.cat === 'Abajo');
-  const zapatos = it.filter((x) => x.cat === 'Zapatos');
+  // 🦺 Ropa de trabajo: si la pides, las piezas principales salen de tu uniforme; las capas (térmica, abrigo) pueden venir del resto
+  const prefT = (l) => { if (!extra.trabajo) return l; const w = l.filter((x) => x.trabajo); return w.length ? w : l; };
+  const arribaTodo = it.filter((x) => x.cat === 'Arriba');
+  const arriba = prefT(arribaTodo);
+  const encimasTodo = it.filter((x) => x.cat === 'Encima');
+  const necesita = extra.temp == null ? 0 : extra.temp < -3 ? 7 : extra.temp < 8 ? 5 : 0;
+  const trabE = encimasTodo.filter((x) => x.trabajo);
+  const alcanza = trabE.some((x) => abrigo(x.tipo) >= necesita);
+  const encimas = extra.trabajo && trabE.length ? encimasTodo.filter((x) => x.trabajo || (!alcanza && abrigo(x.tipo) >= necesita && necesita > 0) || ((extra.lluvia || extra.nieve) && !trabE.some((t) => ['impermeable', 'parka', 'anorak', 'chaqueta-encerada'].includes(t.tipo)) && ['impermeable', 'parka', 'trench', 'anorak'].includes(baseDe(x.tipo)))) : encimasTodo;
+  const abajos = prefT(it.filter((x) => x.cat === 'Abajo'));
+  const zapatos = prefT(it.filter((x) => x.cat === 'Zapatos'));
   const cintos = it.filter((x) => x.tipo === 'cinturon');
   if (!arriba.length || (!abajos.length && !arriba.some((x) => esVestido(x.tipo))) || !zapatos.length) return null;
   const ops = [];
@@ -414,8 +421,8 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
   const piezas = [o.a, o.b, o.z].filter((x, i, l) => l.findIndex((y) => y.id === x.id) === i);
   // 👕 Debajo del suéter o cárdigan: una franela, camiseta o térmica (si no hace calor)
   let debajo = null;
-  if (CON_DEBAJO.includes(o.a.tipo) && !(extra.temp >= 24)) {
-    const cands = arriba.filter((x) => DEBAJO_OK.includes(x.tipo) && x.id !== o.a.id);
+  if ((CON_DEBAJO.includes(o.a.tipo) && !(extra.temp >= 24)) || (extra.trabajo && extra.temp != null && extra.temp < 10 && !DEBAJO_OK.includes(o.a.tipo))) {
+    const cands = arribaTodo.filter((x) => DEBAJO_OK.includes(x.tipo) && x.id !== o.a.id);
     if (cands.length) {
       const muyFrio = extra.temp != null && extra.temp < 8;
       const visible = ['cardigan', 'sueter-v', 'chaleco-sueter', 'quarterzip', 'zip-hoodie'].includes(o.a.tipo);
@@ -495,7 +502,7 @@ export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) 
   }
   // Gorra / sombrero / gorro: solo en planes relajados (o gorro con frío)
   if (frio) {
-    const g = de('beanie');
+    const g = extra.temp != null && extra.temp >= 10 ? [] : de('beanie');
     if (g.length) { const m = mejor(g, (x) => (ropaHex.some((h) => parecido(x.hex, h)) ? 5 : 0) + (esNeutro(x.hex) ? 3 : 0) - (x.other ? 3 : 0)); out.push({ it: m.x, por: 'Hace frío: el gorro te mantiene caliente.' }); }
   } else if (['casual', 'street', 'gym', 'relajado', 'casa'].includes(ocasionK)) {
     const g = de(climaK === 'calor' && ocasionK === 'casual' ? ['sombrero', 'gorra'] : ['gorra']);
@@ -503,7 +510,7 @@ export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) 
     if (m && m.p >= 2) out.push({ it: m.x, por: ropaHex.some((h) => parecido(m.x.hex, h)) ? 'Repite un color de tu outfit: se ve pensado.' : 'Color neutro: no compite con tu ropa.' });
   }
   // Bufanda con frío (cerca de la cara: mejor de tu paleta)
-  if (frio) {
+  if (frio && !(extra.temp != null && extra.temp >= 8)) {
     const b = de('bufanda');
     if (b.length) { const m = mejor(b, (x) => (x.other ? -5 : 3) + (ropaHex.some((h) => parecido(x.hex, h)) ? 3 : 0)); out.push({ it: m.x, por: m.x.other ? 'Abriga, pero su color no es de tu paleta: úsala abierta.' : 'Abriga y su color te favorece cerca de la cara.' }); }
   }
