@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Button, Chip, Muneco, Prenda, Text } from './ui';
 import { getPerfilMuneco } from './dibujos';
-import { OCASIONES, POR_DENTRO, abrigo, CALIENTE, FRESCO, NO_FRIO, esVestido, nombreTipo, TIPOS } from './armario';
+import { OCASIONES, POR_DENTRO, abrigo, CALIENTE, FRESCO, NO_FRIO, esVestido, nombreTipo, TIPOS, baseDe as baseT } from './armario';
 import { CapasFrio } from './Capas';
 
 const esMujer = () => getPerfilMuneco().genero === 'mujer';
@@ -338,7 +338,7 @@ export function FichaPrenda({ prenda, onClose }) {
   const ropa = ropaFicha(tipo, cat);
   const ocs = ocasionesDe(tipo);
   const clima = climaDe(tipo, cat);
-  const c = CONSEJO[tipo];
+  const c = CONSEJO[tipo] || CONSEJO[baseT(tipo)];
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
@@ -368,7 +368,7 @@ export function FichaPrenda({ prenda, onClose }) {
 
 // ---------- 🧺 Con tu ropa: qué tienes, qué te falta y tu outfit capa por capa ----------
 import { useEffect } from 'react';
-import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, tipoDe, disponibles } from './armario';
+import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, tipoDe, disponibles, baseDe } from './armario';
 import { MiniFoto, K_DESEOS } from './Nuevas';
 import { luz } from './estiloReglas';
 
@@ -414,7 +414,7 @@ export function TuKit({ clima }) {
   useEffect(() => { leerArmario().then(setItems).catch(() => setItems([])); leer(KEY_DIARIO, []).then(setDiario).catch(() => {}); }, []);
   if (!items) return null;
   const disp = disponibles(items);
-  const filas = K.filas.map((f) => ({ ...f, tengo: disp.filter((x) => x.cat === f.cat && f.tipos.includes(tipoDe(x)) && !(f.sinGamuza && x.tela === 'gamuza') && !(f.oscuro && luz(x.hex) > 50)) }));
+  const filas = K.filas.map((f) => ({ ...f, tengo: disp.filter((x) => x.cat === f.cat && (f.tipos.includes(tipoDe(x)) || f.tipos.includes(baseDe(tipoDe(x)))) && !(f.sinGamuza && x.tela === 'gamuza') && !(f.oscuro && luz(x.hex) > 50)) }));
   const faltan = filas.filter((f) => !f.tengo.length);
   const o = items.length >= 3 ? queMePongo(items, K.oc || 'casual', null, {}, diario, { temp: K.temp, lluvia: !!K.lluvia, estacion: K.estacion, _v: vuelta }) : null;
   const orden = o ? [

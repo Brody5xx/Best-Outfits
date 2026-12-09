@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AVOID, COLORES } from './data';
 import { revisarDetalle, mediasPara, hsl, esNeutro } from './estiloReglas';
+import { PRENDAS_MAS, ALIAS } from './prendasMas';
 export { mediasPara };
 
 export const KEY = 'armario:items';
@@ -43,6 +44,8 @@ export const TIPOS = {
     ['mochila', 'Mochila'], ['bolso', 'Bolso cruzado'], ['rinonera', 'Riñonera'], ['calcetines', 'Medias']],
 };
 // Copia de la ropa de hombre y lista de ropa de mujer (se cambian en el mismo objeto para que todas las pantallas lo vean)
+// ➕ Prendas nuevas (jeans con rotos, polar, botas de lluvia…): se agregan a cada categoría
+Object.entries(PRENDAS_MAS).forEach(([cat, l]) => l.forEach(([k, n, d]) => { if (d.h && TIPOS[cat] && !TIPOS[cat].some((x) => x[0] === k)) TIPOS[cat].push([k, n]); }));
 const TIPOS_HOMBRE = Object.fromEntries(Object.entries(TIPOS).map(([k, v]) => [k, [...v]]));
 const TIPOS_MUJER = {
   Arriba: [['blusa', 'Blusa'], ['top', 'Top de tirantes'], ['crop', 'Crop top'], ['body', 'Body'], ['camiseta', 'Camiseta'], ['oversize', 'Camiseta oversize'], ['manga-larga', 'Camiseta manga larga'],
@@ -61,6 +64,7 @@ const TIPOS_MUJER = {
   Accesorio: [['cartera', 'Cartera'], ['bolso', 'Bolso cruzado'], ['collar', 'Collar'], ['aretes', 'Aretes'], ['pulsera', 'Pulsera'], ['anillo', 'Anillo'], ['reloj', 'Reloj'], ['gafas', 'Gafas'],
     ['cinturon', 'Cinturón'], ['panuelo', 'Pañuelo'], ['sombrero', 'Sombrero'], ['beanie', 'Gorro de lana'], ['bucket', 'Gorro pescador'], ['bufanda', 'Bufanda'], ['guantes', 'Guantes'], ['calcetines', 'Medias']],
 };
+Object.entries(PRENDAS_MAS).forEach(([cat, l]) => l.forEach(([k, n, d]) => { if (d.mu && TIPOS_MUJER[cat] && !TIPOS_MUJER[cat].some((x) => x[0] === k)) TIPOS_MUJER[cat].push([k, n]); }));
 export function setGeneroTipos(genero) {
   const fuente = genero === 'mujer' ? TIPOS_MUJER : TIPOS_HOMBRE;
   Object.keys(TIPOS).forEach((k) => TIPOS[k].splice(0, TIPOS[k].length, ...fuente[k]));
@@ -455,7 +459,7 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
     temp = { sens: extra.temp, texto: tc.t, total, meta: tc.meta, ok: total >= mn && total <= mx + 2, avisos };
   }
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
-  accesorios.forEach((x) => { piezas.push(x.it); if (['gorra', 'beanie', 'sombrero', 'bufanda', 'guantes'].includes(x.it.tipo)) o.r[x.it.tipo] = x.it.hex; });
+  accesorios.forEach((x) => { piezas.push(x.it); const bt = baseDe(x.it.tipo); if (['gorra', 'beanie', 'sombrero', 'bufanda', 'guantes', 'corbata'].includes(bt)) o.r[bt] = x.it.hex; });
   const conE = (x) => x && x.estampado && !['liso', 'logo'].includes(x.estampado);
   const avisos = [];
   if (conE(o.a) && conE(o.b) && o.a !== o.b) avisos.push('Llevas dos estampados juntos: si puedes, cambia uno por algo liso.');
@@ -482,7 +486,7 @@ export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) 
   const formal = ['trabajo', 'cita'].includes(ocasionK);
   const frio = extra.temp != null ? extra.temp < 13 : climaK === 'frio';
   const mejor = (lista, puntos) => lista.map((x) => ({ x, p: puntos(x) })).sort((a, b) => b.p - a.p)[0];
-  const de = (t) => accs.filter((x) => (Array.isArray(t) ? t : [t]).includes(x.tipo));
+  const de = (t) => accs.filter((x) => (Array.isArray(t) ? t : [t]).includes(baseDe(x.tipo)));
   // Reloj: la correa de cuero va con los zapatos (y el cinturón); el metal va con todo
   const relojes = de('reloj');
   if (relojes.length && ocasionK !== 'gym') {
@@ -625,3 +629,17 @@ export function maleta(items, dias, climaK) {
   const total = Object.values(sel).reduce((s2, l) => s2 + l.length, 0);
   return { sel, combos, total };
 }
+
+// ➕ Las prendas nuevas heredan las reglas de su prenda base (clima, ocasiones, abrigo, por dentro…)
+export const baseDe = (t) => (ALIAS[t] ? ALIAS[t].b : t);
+(function heredar() {
+  const listas = [CALIENTE, NO_FRIO, FRESCO, POR_DENTRO, CON_DEBAJO, DEBAJO_OK];
+  const ocs = [...OCASIONES, ...OCASIONES_MAS];
+  Object.entries(ALIAS).forEach(([t, d]) => {
+    const b = d.b;
+    listas.forEach((l) => { if (l.includes(b) && !l.includes(t)) l.push(t); });
+    if (ABRIGO[t] == null) ABRIGO[t] = d.a != null ? d.a : ABRIGO[b] != null ? ABRIGO[b] : 2;
+    if (d.sinOc) return;
+    ocs.forEach((o) => ['arriba', 'abajo', 'zapatos'].forEach((k) => { if (o[k] && o[k].includes(b) && !o[k].includes(t)) o[k].push(t); }));
+  });
+})();

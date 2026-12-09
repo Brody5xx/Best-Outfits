@@ -1,3 +1,4 @@
+import { ALIAS } from './prendasMas';
 // Dibujos de la ropa y del muñeco, hechos con formas sencillas.
 // Cada dibujo es una lista de figuras: [tipo, propiedades]. Se pintan con react-native-svg.
 
@@ -57,6 +58,18 @@ export function prenda(tipo, hex, hex2, extra = {}) {
   return realismo(prendaBase(tipo, hex, hex2, extra), { cx: 50, cy: 95, rx: 34, ry: 3.5 });
 }
 function prendaBase(tipo, hex, hex2, extra = {}) {
+  const s0 = borde(hex);
+  switch (tipo) {
+    case 'paraguas': return [P('M14 50 Q50 6 86 50 Q77 44 68 50 Q59 44 50 50 Q41 44 32 50 Q23 44 14 50 Z', hex), L('M50 16 L50 84 Q50 92 43 90', '#3A2A20', 3)];
+    case 'pajarita': return [P('M20 36 L46 46 L46 56 L20 66 Z', hex), P('M80 36 L54 46 L54 56 L80 66 Z', hex), R(44, 43, 12, 16, sombra(hex, 0.2), { rx: 3 })];
+    case 'aretes': return [L('M34 30 L34 40 M66 30 L66 40', '#B8BCC2', 2), ['circle', { cx: 34, cy: 52, r: 11, fill: 'none', stroke: hex, strokeWidth: 3.5 }], ['circle', { cx: 66, cy: 52, r: 11, fill: 'none', stroke: hex, strokeWidth: 3.5 }]];
+    case 'billetera': return [R(18, 32, 64, 42, hex, { rx: 5, stroke: s0, strokeWidth: 1.4 }), L('M18 46 L82 46', sombra(hex, 0.3), 1.4), R(60, 40, 22, 14, sombra(hex, 0.12), { rx: 4, stroke: s0, strokeWidth: 1 }), O(70, 47, 2, '#C9A24A')];
+    case 'gafas-ver': return [['circle', { cx: 32, cy: 50, r: 14, fill: '#E9F1F6', stroke: hex, strokeWidth: 3.5 }], ['circle', { cx: 68, cy: 50, r: 14, fill: '#E9F1F6', stroke: hex, strokeWidth: 3.5 }], L('M46 48 Q50 44 54 48 M18 48 L8 44 M82 48 L92 44', hex, 3)];
+    case 'orejeras': return [L('M24 54 Q24 14 50 14 Q76 14 76 54', sombra(hex, 0.3), 4), ['ellipse', { cx: 24, cy: 60, rx: 12, ry: 15, fill: hex, stroke: s0, strokeWidth: 1.2 }], ['ellipse', { cx: 76, cy: 60, rx: 12, ry: 15, fill: hex, stroke: s0, strokeWidth: 1.2 }]];
+    case 'boina': return [P('M16 56 Q20 30 50 28 Q82 30 86 50 L94 56 Q70 62 16 60 Z', hex), L('M20 58 Q60 54 92 56', sombra(hex, 0.3), 1.4)];
+    default: break;
+  }
+  if (ALIAS[tipo]) return [...prendaBase(ALIAS[tipo].b, hex, hex2, extra), ...detalleIcono(ALIAS[tipo].ic, hex, ALIAS[tipo].cat)];
   const s = borde(hex);
   switch (tipo) {
     case 'camiseta':
@@ -530,6 +543,45 @@ function torso(hex, st, dx, manga, h2, sinMangas) {
   }
   return out;
 }
+// ➕ Detalles en el dibujo de las prendas nuevas
+function detalleIcono(ic, hex, cat) {
+  if (!ic) return [];
+  const s = borde(hex), cl = luzColor(hex, 0.45), os = sombra(hex, 0.3), bl = '#F4F1EA';
+  switch (ic) {
+    case 'rotos': return [L('M30 36 L36 35 L33 37 L39 36 M28 46 L35 45 L31 47 L37 46 M62 40 L69 39 L65 41 L71 40 M64 62 L71 61 L67 63 L72 62 M31 66 L37 65 L34 67 L38 66', bl, 1.4)];
+    case 'desgaste': return [['ellipse', { cx: 36, cy: 42, rx: 6, ry: 13, fill: cl, opacity: 0.45 }], ['ellipse', { cx: 64, cy: 42, rx: 6, ry: 13, fill: cl, opacity: 0.45 }]];
+    case 'parches': return [...detalleIcono('rotos', hex), R(60, 46, 11, 14, os, { rx: 2, stroke: s, strokeWidth: 0.8, strokeDasharray: '1.5 1.2' })];
+    case 'grafica': return [R(40, 38, 20, 16, cl, { rx: 2 }), L('M44 46 L56 46 M46 50 L54 50', s, 1.2)];
+    case 'bolsillo': return [R(56, 30, 10, 11, 'none', { stroke: s, strokeWidth: 1.2, rx: 1 })];
+    case 'rayas': return [30, 40, 50, 60, 70, 80].map((y) => L(`M28 ${y} L72 ${y}`, cl, 2.2));
+    case 'rayasv': return [34, 40, 46, 52, 58, 64].map((x) => L(`M${x} 20 L${x} 90`, cl, 1.2));
+    case 'cuadros': return [...[34, 44, 54, 64].map((x) => L(`M${x} 20 L${x} 90`, cl, 1.6)), ...[32, 44, 56, 68, 80].map((y) => L(`M28 ${y} L72 ${y}`, cl, 1.6))];
+    case 'franjas': return [L('M30 30 L30 88 M70 30 L70 88', cl, 2.4)];
+    case 'punto': return [36, 42, 48, 54, 60, 66].map((x) => L(`M${x} 24 L${x} 86`, os, 0.8));
+    case 'pana': return [32, 36, 40, 44, 48, 52, 56, 60, 64, 68].map((x) => L(`M${x} 22 L${x} 90`, os, 0.7));
+    case 'polar': return Array.from({ length: 22 }, (_, i) => O(32 + (i * 13) % 38, 26 + (i * 17) % 60, 1.2, cl));
+    case 'cierre': return [L('M50 14 L50 32', '#B8BCC2', 2)];
+    case 'cierreLado': return [L('M44 18 L56 34 L56 90', '#B8BCC2', 1.8)];
+    case 'botones': return [O(50, 40, 1.6, s), O(50, 52, 1.6, s), O(50, 64, 1.6, s)];
+    case 'botones2': return [O(44, 50, 1.6, s), O(56, 50, 1.6, s), O(44, 62, 1.6, s), O(56, 62, 1.6, s)];
+    case 'gamuza': return Array.from({ length: 26 }, (_, i) => O(30 + (i * 11) % 40, 24 + (i * 19) % 62, 0.8, cl, { opacity: 0.6 }));
+    case 'borrego': return [P('M40 12 L50 22 L34 32 L30 16 Z', '#EFE8DA'), P('M60 12 L50 22 L66 32 L70 16 Z', '#EFE8DA'), R(16, 82, 18, 5, '#EFE8DA', { rx: 2 }), R(66, 82, 18, 5, '#EFE8DA', { rx: 2 })];
+    case 'capucha': return [P('M38 14 Q38 2 50 2 Q62 2 62 14 L56 11 Q50 8 44 11 Z', sombra(hex, 0.08))];
+    case 'bolsillos2': return [R(32, 30, 11, 11, 'none', { stroke: s, strokeWidth: 1.2 }), R(57, 30, 11, 11, 'none', { stroke: s, strokeWidth: 1.2 })];
+    case 'bolsillosLado': return [R(22, 50, 10, 14, 'none', { stroke: s, strokeWidth: 1.2, rx: 1 }), R(68, 50, 10, 14, 'none', { stroke: s, strokeWidth: 1.2, rx: 1 })];
+    case 'rodillera': return [R(26, 56, 14, 12, os, { rx: 2 }), R(60, 56, 14, 12, os, { rx: 2 })];
+    case 'acolchado': return [40, 56, 72].map((y) => L(`M22 ${y} L78 ${y}`, os, 1));
+    case 'brillo': return [L('M34 20 Q36 50 34 86', '#FFFFFF', 1.6, { opacity: 0.35 })];
+    case 'reflectivo': return [R(24, 50, 52, 5, '#C9CED6'), R(24, 66, 52, 5, '#C9CED6')];
+    case 'volante': return [L('M30 22 Q36 26 42 22 Q48 26 54 22 Q60 26 66 22 Q70 25 72 22', s, 1.2)];
+    case 'lazo': return [P('M44 16 L50 22 L44 28 Z', os), P('M56 16 L50 22 L56 28 Z', os), L('M50 22 L46 40 M50 22 L54 40', os, 1.2)];
+    case 'fino': return [L('M30 30 L70 30', cl, 0.6)];
+    case 'picados': return [24, 30, 36, 42].map((x) => O(x, 54, 0.9, s));
+    case 'pliegues': return [36, 44, 52, 60, 68].map((x) => L(`M${x} 20 L${x + (x - 50) * 0.3} 90`, os, 0.9));
+    default: return [];
+  }
+}
+
 // 🎨 Estampados y telas: se dibujan dentro de la prenda (recortados a su forma)
 let CLIPN = 0;
 function azar(semilla) { let x = semilla % 2147483647 || 7; return () => ((x = (x * 16807) % 2147483647) / 2147483647); }
@@ -568,6 +620,7 @@ export function patron(d, hex, est, tela, box) {
   return [['clip', { id: 'cl' + (CLIPN++ % 100000), d, items: it }]];
 }
 function normal(p) {
+  if (p && ALIAS[p.tipo]) { const d = ALIAS[p.tipo]; const r = normal({ ...p, tipo: d.b }); return { ...r, ...(d.m || {}), ...p, tipo: r.tipo, original: p.tipo, ancho: (r.ancho || 0) + ((d.m && d.m.ancho) || 0) }; }
   if (!p || !BASE_MUNECO[p.tipo]) return p;
   const [tipo, flags] = BASE_MUNECO[p.tipo];
   return { ...flags, ...p, tipo, original: p.tipo };
@@ -666,6 +719,9 @@ function munecoBase(ropa0) {
   const aw = ab.ancho || 0;
   out.push(['path', { d: `M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, fill: ab.hex, stroke: ps, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
   out.push(...patron(`M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, ab.hex, ab.est, ab.tela || (ab.tipo === 'jeans' ? 'mezclilla' : undefined), [30, cintura, 90, fin]));
+  if (ab.desgastado || ab.rotos) out.push(['ellipse', { cx: 48, cy: cintura + 26, rx: 5, ry: 13, fill: luzColor(ab.hex, 0.35), opacity: 0.55, plano: true }], ['ellipse', { cx: 72, cy: cintura + 26, rx: 5, ry: 13, fill: luzColor(ab.hex, 0.35), opacity: 0.55, plano: true }]);
+  if (ab.rotos) { const bl = '#F4F1EA'; out.push(L(`M44 ${cintura + 18} L51 ${cintura + 17} L47 ${cintura + 19.5} L53 ${cintura + 18.5} M45 ${cintura + 28} L52 ${cintura + 27} M68 ${cintura + 22} L75 ${cintura + 21} L71 ${cintura + 23.5} L77 ${cintura + 22.5}${fin > 200 ? ' M45 189 L53 188 L49 191 L55 190 M67 193 L75 192 L71 195 L77 194' : ''}`, bl, 1.3)); }
+  if (ab.parches && fin > 200) out.push(R(66, cintura + 34, 9, 11, sombra(ab.hex, 0.25), { rx: 2, stroke: sombra(ab.hex, 0.45), strokeWidth: 0.7, strokeDasharray: '1.2 1' }));
   if (ropa.ruedo && fin > 200) out.push(R(39 - aw, fin - 7, 20 + aw, 7, luzColor(ab.hex, 0.12), { stroke: ps, strokeWidth: 1, rx: 1 }), R(61, fin - 7, 21 + aw, 7, luzColor(ab.hex, 0.12), { stroke: ps, strokeWidth: 1, rx: 1 }));
   // bragueta, bolsillos y arrugas en la rodilla y el ruedo (de espalda: bolsillos de atrás)
   if (ESPALDA) out.push(R(44, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }), R(65, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }));
@@ -799,6 +855,7 @@ function munecoBase(ropa0) {
   }
   out.push(...torso(a.hex, as, dx, manga, h2, !!a.sinMangas));
   { const td = torsoD(dx, manga, h2, !!a.sinMangas); out.push(...patron([td.body, ...td.mangas].join(' '), a.hex, a.est, a.tela, [20 - dx, 46, 100 + dx, Math.max(h2, manga) + 2])); }
+  if (a.grafica && !ESPALDA) out.push(R(51, 70, 18, 15, luz(a.hex) > 55 ? sombra(a.hex, 0.35) : luzColor(a.hex, 0.4), { rx: 2, plano: true }), L('M54 76 L66 76 M55.5 80 L64.5 80', luz(a.hex) > 55 ? luzColor(a.hex, 0.3) : sombra(a.hex, 0.3), 1.2));
   if (manga > 110 && !a.sinMangas) out.push(L(`M${86 + dx} 100 Q${90.5 + dx} 103 ${95.5 + dx} 99 M${34 - dx} 100 Q${29.5 - dx} 103 ${24.5 - dx} 99`, sombra(a.hex, 0.22), 0.9));
   if (ropa.arremangada && largaA) out.push(R(84 + dx, manga - 7, 12.6, 7, sombra(a.hex, 0.07), { rx: 2, stroke: as, strokeWidth: 1 }), R(23.4 - dx, manga - 7, 12.6, 7, sombra(a.hex, 0.07), { rx: 2, stroke: as, strokeWidth: 1 }), L(`M${84.5 + dx} ${manga - 3.5} L${96.5 + dx} ${manga - 3.5} M${23.6 - dx} ${manga - 3.5} L${35.6 - dx} ${manga - 3.5}`, sombra(a.hex, 0.2), 0.7));
   if (!a.sinMangas) out.push(L(`M${79 + dx} 64 Q${75.5 + dx} 69 ${77 + dx} 76 M${41 - dx} 64 Q${44.5 - dx} 69 ${43 - dx} 76`, sombra(a.hex, 0.2), 0.8));
@@ -889,6 +946,7 @@ function munecoBase(ropa0) {
     else if (e.tipo === 'track') out.push(L('M25 66 L24 136 M28 66 L27 136 M95 66 L96 136 M92 66 L93 136', e.hex2 || '#EFE6D2', 1.6), L('M54 58 L54 150', '#D9D9D9', 1.2));
     else if (e.tipo === 'bomber' && !e.sinMangas && !e.cuero) out.push(R(36, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(66, largo - 6, 18, 6, sombra(e.hex, 0.25)), R(22, 134, 14, 6, sombra(e.hex, 0.25)), R(84, 134, 14, 6, sombra(e.hex, 0.25)), L('M54 60 L54 150', ORO, 1.2));
     else if (!e.largoAbrigo && !e.sinMangas) out.push(R(41, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }), R(69, 76, 10, 10, 'none', { stroke: es, strokeWidth: 1.2 }));
+    if (e.reflectivo) out.push(R(36, 92, 48, 4.5, '#C9CED6', { plano: true }), R(36, 108, 48, 4.5, '#C9CED6', { plano: true }));
     if (ESPALDA) out.push(['path', { d: `M41 51 Q60 47 79 51 L${e.sinMangas ? 84 : 84} 66 L84 ${largo} L36 ${largo} L36 66 Z`, fill: e.hex, stroke: es, strokeWidth: 1.5, strokeLinejoin: 'round' }], L(`M60 52 L60 ${largo}`, sombra(e.hex, 0.25), 1), ...(e.capucha ? [['path', { d: 'M48 50 Q47 40 60 39 Q73 40 72 50 L66 62 Q60 66 54 62 Z', fill: sombra(e.hex, 0.06), stroke: es, strokeWidth: 1.2 }]] : []));
   }
   // 🧣 Bufanda y 🧤 guantes (encima de todo)

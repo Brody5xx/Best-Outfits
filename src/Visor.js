@@ -82,7 +82,7 @@ export function Visor({ top = 0 }) {
   const tam = Math.min(W - 24, H * 0.7);
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={cerrar}>
-    <Animated.View style={{ flex: 1, backgroundColor: 'rgba(10,8,6,0.96)', opacity: op }}>
+    <Animated.View style={{ flex: 1, backgroundColor: '#0A0806', opacity: op }}>
       <View {...pan.panHandlers} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={{ transform: [{ translateX: tx }, { translateY: ty }, { scale: escala }] }}>
           {v.foto.uri ? (

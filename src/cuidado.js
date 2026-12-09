@@ -1,6 +1,6 @@
 // 🛍️ ¿Qué me falta? · 😴 Prendas olvidadas · 🧺 Cuidado y lavado
 import { COL } from './data';
-import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr, disponibles, esVestido, det } from './armario';
+import { leer, guardar, tipoDe, nombreTipo, extrasDe, zapRopa, revisar, outfitsCon, hoyStr, disponibles, esVestido, det, baseDe } from './armario';
 import { luz, esNeutro, hsl } from './estiloReglas';
 
 // ---------- 🛍️ ¿Qué me falta comprar? ----------
@@ -77,7 +77,8 @@ export const KEY_LAVADO = 'lavado:ultimo';
 const LIMITE = {
   ligero: 1, cuelloAlto: 2, sueter: 4, jeans: 6, pantalon: 3, deporte: 1, short: 2, chaqueta: 10, blazer: 8, abrigo: 12, tenis: 6, zapato: 10,
 };
-export function grupoDe(t) {
+export function grupoDe(t0) {
+  const t = baseDe(t0);
   if (['lino', 'lino-pantalon', 'shorts-lino', 'blazer-lino'].includes(t)) return 'lino';
   if (['oxford', 'vestir', 'camisa-jean', 'franela', 'guayabera', 'cubana', 'estampada', 'overshirt', 'camisa-mao', 'shacket'].includes(t)) return 'camisa';
   if (['camiseta', 'oversize', 'tank', 'manga-larga', 'henley', 'polo', 'polo-ml', 'rugby', 'franelilla', 'cuello-v', 'jersey', 'termica', 'waffle'].includes(t)) return 'camiseta';

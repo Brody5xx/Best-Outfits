@@ -689,11 +689,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.35';
+export const VERSION_NOVEDADES = '1.36';
 const NOVEDADES = [
-  ['6 guías prácticas', 'En Aprende › "Guías y trucos": trabajo afuera en el frío, trucos de estilo, quitar manchas, según tu cuerpo, organizar el clóset y comprar en internet.'],
-  ['Trucos paso a paso', 'Nudo de corbata, arremangar la camisa, meter la camisa para que no se salga, doblar el ruedo del jean y cordones planos, con dibujos animados.'],
-  ['¿Qué talla pido?', 'Guarda tus medidas una vez y toma una captura de la tabla de tallas de cualquier tienda: la IA te dice qué talla pedir.'],
+  ['110 prendas nuevas', 'Jeans con rotos, desgastados, con parches, skinny, tapered, relaxed, baggy, flare y cargo; polar, suéter grueso, chaqueta de aviador, biker, anorak, pantalón térmico, botas de lluvia, de seguridad, vaqueras, paraguas, corbatín y mucho más.'],
+  ['El muñeco los dibuja', 'Los rotos, los parches, lo desgastado, las gráficas de las camisetas y el chaleco de alta visibilidad se ven en el muñeco.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
@@ -723,44 +722,45 @@ export function Novedades() {
 // v1.28
 // =====================================================================
 import { Path as SPath } from 'react-native-svg';
-import { estacionDelAno, NOMBRE_ESTACION, abrigo, votarOutfit, KEY_DIARIO } from './armario';
+import { estacionDelAno, NOMBRE_ESTACION, abrigo, votarOutfit, KEY_DIARIO, baseDe } from './armario';
 
 // ---------- Cambio de clóset por temporada + compras de la temporada ----------
+const tb = (x) => baseDe(tipoDe(x));
 const ESENCIALES = {
   invierno: [
-    ['Un abrigo grueso (parka, puffer o abrigo largo)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tipoDe(x)) >= 7)],
-    ['Botas', (l) => l.some((x) => x.cat === 'Zapatos' && /^bot|chukka/.test(tipoDe(x)))],
-    ['Al menos 2 suéteres', (l) => l.filter((x) => x.cat === 'Arriba' && CALIENTE.includes(tipoDe(x))).length >= 2],
-    ['Camiseta térmica o franela para ir debajo', (l) => l.some((x) => ['termica', 'waffle', 'franelilla'].includes(tipoDe(x)))],
-    ['Gorro de lana', (l) => l.some((x) => tipoDe(x) === 'beanie')],
-    ['Bufanda', (l) => l.some((x) => tipoDe(x) === 'bufanda')],
-    ['Guantes', (l) => l.some((x) => tipoDe(x) === 'guantes')],
+    ['Un abrigo grueso (parka, puffer o abrigo largo)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tb(x)) >= 7)],
+    ['Botas', (l) => l.some((x) => x.cat === 'Zapatos' && /^bot|chukka/.test(tb(x)))],
+    ['Al menos 2 suéteres', (l) => l.filter((x) => x.cat === 'Arriba' && CALIENTE.includes(tb(x))).length >= 2],
+    ['Camiseta térmica o franela para ir debajo', (l) => l.some((x) => ['termica', 'waffle', 'franelilla'].includes(tb(x)))],
+    ['Gorro de lana', (l) => l.some((x) => tb(x) === 'beanie')],
+    ['Bufanda', (l) => l.some((x) => tb(x) === 'bufanda')],
+    ['Guantes', (l) => l.some((x) => tb(x) === 'guantes')],
   ],
   verano: [
-    ['Al menos 2 shorts', (l) => l.filter((x) => x.cat === 'Abajo' && /^shorts|bermuda/.test(tipoDe(x))).length >= 2],
-    ['Una camisa fresca (lino, cubana o guayabera)', (l) => l.some((x) => ['lino', 'cubana', 'guayabera'].includes(tipoDe(x)))],
-    ['Sandalias, alpargatas o náuticos', (l) => l.some((x) => ['sandalias', 'alpargatas', 'nauticos', 'slides'].includes(tipoDe(x)))],
-    ['Gafas de sol', (l) => l.some((x) => tipoDe(x) === 'gafas')],
+    ['Al menos 2 shorts', (l) => l.filter((x) => x.cat === 'Abajo' && /^shorts|bermuda/.test(tb(x))).length >= 2],
+    ['Una camisa fresca (lino, cubana o guayabera)', (l) => l.some((x) => ['lino', 'cubana', 'guayabera'].includes(tb(x)))],
+    ['Sandalias, alpargatas o náuticos', (l) => l.some((x) => ['sandalias', 'alpargatas', 'nauticos', 'slides'].includes(tb(x)))],
+    ['Gafas de sol', (l) => l.some((x) => tb(x) === 'gafas')],
   ],
   otono: [
-    ['Una chaqueta ligera (bomber, overshirt, shacket o gabardina)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tipoDe(x)) >= 2 && abrigo(tipoDe(x)) <= 5)],
-    ['Un suéter ligero o cárdigan', (l) => l.some((x) => ['cardigan', 'sueter-v', 'quarterzip', 'crewneck', 'mock-neck'].includes(tipoDe(x)))],
-    ['Botines o chukka', (l) => l.some((x) => ['chukka', 'botas', 'botines'].includes(tipoDe(x)))],
-    ['Pantalones largos que no sean jeans (chino o lana)', (l) => l.some((x) => ['chino', 'pantalon-lana', 'pana', 'vestir-pantalon'].includes(tipoDe(x)))],
+    ['Una chaqueta ligera (bomber, overshirt, shacket o gabardina)', (l) => l.some((x) => x.cat === 'Encima' && abrigo(tb(x)) >= 2 && abrigo(tb(x)) <= 5)],
+    ['Un suéter ligero o cárdigan', (l) => l.some((x) => ['cardigan', 'sueter-v', 'quarterzip', 'crewneck', 'mock-neck'].includes(tb(x)))],
+    ['Botines o chukka', (l) => l.some((x) => ['chukka', 'botas', 'botines'].includes(tb(x)))],
+    ['Pantalones largos que no sean jeans (chino o lana)', (l) => l.some((x) => ['chino', 'pantalon-lana', 'pana', 'vestir-pantalon'].includes(tb(x)))],
   ],
 };
 ESENCIALES.primavera = ESENCIALES.otono;
 const PARA_GUARDAR = {
-  invierno: (x) => NO_FRIO.includes(tipoDe(x)),
-  otono: (x) => NO_FRIO.includes(tipoDe(x)) && !['lino', 'camiseta'].includes(tipoDe(x)),
-  verano: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 6) || ['botas-nieve', 'termica', 'waffle', 'beanie', 'guantes', 'bufanda', 'sueter-trenzado'].includes(tipoDe(x)),
-  primavera: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 7) || ['botas-nieve', 'guantes', 'beanie'].includes(tipoDe(x)),
+  invierno: (x) => NO_FRIO.includes(tb(x)),
+  otono: (x) => NO_FRIO.includes(tb(x)) && !['lino', 'camiseta'].includes(tb(x)),
+  verano: (x) => (x.cat === 'Encima' && abrigo(tb(x)) >= 6) || ['botas-nieve', 'termica', 'waffle', 'beanie', 'guantes', 'bufanda', 'sueter-trenzado'].includes(tb(x)),
+  primavera: (x) => (x.cat === 'Encima' && abrigo(tb(x)) >= 7) || ['botas-nieve', 'guantes', 'beanie'].includes(tb(x)),
 };
 const PARA_SACAR = {
-  invierno: (x) => (x.cat === 'Encima' && abrigo(tipoDe(x)) >= 4) || CALIENTE.includes(tipoDe(x)) || ['botas-nieve', 'beanie', 'bufanda', 'guantes', 'termica', 'botas'].includes(tipoDe(x)),
-  otono: (x) => CALIENTE.includes(tipoDe(x)) || (x.cat === 'Encima' && abrigo(tipoDe(x)) <= 5),
-  verano: (x) => NO_FRIO.includes(tipoDe(x)) || FRESCO.includes(tipoDe(x)),
-  primavera: (x) => x.cat === 'Encima' && abrigo(tipoDe(x)) <= 4,
+  invierno: (x) => (x.cat === 'Encima' && abrigo(tb(x)) >= 4) || CALIENTE.includes(tb(x)) || ['botas-nieve', 'beanie', 'bufanda', 'guantes', 'termica', 'botas'].includes(tb(x)),
+  otono: (x) => CALIENTE.includes(tb(x)) || (x.cat === 'Encima' && abrigo(tb(x)) <= 5),
+  verano: (x) => NO_FRIO.includes(tb(x)) || FRESCO.includes(tb(x)),
+  primavera: (x) => x.cat === 'Encima' && abrigo(tb(x)) <= 4,
 };
 export function CambioTemporada({ items, onCambiar }) {
   const [hecho, setHecho] = useState(null);
