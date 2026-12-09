@@ -272,7 +272,7 @@ export function usoDe(ids, diario) {
 }
 
 // 🗂️ Estado de cada prenda: disponible, en lavandería, prestada o guardada por temporada
-export const ESTADOS = [['disponible', '✅ Disponible'], ['lavanderia', '🧺 En lavandería'], ['prestada', '🤝 Prestada'], ['guardada', '📦 Guardada (temporada)']];
+export const ESTADOS = [['disponible', '✅ Disponible'], ['lavanderia', '🧺 En lavandería'], ['prestada', '🤝 Prestada'], ['guardada', '📦 Guardada (temporada)'], ['arreglar', '🪡 Para arreglar'], ['salir', '📤 Para donar o vender']];
 export const disponibles = (items) => items.filter((x) => !x.estado || x.estado === 'disponible');
 
 // 👍👎 Lo que te gusta: cada voto suma o resta a las prendas y a la combinación de tipos
@@ -535,7 +535,7 @@ export function elegirAccesorios(accs, o, encima, ocasionK, climaK, extra = {}) 
 export function resumenArmario(items) {
   if (!items.length) return 'Todavía no tiene ropa guardada.';
   const por = {};
-  const EST = { lavanderia: ' (EN LAVANDERÍA, no sugerir)', prestada: ' (PRESTADA, no sugerir)', guardada: ' (GUARDADA por temporada, no sugerir)' };
+  const EST = { lavanderia: ' (EN LAVANDERÍA, no sugerir)', prestada: ' (PRESTADA, no sugerir)', guardada: ' (GUARDADA por temporada, no sugerir)', arreglar: ' (PARA ARREGLAR, no sugerir)', salir: ' (PARA DONAR O VENDER, no sugerir)' };
   items.forEach((x) => { (por[x.cat] = por[x.cat] || []).push(`${x.nombre || tipoDe(x)} ${x.color || ''}`.trim() + (EST[x.estado] || '')); });
   return Object.keys(por).map((c) => `${c}: ${por[c].join(', ')}`).join('. ');
 }

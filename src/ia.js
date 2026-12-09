@@ -278,6 +278,23 @@ export async function reconocerVarias(base64) {
   });
 }
 
+// ---------- Espejo con IA: revisa cómo te ves antes de salir ----------
+export async function revisarEspejo(base64, ctx) {
+  const texto =
+    'Eres un estilista amable, directo y honesto. La persona se tomó esta foto (en el espejo o selfie) antes de salir. ' + (ctx || '') +
+    ' Revisa con cuidado: si los colores combinan entre sí, si la ropa le queda bien (muy grande, muy apretada, muy larga), si algo está arrugado o mal acomodado (cuello, camisa por fuera o por dentro, ruedo, cordones), si va bien para la ocasión y el clima, y el peinado si se ve. ' +
+    'No comentes el cuerpo ni la cara de la persona, solo la ropa y la presentación. ' +
+    'Responde SOLO con JSON válido: {"nota":numero del 1 al 10,"resumen":"una frase corta","bien":["hasta 3 cosas que están bien"],"cambiar":["hasta 3 cambios concretos y fáciles, o lista vacía"]}. Frases cortas y sencillas, sin emojis.';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const l = (x) => (Array.isArray(x) ? x.map(String).filter(Boolean).slice(0, 3) : []);
+  return { nota: Math.max(1, Math.min(10, Math.round(Number(d.nota) || 7))), resumen: String(d.resumen || ''), bien: l(d.bien), cambiar: l(d.cambiar) };
+}
+
 // ---------- Recrear un look: qué lleva la persona de la foto ----------
 export async function analizarLook(base64) {
   const texto =

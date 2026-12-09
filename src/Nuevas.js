@@ -689,8 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.38';
+export const VERSION_NOVEDADES = '1.39';
 const NOVEDADES = [
+  ['Espejo con IA', 'En Hoy: tómate una foto antes de salir y la IA te da una nota del 1 al 10, lo que está bien y lo que puedes cambiar.'],
+  ['Bolso del día', 'En Hoy: la lista de lo que tienes que llevar según el clima y lo que vas a hacer (paraguas, guantes, cargador, ropa del gym...). Puedes agregar lo que siempre llevas.'],
+  ['Cuántas veces más la puedes usar', 'Abre cualquier prenda: una barra te dice cuántas veces más la puedes usar antes de lavarla, y un botón para marcarla como lavada.'],
+  ['Ropa que no usas', 'En Mi ropa: lo que no te pones hace meses. Decide si te la quedas, la arreglas, la donas o la vendes.'],
+  ['Colores para fotos', 'En Mi ropa: los colores de tu paleta que salen mejor en fotos y videollamadas, y tu ropa que sale mejor en cámara.'],
+  ['Mis tallas en la tienda', 'En Compras: escribe la marca y ves tu talla al instante, y si te queda justa, grande o chica.'],
   ['Varias prendas en una foto', 'Pon varias prendas sobre la cama, tómales una foto y la IA las reconoce, las recorta y las agrega todas. Está en "+" y en Mi ropa.'],
   ['Día de lavar', 'En Mi ropa: tu ropa sucia separada en cargas (blancos, oscuros, jeans, trabajo, delicados y colores), con cómo lavar y secar cada una.'],
   ['Planchar, arreglos y zapatos', 'Guías nuevas en Aprende: planchar una camisa paso a paso, coser un botón, ruedo sin coser, quitar bolitas, cierres trabados, y cuidado de zapatos en invierno (manchas de sal, tenis blancos, gamuza).'],

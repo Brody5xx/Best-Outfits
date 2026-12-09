@@ -3,6 +3,7 @@ import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, 
 import { Icono } from '../Iconos';
 import { RopaTrabajo, ocTrabajo } from '../RopaTrabajo';
 import { VariasEnFoto, DiaDeLavar } from '../Varias';
+import { BolsoDelDia, Espejo, RopaVieja, ColoresFoto, MisTallas } from '../Mas139';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
@@ -937,6 +938,30 @@ function TallasMarca() {
   );
 }
 
+// ---------- 🧺 Contador de usos antes de lavar ----------
+function ContadorLavado({ it, diario, lavado, onLavada }) {
+  const e = estadoLavado([it], diario, lavado)[0];
+  const a = useRef(new Animated.Value(0)).current;
+  const p = e ? Math.min(1, e.usos / e.lim) : 0;
+  useEffect(() => { a.setValue(0); Animated.timing(a, { toValue: p, duration: 700, useNativeDriver: false }).start(); }, [it && it.id, p]);
+  if (!e) return null;
+  const quedan = e.lim - e.usos;
+  const col = e.toca ? C.bad : quedan <= 1 ? C.accent : C.good;
+  return (
+    <View style={{ alignSelf: 'stretch', marginTop: 12, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.card }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <Text style={{ color: C.ink, fontWeight: '700' }}>{e.zapato ? 'Limpieza' : 'Lavado'}</Text>
+        <Text style={T.small}>{e.usos} de {e.lim} usos</Text>
+      </View>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: C.chip, marginTop: 6, overflow: 'hidden' }}>
+        <Animated.View style={{ height: 8, borderRadius: 4, backgroundColor: col, width: a.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+      </View>
+      <Text style={[T.small, { marginTop: 6, color: e.toca ? C.bad : C.ink }]}>{e.toca ? (e.zapato ? 'Ya toca limpiarlos.' : 'Ya toca lavarla.') : quedan === 1 ? 'La puedes usar 1 vez más sin lavarla.' : `La puedes usar ${quedan} veces más sin lavarla. Lavarla menos la hace durar más.`}</Text>
+      {e.usos > 0 ? <Button title={e.zapato ? 'Ya los limpié' : 'Ya la lavé'} kind="light" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); onLavada(); }} style={{ marginTop: 8 }} /> : null}
+    </View>
+  );
+}
+
 // ---------- Mis tallas ----------
 const CAMPOS = [['camisa', 'Camisa / polo', 'Ej: M'], ['pantalon', 'Pantalón (cintura x largo)', 'Ej: 32x30'], ['shorts', 'Shorts', 'Ej: 32'], ['zapatos', 'Zapatos', 'Ej: 10 US / 43 EU'], ['cinturon', 'Cinturón', 'Ej: 34'], ['blazer', 'Blazer / saco', 'Ej: 40R']];
 function Tallas() {
@@ -1404,6 +1429,8 @@ export default function Armario() {
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Borrar', style: 'destructive', onPress: async () => { const p = await leer('armario:papelera', []); await guardar('armario:papelera', [{ ...it, borrado: Date.now() }, ...p]); guardarLista(items.filter((x) => x.id !== it.id)); setVer(null); } },
   ]);
+  // 📦 Sacar varias prendas a la papelera (donadas o vendidas)
+  const sacarDelArmario = async (l) => { const p = await leer('armario:papelera', []); const ids = new Set(l.map((x) => x.id)); await guardar('armario:papelera', [...l.map((x) => ({ ...x, borrado: Date.now() })), ...p]); guardarLista(items.filter((x) => !ids.has(x.id))); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); };
   // 📋 Duplicar: misma prenda en otro color
   const duplicar = async (it) => {
     const id = Date.now().toString(36);
@@ -1432,6 +1459,11 @@ export default function Armario() {
   const [trabV, setTrabV] = useState(false);
   const [variasV, setVariasV] = useState(false);
   const [lavarV, setLavarV] = useState(false);
+  const [bolsoV, setBolsoV] = useState(false);
+  const [espejoV, setEspejoV] = useState(false);
+  const [viejaV, setViejaV] = useState(false);
+  const [fotoCV, setFotoCV] = useState(false);
+  const [tallasV, setTallasV] = useState(false);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
@@ -1515,10 +1547,10 @@ export default function Armario() {
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <MenuArmario secciones={[
-          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
-          { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
+          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+          { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
-          { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)]] },
+          { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => setTallasV(true)]] },
         ]} />
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
         {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
@@ -1611,6 +1643,7 @@ export default function Armario() {
                   style={{ flex: 1, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 6, paddingHorizontal: 10, color: C.ink }} />
               </View>
               {Number(ver.precio) > 0 ? (() => { const usos = diario.filter((d) => d.ids.includes(ver.id)).length; const pu = Number(ver.precio) / Math.max(1, usos); return <Text style={[T.small, { alignSelf: 'stretch', marginTop: 6, color: pu <= 5 ? C.good : C.ink }]}>Costo por uso: ${pu.toFixed(2)} ({usos} {usos === 1 ? 'uso' : 'usos'}). {usos < 3 ? 'Úsala más para que valga la pena.' : pu <= 5 ? 'Ya valió la pena.' : 'Va bajando cada vez que la usas.'}</Text>; })() : null}
+              <ContadorLavado it={ver} diario={diario} lavado={lavadoMap} onLavada={() => marcarLavado([ver.id]).then(setLavadoMap)} />
               {cuidadoDe(ver) ? <Text style={[T.small, { marginTop: 10, alignSelf: 'stretch' }]}>{cuidadoDe(ver)}</Text> : null}
               <EtiquetaPrenda it={ver} onGuardar={(n) => { setVer(n); agregar(n, true); }} />
               {['Arriba', 'Abajo', 'Zapatos', 'Encima'].includes(ver.cat) ? <Button title="🎨 Pruébalo en otro color" kind="light" onPress={() => setProbar(ver)} style={{ marginTop: 8, alignSelf: 'stretch' }} /> : null}
@@ -1634,7 +1667,12 @@ export default function Armario() {
 
       <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} onVarias={() => setVariasV(true)} />
       <VariasEnFoto visible={variasV} onClose={() => setVariasV(false)} onAgregar={(l) => guardarLista([...l, ...items])} />
-      <DiaDeLavar visible={lavarV} onClose={() => setLavarV(false)} items={items} onCambiar={cambiarPrenda} />
+      <DiaDeLavar visible={lavarV} onClose={() => { setLavarV(false); leerLavado().then(setLavadoMap); }} items={items} onCambiar={cambiarPrenda} />
+      <BolsoDelDia visible={bolsoV} onClose={() => setBolsoV(false)} items={items} />
+      <Espejo visible={espejoV} onClose={() => setEspejoV(false)} />
+      <RopaVieja visible={viejaV} onClose={() => setViejaV(false)} items={items} onCambiar={cambiarPrenda} onSacar={sacarDelArmario} />
+      <ColoresFoto visible={fotoCV} onClose={() => setFotoCV(false)} items={items} />
+      <MisTallas visible={tallasV} onClose={() => setTallasV(false)} />
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
       <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { guardarLista([it, ...items]); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); }} />
       <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />

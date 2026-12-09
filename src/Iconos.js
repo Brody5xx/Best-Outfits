@@ -17,6 +17,11 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'guardar': d = [<Path key="a" d="M5 4h11l3 3v13H5z" {...s} />, <Path key="b" d="M8 4v5h7V4M8 20v-6h8v6" {...s} />]; break;
     case 'lavar': d = [<Rect key="a" x="4" y="3" width="16" height="18" rx="2" {...s} />, <Circle key="b" cx="12" cy="13" r="4.5" {...s} />, <Path key="c" d="M9.5 13.5q1.25-1.5 2.5 0t2.5 0" {...s} />, <Path key="d" d="M7 6.5h4" {...s} />]; break;
     case 'varias': d = [<Rect key="a" x="3" y="6" width="18" height="14" rx="2" {...s} />, <Path key="b" d="M7 6V4h10v2M8 11l2 2-2 2M16 11l-2 2 2 2" {...s} />]; break;
+    case 'bolso': d = [<Rect key="a" x="4" y="8" width="16" height="12" rx="2.5" {...s} />, <Path key="b" d="M9 8V6a3 3 0 0 1 6 0v2M4 13h16" {...s} />]; break;
+    case 'espejo2': d = [<Rect key="a" x="6" y="3" width="12" height="16" rx="6" {...s} />, <Path key="b" d="M9 9l3-3M10 12l5-5M12 19v2M9 21h6" {...s} />]; break;
+    case 'vieja': d = [<Path key="a" d="M4 7h16l-1.5 13h-13z" {...s} />, <Path key="b" d="M9 7V5h6v2M10 11l4 4M14 11l-4 4" {...s} />]; break;
+    case 'fotoc': d = [<Rect key="a" x="3" y="7" width="18" height="13" rx="2" {...s} />, <Path key="b" d="M8 7l1.5-3h5L16 7" {...s} />, <Circle key="c" cx="12" cy="13.5" r="3.5" {...s} />]; break;
+    case 'tallas': d = [<Path key="a" d="M3 9h18v7H3z" {...s} />, <Path key="b" d="M7 9v3M11 9v4M15 9v3M19 9v4" {...s} />]; break;
     case 'trabajo': d = [<Path key="a" d="M4 14a8 8 0 0 1 16 0" {...s} />, <Path key="b" d="M2.5 14h19v2.5h-19z" {...s} />, <Path key="c" d="M10 6.2V4h4v2.2M12 6v8" {...s} />]; break;
     case 'sorpresa': d = [<Rect key="a" x="4" y="9" width="16" height="11" rx="1.5" {...s} />, <Path key="b" d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" {...s} />]; break;
     case 'mano': d = [<Path key="a" d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 13" {...s} />]; break;
