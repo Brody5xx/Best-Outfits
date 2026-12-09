@@ -689,10 +689,11 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.34';
+export const VERSION_NOVEDADES = '1.35';
 const NOVEDADES = [
-  ['61 ocasiones', 'En "¿Qué me pongo hoy?" toca "Más ocasiones": entrevista, boda de día o de noche, funeral, discoteca, playa, avión, senderismo, correr y muchas más, con buscador.'],
-  ['Con tu ropa', 'En las guías de frío, calor y lluvia te digo qué tienes y qué te falta capa por capa, y te armo el outfit paso a paso con tu propia ropa.'],
+  ['6 guías prácticas', 'En Aprende › "Guías y trucos": trabajo afuera en el frío, trucos de estilo, quitar manchas, según tu cuerpo, organizar el clóset y comprar en internet.'],
+  ['Trucos paso a paso', 'Nudo de corbata, arremangar la camisa, meter la camisa para que no se salga, doblar el ruedo del jean y cordones planos, con dibujos animados.'],
+  ['¿Qué talla pido?', 'Guarda tus medidas una vez y toma una captura de la tabla de tallas de cualquier tienda: la IA te dice qué talla pedir.'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);

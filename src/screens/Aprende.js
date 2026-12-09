@@ -7,7 +7,8 @@ import { LECCIONES, COL, AJUSTE, CUIDADO } from '../data';
 import { anotar } from '../logros';
 import { TIPOS } from '../armario';
 import { setPantalla } from '../contexto';
-import { GuiasEspeciales, FichaPrenda, textoGuias } from '../Clases';
+import { FichaPrenda, textoGuias } from '../Clases';
+import { TodasLasGuias, textoPracticas } from '../Practicas';
 
 function Ejemplo({ e, delay, solo }) {
   return (
@@ -106,7 +107,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
   useEffect(() => { anotar({ clases: { add: i } }); }, [i]);
   useEffect(() => {
     if (seccion === 'ajuste') setPantalla('Aprende › Cómo te debe quedar la ropa', AJUSTE.map((a) => a.prenda + ': ' + a.puntos.join(' ')).join(' | '));
-    else if (seccion === 'capas') setPantalla('Aprende › Guías', textoGuias + ' Regla de 3 capas: base térmica pegada al cuerpo (no algodón con mucho frío), capa media que guarda el calor (suéter, polar), capa exterior que corta viento y nieve (parka, puffer, abrigo). Más gorro, bufanda, guantes, pantalón térmico, medias de lana y botas impermeables. Según sensación térmica: 10-15° capa ligera; 3-10° base+suéter+abrigo mediano; -5 a 3° térmica+suéter grueso+parka+gorro, bufanda, guantes; menos de -5° todo + pantalón térmico y botas de nieve.');
+    else if (seccion === 'capas') setPantalla('Aprende › Guías', textoGuias + ' ' + textoPracticas + ' Regla de 3 capas: base térmica pegada al cuerpo (no algodón con mucho frío), capa media que guarda el calor (suéter, polar), capa exterior que corta viento y nieve (parka, puffer, abrigo). Más gorro, bufanda, guantes, pantalón térmico, medias de lana y botas impermeables. Según sensación térmica: 10-15° capa ligera; 3-10° base+suéter+abrigo mediano; -5 a 3° térmica+suéter grueso+parka+gorro, bufanda, guantes; menos de -5° todo + pantalón térmico y botas de nieve.');
     else if (seccion === 'cuidado') setPantalla('Aprende › Cuidado de la ropa', CUIDADO.map((c) => c.t + ': ' + c.pasos.join(' ')).join(' | '));
     else { const L2 = LECCIONES[i]; setPantalla(`Aprende › Clase ${i + 1}: ${L2.titulo}`, `${L2.nino} Ejemplos: ${L2.ejemplos.map((e) => (e.ok ? 'Así sí: ' : 'Así no: ') + e.texto).join(' ')} Pasos: ${L2.pasos.join(' ')}`); }
   }, [i, seccion]);
@@ -137,9 +138,9 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
         <Chip label="📚 Clases" active={seccion === 'clases'} onPress={() => setSeccion('clases')} />
         <Chip label="📐 Cómo te debe quedar" active={seccion === 'ajuste'} onPress={() => setSeccion('ajuste')} />
         <Chip label="🧼 Cuidado de la ropa" active={seccion === 'cuidado'} onPress={() => setSeccion('cuidado')} />
-        <Chip label="Guías: frío, calor, lluvia y más" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
+        <Chip label="Guías y trucos (11)" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
       </View>
-      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <GuiasEspeciales /> : (<>
+      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <TodasLasGuias /> : (<>
       <Text style={[T.h1, { marginTop: 4 }]}>Clase {i + 1} de {LECCIONES.length}</Text>
 
       <View style={{ flexDirection: 'row', gap: 5, marginTop: 12 }}>

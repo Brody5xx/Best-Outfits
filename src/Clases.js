@@ -59,7 +59,7 @@ function Tabla({ titulo, sub, items }) {
     </>
   );
 }
-function AsiSiNo({ titulo = 'Así sí, así no', pares }) {
+export function AsiSiNo({ titulo = 'Así sí, así no', pares }) {
   return (
     <>
       <FadeIn delay={200}><Text style={[T.h2, { marginTop: 20 }]}>{titulo}</Text></FadeIn>
@@ -80,7 +80,7 @@ function AsiSiNo({ titulo = 'Así sí, así no', pares }) {
     </>
   );
 }
-function Consejos({ l }) {
+export function Consejos({ l }) {
   return (
     <>
       <FadeIn delay={240}><Text style={[T.h2, { marginTop: 20 }]}>Consejos</Text></FadeIn>
@@ -93,7 +93,7 @@ function Consejos({ l }) {
     </>
   );
 }
-function Pregunta({ q, i }) {
+export function Pregunta({ q, i }) {
   const [r, setR] = useState(null);
   const elegir = (k) => { if (r != null) return; setR(k); Haptics.notificationAsync(k === q.c ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {}); };
   return (
@@ -104,7 +104,7 @@ function Pregunta({ q, i }) {
     </FadeIn>
   );
 }
-function Leccion({ L }) {
+export function Leccion({ L }) {
   return (
     <View>
       <FadeIn><Text style={[T.h1, { marginTop: 4 }]}>{L.titulo}</Text></FadeIn>
@@ -237,7 +237,15 @@ const ERRORES = () => ({
 });
 
 // ---------- Menú de guías ----------
-const GUIAS = [['frio', 'Frío y capas'], ['calor', 'Calor'], ['lluvia', 'Lluvia'], ['codigos', 'Códigos de vestimenta'], ['errores', 'Errores comunes']];
+export const GUIAS = [['frio', 'Frío y capas'], ['calor', 'Calor'], ['lluvia', 'Lluvia'], ['codigos', 'Códigos de vestimenta'], ['errores', 'Errores comunes']];
+export function ContenidoGuia({ k }) {
+  return (
+    <View>
+      {['frio', 'calor', 'lluvia'].includes(k) ? <TuKit clima={k} /> : null}
+      {k === 'frio' ? <CapasFrio /> : <Leccion L={{ calor: CALOR, lluvia: LLUVIA, codigos: CODIGOS, errores: ERRORES }[k]()} />}
+    </View>
+  );
+}
 export const _LECCIONES = { CALOR, LLUVIA, CODIGOS, ERRORES, ropaFicha };
 export function GuiasEspeciales() {
   const [g2, setG2] = useState('frio');
@@ -381,6 +389,15 @@ const KIT = {
     { capa: 'Pies', tipos: ['alpargatas', 'nauticos', 'sandalias', 'tenis', 'slides', 'mocasines'], cat: 'Zapatos', compra: 'Alpargatas o náuticos', tipoC: 'alpargatas' },
     { capa: 'Sol', tipos: ['gafas', 'gorra', 'sombrero', 'bucket'], cat: 'Accesorio', compra: 'Gafas de sol y gorra o sombrero', tipoC: 'gafas' },
   ] },
+  trabajo: { temp: -1, oc: 'trabajo-campo', estacion: 'invierno', hex: '#3A3A3A', filas: [
+    { capa: 'Capa 1 · Térmica', tipos: ['termica', 'waffle', 'franelilla', 'manga-larga'], cat: 'Arriba', compra: 'Camiseta térmica (2 o 3 para cambiar)', tipoC: 'termica' },
+    { capa: 'Capa 2 · Media resistente', tipos: ['franela', 'hoodie', 'zip-hoodie', 'crewneck', 'sueter', 'quarterzip', 'camisa-jean'], cat: 'Arriba', compra: 'Camisa de franela gruesa o sudadera', tipoC: 'franela' },
+    { capa: 'Capa 3 · Chaqueta de trabajo', tipos: ['utility', 'parka', 'puffer', 'chaqueta-jean', 'sherpa', 'chaleco-puffer', 'impermeable', 'shacket'], cat: 'Encima', compra: 'Chaqueta de trabajo acolchada (resistente y con bolsillos)', tipoC: 'utility' },
+    { capa: 'Manos', tipos: ['guantes'], cat: 'Accesorio', compra: 'Guantes de trabajo con forro (que te dejen agarrar cosas)', tipoC: 'guantes' },
+    { capa: 'Cabeza', tipos: ['beanie'], cat: 'Accesorio', compra: 'Gorro de lana que quepa bajo el casco', tipoC: 'beanie' },
+    { capa: 'Piernas', tipos: ['carpenter', 'cargo', 'jeans', 'jeans-bootcut', 'pantalon-lana'], cat: 'Abajo', compra: 'Pantalón de trabajo resistente (carpintero o cargo) y uno térmico para debajo', tipoC: 'carpenter' },
+    { capa: 'Pies', tipos: ['botas-trabajo', 'botas-cordones', 'botas', 'botas-nieve'], cat: 'Zapatos', compra: 'Botas de seguridad impermeables con suela antideslizante', tipoC: 'botas-trabajo' },
+  ] },
   lluvia: { temp: 9, estacion: undefined, lluvia: true, hex: '#2F3A2A', filas: [
     { capa: 'Exterior que no deje pasar el agua', tipos: ['impermeable', 'trench', 'parka', 'cortavientos', 'puffer'], cat: 'Encima', compra: 'Impermeable con capucha o gabardina', tipoC: 'impermeable' },
     { capa: 'Pies que aguanten el agua', tipos: ['botas', 'botas-trabajo', 'botas-cordones', 'botas-nieve', 'chukka', 'botines', 'botas-altas'], cat: 'Zapatos', compra: 'Botas de cuero o de goma', tipoC: 'botas', sinGamuza: true },
@@ -399,7 +416,7 @@ export function TuKit({ clima }) {
   const disp = disponibles(items);
   const filas = K.filas.map((f) => ({ ...f, tengo: disp.filter((x) => x.cat === f.cat && f.tipos.includes(tipoDe(x)) && !(f.sinGamuza && x.tela === 'gamuza') && !(f.oscuro && luz(x.hex) > 50)) }));
   const faltan = filas.filter((f) => !f.tengo.length);
-  const o = items.length >= 3 ? queMePongo(items, clima === 'calor' ? 'casual' : 'casual', null, {}, diario, { temp: K.temp, lluvia: !!K.lluvia, estacion: K.estacion, _v: vuelta }) : null;
+  const o = items.length >= 3 ? queMePongo(items, K.oc || 'casual', null, {}, diario, { temp: K.temp, lluvia: !!K.lluvia, estacion: K.estacion, _v: vuelta }) : null;
   const orden = o ? [
     ...(o.capas || [{ it: o.piezas.find((p) => p.cat === 'Arriba'), capa: 'Encima' }]).filter((c) => c.it),
     ...o.piezas.filter((p) => p.cat === 'Abajo' && !(o.capas || []).some((c) => c.it.id === p.id)).map((it) => ({ it, capa: 'Abajo' })),
@@ -438,7 +455,7 @@ export function TuKit({ clima }) {
       </FadeIn>
       {o ? (
         <FadeIn key={vuelta} style={[card, { padding: 14, marginTop: 12 }]}>
-          <Text style={T.label}>Tu outfit {clima === 'frio' ? 'para el frío' : clima === 'calor' ? 'para el calor' : 'para la lluvia'}, paso a paso</Text>
+          <Text style={T.label}>Tu outfit {({ frio: 'para el frío', calor: 'para el calor', lluvia: 'para la lluvia', trabajo: 'para trabajar afuera' })[clima]}, paso a paso</Text>
           <View style={{ alignItems: 'center', marginTop: 8 }}><Muneco ropa={o.ropa} height={260} /></View>
           {orden.map((c, i) => (
             <FadeIn key={c.it.id + i} delay={i * 90} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 }}>

@@ -452,6 +452,20 @@ async function traducirLote(lista) {
 setTraductor(traducirLote);
 
 // ---------- 🏷️ Leer la etiqueta de lavado ----------
+// 📏 Lee la tabla de tallas de una tienda (foto o captura) y dice qué talla pedir con tus medidas
+export async function leerTablaTallas(base64, medidas, que) {
+  const m = Object.entries(medidas || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(', ');
+  const texto =
+    'Es una foto o captura de la TABLA DE TALLAS de una tienda de ropa. Léela con cuidado (fíjate si está en centímetros o pulgadas y convierte si hace falta: 1 pulgada = 2.54 cm). ' +
+    `Las medidas de la persona son: ${m || 'no tiene medidas guardadas'}. ` + (que ? `La prenda que quiere comprar: ${que}. ` : '') +
+    'Dime qué talla debe pedir. Si queda entre dos tallas, di cuál y por qué (para prendas ajustadas la más grande; para oversize, su talla normal). ' +
+    'Responde SOLO JSON válido: {"talla":"la talla (ej. M, 32x30, 42)","explicacion":"2 o 3 frases simples en español que expliquen con qué medida coincidió","dudas":"si falta alguna medida para estar seguro, cuál; si no, vacío"}';
+  const t = await preguntar([{ type: 'text', text: texto }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } }]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  return { talla: String(d.talla || ''), explicacion: String(d.explicacion || ''), dudas: String(d.dudas || '') };
+}
+
 export async function leerEtiqueta(base64) {
   const texto =
     'Es una foto de la ETIQUETA de una prenda de ropa (símbolos de lavado y composición). Lee los símbolos internacionales de cuidado y el texto. ' +

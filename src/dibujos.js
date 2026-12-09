@@ -666,6 +666,7 @@ function munecoBase(ropa0) {
   const aw = ab.ancho || 0;
   out.push(['path', { d: `M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, fill: ab.hex, stroke: ps, strokeWidth: 1.5, strokeLinejoin: 'round' }]);
   out.push(...patron(`M39 ${cintura} L81 ${cintura} Q83.5 ${cintura + 26} ${82 + aw} ${fin} L62 ${fin} L60.5 160 Q60 157 59.5 160 L58 ${fin} L${38 - aw} ${fin} Q36.5 ${cintura + 26} 39 ${cintura} Z`, ab.hex, ab.est, ab.tela || (ab.tipo === 'jeans' ? 'mezclilla' : undefined), [30, cintura, 90, fin]));
+  if (ropa.ruedo && fin > 200) out.push(R(39 - aw, fin - 7, 20 + aw, 7, luzColor(ab.hex, 0.12), { stroke: ps, strokeWidth: 1, rx: 1 }), R(61, fin - 7, 21 + aw, 7, luzColor(ab.hex, 0.12), { stroke: ps, strokeWidth: 1, rx: 1 }));
   // bragueta, bolsillos y arrugas en la rodilla y el ruedo (de espalda: bolsillos de atrás)
   if (ESPALDA) out.push(R(44, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }), R(65, cintura + 6, 11, 12, 'none', { stroke: ps, strokeWidth: 0.9, rx: 1.5 }));
   else out.push(L(`M60 ${cintura + 2} L60 ${cintura + 16}`, ps, 0.9), L(`M42.5 ${cintura + 2} Q46.5 ${cintura + 8} 41.2 ${cintura + 15} M77.5 ${cintura + 2} Q73.5 ${cintura + 8} 78.8 ${cintura + 15}`, ps, 0.9));
@@ -785,7 +786,7 @@ function munecoBase(ropa0) {
   if (!vestido) {
   // camisa / camiseta
   const largaA = (MANGA_LARGA.includes(a.tipo) || a.mangaLarga) && !a.corta;
-  const manga = a.sinMangas ? 60 : largaA ? (ropa.mangaLarga ? 156 : 140) : a.tipo === 'lino' && !a.corta ? 112 : ropa.ajuste === 'grande' ? 100 : 84;
+  const manga = a.sinMangas ? 60 : largaA && ropa.arremangada ? 108 : largaA ? (ropa.mangaLarga ? 156 : 140) : a.tipo === 'lino' && !a.corta ? 112 : ropa.ajuste === 'grande' ? 100 : 84;
   const as = borde(a.hex);
   const dx = (ropa.ajuste === 'grande' ? 8 : ropa.ajuste === 'apretado' ? -3 : 0) + (PERFIL.cuerpo === 'robusto' ? 4 : PERFIL.cuerpo === 'delgado' ? -2 : PERFIL.cuerpo === 'atletico' ? 3 : 0);
   const h2 = a.crop ? 120 : ropa.ajuste === 'grande' && !dentro ? hem + 16 : hem;
@@ -799,6 +800,7 @@ function munecoBase(ropa0) {
   out.push(...torso(a.hex, as, dx, manga, h2, !!a.sinMangas));
   { const td = torsoD(dx, manga, h2, !!a.sinMangas); out.push(...patron([td.body, ...td.mangas].join(' '), a.hex, a.est, a.tela, [20 - dx, 46, 100 + dx, Math.max(h2, manga) + 2])); }
   if (manga > 110 && !a.sinMangas) out.push(L(`M${86 + dx} 100 Q${90.5 + dx} 103 ${95.5 + dx} 99 M${34 - dx} 100 Q${29.5 - dx} 103 ${24.5 - dx} 99`, sombra(a.hex, 0.22), 0.9));
+  if (ropa.arremangada && largaA) out.push(R(84 + dx, manga - 7, 12.6, 7, sombra(a.hex, 0.07), { rx: 2, stroke: as, strokeWidth: 1 }), R(23.4 - dx, manga - 7, 12.6, 7, sombra(a.hex, 0.07), { rx: 2, stroke: as, strokeWidth: 1 }), L(`M${84.5 + dx} ${manga - 3.5} L${96.5 + dx} ${manga - 3.5} M${23.6 - dx} ${manga - 3.5} L${35.6 - dx} ${manga - 3.5}`, sombra(a.hex, 0.2), 0.7));
   if (!a.sinMangas) out.push(L(`M${79 + dx} 64 Q${75.5 + dx} 69 ${77 + dx} 76 M${41 - dx} 64 Q${44.5 - dx} 69 ${43 - dx} 76`, sombra(a.hex, 0.2), 0.8));
   if (ropa.ajuste === 'apretado') out.push(L('M44 70 L50 76 M76 70 L70 76 M46 100 L54 104 M74 100 L66 104', as, 1.2));
   if (ropa.ajuste === 'grande') out.push(L(`M44 ${h2 - 30} Q50 ${h2 - 20} 46 ${h2 - 8} M76 ${h2 - 30} Q70 ${h2 - 20} 74 ${h2 - 8}`, as, 1));
