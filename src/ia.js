@@ -258,6 +258,26 @@ export async function reconocerPrenda(base64, opciones = {}) {
   return { tipo: String(d.tipo || '').toLowerCase().split(' ')[0], nombre: String(d.nombre || ''), estampado: String(d.estampado || ''), tela: String(d.tela || '').toLowerCase(), fit: String(d.fit || '').toLowerCase().split(' ')[0], colores: unicos, papel };
 }
 
+// ---------- Varias prendas en una sola foto (por ejemplo, ropa sobre la cama) ----------
+export async function reconocerVarias(base64) {
+  const texto =
+    'En la foto hay VARIAS prendas de ropa, zapatos o accesorios (por ejemplo, sobre una cama o el piso). Encuentra CADA prenda por separado (máximo 12). ' +
+    'Para cada una da su tipo, un nombre corto en español, su color REAL principal en hex (corrige la luz), su estampado y una caja que la encierre en la foto. ' +
+    'La caja va en fracciones de 0 a 1 de la imagen: [x, y, ancho, alto], donde x,y es la esquina de arriba a la izquierda. Que la caja incluya la prenda completa con un poco de margen. ' +
+    'Responde SOLO JSON válido: {"prendas":[{"tipo":"uno de: ' + TIPOS_IA() + '","nombre":"...","hex":"#RRGGBB","estampado":"liso | rayas | rayas-v | cuadros | puntos | flores | camuflaje | logo | estampado","caja":[0.1,0.2,0.3,0.4]}]}';
+  const t = await preguntar([{ type: 'text', text: texto }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } }]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const lim = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+  return (Array.isArray(d.prendas) ? d.prendas : []).filter((p) => /^#[0-9a-f]{6}$/i.test(p.hex || '') && Array.isArray(p.caja) && p.caja.length === 4).map((p) => {
+    const c = colorCercano(p.hex);
+    let [x, y, w, h] = p.caja.map(lim);
+    if (x + w > 1) w = 1 - x;
+    if (y + h > 1) h = 1 - y;
+    return { tipo: String(p.tipo || '').toLowerCase().split(' ')[0], nombre: String(p.nombre || ''), hex: c ? c.hex : p.hex, color: c ? c.name : '', other: c?.tipo === 'evitar', estampado: String(p.estampado || 'liso'), caja: [x, y, Math.max(0.05, w), Math.max(0.05, h)] };
+  });
+}
+
 // ---------- Recrear un look: qué lleva la persona de la foto ----------
 export async function analizarLook(base64) {
   const texto =

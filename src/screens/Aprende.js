@@ -138,7 +138,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
         <Chip label="📚 Clases" active={seccion === 'clases'} onPress={() => setSeccion('clases')} />
         <Chip label="📐 Cómo te debe quedar" active={seccion === 'ajuste'} onPress={() => setSeccion('ajuste')} />
         <Chip label="🧼 Cuidado de la ropa" active={seccion === 'cuidado'} onPress={() => setSeccion('cuidado')} />
-        <Chip label="Guías y trucos (11)" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
+        <Chip label="Guías y trucos (14)" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
       </View>
       {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <TodasLasGuias /> : (<>
       <Text style={[T.h1, { marginTop: 4 }]}>Clase {i + 1} de {LECCIONES.length}</Text>

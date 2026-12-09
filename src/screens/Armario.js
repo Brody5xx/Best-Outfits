@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Image, Modal, Pressable, ScrollView, TextInput, View, Dimensions, Text as RNText } from 'react-native';
 import { Icono } from '../Iconos';
 import { RopaTrabajo, ocTrabajo } from '../RopaTrabajo';
+import { VariasEnFoto, DiaDeLavar } from '../Varias';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { leerYo, getYo, trabajoDe } from '../yo';
@@ -63,7 +64,7 @@ export function Foto({ it, w, h, r = 12, zoom = true }) {
 // ---------- Agregar prenda (con IA que la reconoce) ----------
 const ESTAMPADOS = [['liso', 'Liso'], ['rayas', 'Rayas'], ['rayas-v', 'Rayas verticales'], ['cuadros', 'Cuadros'], ['puntos', 'Puntos'], ['flores', 'Flores'], ['camuflaje', 'Camuflaje'], ['logo', 'Con logo'], ['estampado', 'Otro estampado']];
 const TELAS = [['algodon', 'Algodón'], ['mezclilla', 'Mezclilla'], ['lana', 'Lana'], ['punto', 'Punto'], ['lino', 'Lino'], ['cuero', 'Cuero'], ['gamuza', 'Gamuza'], ['satin', 'Satín / seda'], ['sintetica', 'Sintética']];
-function Hoja({ visible, onClose, onSave, editar }) {
+function Hoja({ visible, onClose, onSave, editar, onVarias }) {
   const [uri, setUri] = useState(null);
   const [cat, setCat] = useState('Arriba');
   const [tipo, setTipo] = useState('camiseta');
@@ -214,6 +215,7 @@ function Hoja({ visible, onClose, onSave, editar }) {
             </View>
           )}
           {!uri && !editar ? <Button title="Agregar varias de la galería" kind="light" onPress={() => foto('varias')} style={{ marginTop: 8 }} /> : null}
+          {!uri && !editar && onVarias ? <Button title="Varias prendas en una sola foto (con IA)" kind="light" onPress={() => { onClose(); setTimeout(onVarias, 300); }} style={{ marginTop: 8 }} /> : null}
           {!editar ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
               <Chip label={sinFondo ? '✂️ Quitar fondo: Sí' : '✂️ Quitar fondo: No'} active={sinFondo} onPress={() => opc('sinFondo', !sinFondo)} />
@@ -1428,6 +1430,8 @@ export default function Armario() {
   const [calV, setCalV] = useState(false);
   const [perfV, setPerfV] = useState(false);
   const [trabV, setTrabV] = useState(false);
+  const [variasV, setVariasV] = useState(false);
+  const [lavarV, setLavarV] = useState(false);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
@@ -1512,7 +1516,7 @@ export default function Armario() {
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <MenuArmario secciones={[
           { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
-          { k: 'ropa', t: 'Mi ropa', l: [['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
+          { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
           { k: 'compras', t: 'Compras', l: [['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)]] },
         ]} />
@@ -1628,7 +1632,9 @@ export default function Armario() {
         </View>
       </Modal>
 
-      <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} />
+      <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} onVarias={() => setVariasV(true)} />
+      <VariasEnFoto visible={variasV} onClose={() => setVariasV(false)} onAgregar={(l) => guardarLista([...l, ...items])} />
+      <DiaDeLavar visible={lavarV} onClose={() => setLavarV(false)} items={items} onCambiar={cambiarPrenda} />
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
       <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { guardarLista([it, ...items]); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); }} />
       <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />

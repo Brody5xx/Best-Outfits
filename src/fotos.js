@@ -30,6 +30,18 @@ export async function achicar(uri, ancho = 720, base64 = false) {
   return img.saveAsync({ compress: 0.7, format: SaveFormat.JPEG, base64 });
 }
 
+// ✂️ Recorta un pedazo de la foto. caja = [x, y, ancho, alto] en fracciones de 0 a 1
+export async function recortar(uri, caja, ancho = 720) {
+  const img0 = await ImageManipulator.manipulate(uri).renderAsync();
+  const W = img0.width, H = img0.height;
+  const [x, y, w, h] = caja;
+  const ctx = ImageManipulator.manipulate(uri);
+  ctx.crop({ originX: Math.round(x * W), originY: Math.round(y * H), width: Math.max(10, Math.round(w * W)), height: Math.max(10, Math.round(h * H)) });
+  ctx.resize({ width: ancho });
+  const img = await ctx.renderAsync();
+  return img.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+}
+
 // Guarda la foto para siempre dentro de la app (carpeta "armario")
 // ⚡ Miniatura para que el armario cargue rápido
 export const miniDe = (uri) => (uri ? uri.replace(/(\.(jpg|jpeg|png))$/i, '-t$1') : uri);

@@ -689,10 +689,11 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.37';
+export const VERSION_NOVEDADES = '1.38';
 const NOVEDADES = [
-  ['Uniforme / ropa de trabajo', 'Marca las prendas de tu uniforme (al agregarlas, en la prenda o en "Mi ropa de trabajo"). Hay un filtro nuevo "Ropa de trabajo" en el armario.'],
-  ['Vestirme para trabajar', 'En el menú Hoy, "Ropa de trabajo": eliges el clima (hoy, frío, mucho frío, calor, lluvia o nieve) y te arma el outfit con tu uniforme, por capas y en orden, y te dice qué te falta.'],
+  ['Varias prendas en una foto', 'Pon varias prendas sobre la cama, tómales una foto y la IA las reconoce, las recorta y las agrega todas. Está en "+" y en Mi ropa.'],
+  ['Día de lavar', 'En Mi ropa: tu ropa sucia separada en cargas (blancos, oscuros, jeans, trabajo, delicados y colores), con cómo lavar y secar cada una.'],
+  ['Planchar, arreglos y zapatos', 'Guías nuevas en Aprende: planchar una camisa paso a paso, coser un botón, ruedo sin coser, quitar bolitas, cierres trabados, y cuidado de zapatos en invierno (manchas de sal, tenis blancos, gamuza).'],
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);

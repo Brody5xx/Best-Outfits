@@ -361,6 +361,148 @@ function ComprarOnline() {
   );
 }
 
+// ---------- Lista de temas con pasos (reutilizable) ----------
+function ListaTemas({ titulo, intro, temas, Dibujo }) {
+  const [k, setK] = useState(0);
+  const M = temas[k];
+  return (
+    <View>
+      <FadeIn><Text style={[T.h1, { marginTop: 4 }]}>{titulo}</Text></FadeIn>
+      <FadeIn delay={60} style={[card, { padding: 14, marginTop: 10, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={T.body}>{intro}</Text></FadeIn>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>{temas.map((x, i) => <Chip key={x.k} label={x.k} active={k === i} onPress={() => { Haptics.selectionAsync().catch(() => {}); setK(i); }} />)}</View>
+      {M.Dibujo ? <PasosDibujo key={'d' + k} titulo={M.k} Dibujo={M.Dibujo} pasos={M.pasos.map((d) => ({ d }))} /> : (
+        <FadeIn key={k} style={[card, { padding: 14, marginTop: 8 }]}>
+          <Text style={T.h3}>{M.k}</Text>
+          {M.necesitas ? <Text style={[T.small, { marginTop: 4 }]}>Necesitas: {M.necesitas}</Text> : null}
+          {M.pasos.map((p, i) => (
+            <FadeIn key={i} delay={i * 80} style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700', fontSize: 13 }}>{i + 1}</Text></View>
+              <Text style={[T.body, { flex: 1 }]}>{p}</Text>
+            </FadeIn>
+          ))}
+          {M.no ? <Text style={[T.body, { marginTop: 12, color: C.bad, fontWeight: '600' }]}>{M.no}</Text> : null}
+        </FadeIn>
+      )}
+      {M.Dibujo && M.necesitas ? <Text style={[T.small, { marginTop: 6 }]}>Necesitas: {M.necesitas}</Text> : null}
+      {M.Dibujo && M.no ? <Text style={[T.body, { marginTop: 8, color: C.bad, fontWeight: '600' }]}>{M.no}</Text> : null}
+    </View>
+  );
+}
+
+// 👔 Planchar una camisa: se resalta la parte que toca
+function DibujoPlanchar({ paso, pulso }) {
+  const base = '#E9EEF5', on = C.accent, s = '#9AA6B4';
+  const partes = {
+    cuello: 'M40 14 L50 22 L60 14 L62 8 L50 12 L38 8 Z',
+    punos: 'M8 84 L20 86 L19 94 L7 92 Z M92 84 L80 86 L81 94 L93 92 Z',
+    mangas: 'M28 18 L12 30 L8 84 L20 86 L28 44 Z M72 18 L88 30 L92 84 L80 86 L72 44 Z',
+    espalda: 'M30 18 L70 18 L72 44 L72 104 L28 104 L28 44 Z',
+    frente: 'M30 18 L48 22 L48 104 L28 104 L28 44 Z M70 18 L52 22 L52 104 L72 104 L72 44 Z',
+  };
+  const orden = ['cuello', 'punos', 'mangas', 'espalda', 'frente', null];
+  const act = orden[paso];
+  return (
+    <Svg width={200} height={230} viewBox="0 0 100 115">
+      {Object.entries(partes).map(([k, d]) => <Path key={k} d={d} fill={act === k ? on : base} opacity={act && act !== k ? 0.75 : 1} stroke={s} strokeWidth={0.8} />)}
+      <Line x1={50} y1={22} x2={50} y2={104} stroke={s} strokeWidth={0.8} />
+      {act ? <Flecha d={act === 'cuello' ? 'M38 4 L62 4' : act === 'punos' ? 'M4 98 L22 98' : act === 'mangas' ? 'M14 36 L14 76' : act === 'espalda' ? 'M36 60 L64 60' : 'M36 40 L36 90'} pulso={pulso} /> : <Path d="M38 60 L46 68 L62 50" stroke={C.good} strokeWidth={4} fill="none" strokeLinecap="round" />}
+    </Svg>
+  );
+}
+// 🪡 Coser un botón
+function DibujoBoton({ paso, pulso }) {
+  const hilo = C.accent;
+  const hilos = [
+    null,
+    <Line key="a" x1={42} y1={42} x2={58} y2={58} stroke={hilo} strokeWidth={2.4} />,
+    <G key="b"><Line x1={42} y1={42} x2={58} y2={58} stroke={hilo} strokeWidth={2.4} /><Line x1={58} y1={42} x2={42} y2={58} stroke={hilo} strokeWidth={2.4} /></G>,
+    <G key="c"><Line x1={42} y1={42} x2={58} y2={58} stroke={hilo} strokeWidth={2.4} /><Line x1={58} y1={42} x2={42} y2={58} stroke={hilo} strokeWidth={2.4} /><Rect x={44} y={64} width={12} height={6} rx={2} fill={hilo} /></G>,
+    <G key="d"><Line x1={42} y1={42} x2={58} y2={58} stroke={hilo} strokeWidth={2.4} /><Line x1={58} y1={42} x2={42} y2={58} stroke={hilo} strokeWidth={2.4} /><Rect x={44} y={64} width={12} height={6} rx={2} fill={hilo} /><Circle cx={50} cy={80} r={3} fill={hilo} /></G>,
+  ];
+  return (
+    <Svg width={200} height={200} viewBox="0 0 100 100">
+      <Rect x={10} y={10} width={80} height={80} rx={6} fill="#C9D6E8" />
+      {paso === 2 ? <Line x1={24} y1={50} x2={76} y2={50} stroke="#C8A27A" strokeWidth={3} /> : null}
+      <Circle cx={50} cy={50} r={16} fill="#F4F1EA" stroke="#9AA6B4" strokeWidth={1.4} />
+      {[[44, 44], [56, 44], [44, 56], [56, 56]].map(([x, y]) => <Circle key={x + '' + y} cx={x} cy={y} r={2.2} fill="#6A7480" />)}
+      {hilos[paso]}
+      {paso === 0 ? <G><Line x1={76} y1={16} x2={60} y2={36} stroke="#6A7480" strokeWidth={2} /><Flecha d="M80 30 Q70 40 62 40" pulso={pulso} /></G> : null}
+    </Svg>
+  );
+}
+
+const PLANCHAR_TEMP = [
+  ['Lino', 'Temperatura alta, con vapor y la prenda un poco húmeda.'], ['Algodón', 'Temperatura media-alta, con vapor.'], ['Mezclilla', 'Media-alta, al revés.'],
+  ['Lana', 'Baja, con vapor y un paño encima. Nunca directo.'], ['Poliéster / sintética', 'Baja, sin vapor fuerte.'], ['Seda / satín', 'La más baja, al revés y con un paño encima.'],
+];
+function Planchar() {
+  const [t, setT] = useState(0);
+  return (
+    <View>
+      <FadeIn><Text style={[T.h1, { marginTop: 4 }]}>Planchar bien</Text></FadeIn>
+      <FadeIn delay={60} style={[card, { padding: 14, marginTop: 10, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={T.body}>Una camisa bien planchada cambia todo el outfit. El truco es el orden: de las partes pequeñas a las grandes, para no arrugar lo que ya planchaste.</Text></FadeIn>
+      <PasosDibujo titulo="Planchar una camisa en 5 pasos" Dibujo={DibujoPlanchar} pasos={[
+        { d: 'El cuello: ábrelo, plancha por dentro y luego por fuera, de las puntas hacia el centro.' },
+        { d: 'Los puños: desabróchalos y plánchalos por dentro y por fuera.' },
+        { d: 'Las mangas: estíralas bien, con la costura como guía, y plancha de arriba hacia el puño.' },
+        { d: 'La espalda: ponla sobre la tabla y plancha de los hombros hacia abajo.' },
+        { d: 'El frente: cada lado por separado, con cuidado entre los botones (con la punta de la plancha).' },
+        { d: 'Cuélgala enseguida en un gancho y abrocha el botón de arriba para que se quede en forma.' },
+      ]} />
+      <FadeIn delay={120} style={[card, { padding: 14, marginTop: 12 }]}>
+        <Text style={T.h3}>Temperatura según la tela</Text>
+        <Text style={[T.small, { marginTop: 2 }]}>Revisa también la etiqueta de la prenda (la app la lee con la IA).</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>{PLANCHAR_TEMP.map(([n], i) => <Chip key={n} label={n} active={t === i} onPress={() => setT(i)} />)}</View>
+        <Text style={[T.body, { marginTop: 6 }]}>{PLANCHAR_TEMP[t][1]}</Text>
+      </FadeIn>
+      <Consejos l={[
+        'Sin plancha: cuelga la prenda en el baño mientras te duchas con agua caliente; el vapor quita las arrugas suaves.',
+        'Otra forma sin plancha: rocía un poco de agua, estira con las manos y cuélgala.',
+        'Con plancha de vapor de mano (steamer), plancha la ropa colgada, de arriba hacia abajo.',
+        'Los suéteres no se planchan: se les da vapor sin tocarlos.',
+        'Plancha la ropa oscura al revés para que no le salga brillo.',
+      ]} />
+    </View>
+  );
+}
+
+const ARREGLOS = [
+  { k: 'Coser un botón', Dibujo: DibujoBoton, necesitas: 'aguja, hilo del color del botón y un palillo.', pasos: [
+    'Enhebra la aguja con el hilo doble y haz un nudo al final. Entra por detrás de la tela donde estaba el botón.',
+    'Pasa la aguja por un agujero y baja por el de enfrente, en diagonal. Repite 4 o 5 veces.',
+    'Haz la otra diagonal (forma una X). Pon un palillo entre el botón y la tela mientras coses: deja el espacio para abrochar.',
+    'Quita el palillo, saca la aguja entre el botón y la tela y enrolla el hilo 4 o 5 veces debajo del botón.',
+    'Pasa la aguja al revés de la tela, haz 2 o 3 puntadas pequeñas con nudo y corta el hilo.',
+  ] },
+  { k: 'Ruedo sin coser', necesitas: 'cinta termoadhesiva (para ruedos), plancha, alfileres o pinzas y un paño húmedo.', pasos: [
+    'Ponte el pantalón con los zapatos que vas a usar y marca el largo (que toque el zapato con una arruga pequeña o ninguna).',
+    'Quítatelo, dobla la tela hacia adentro en la marca y sujétala con alfileres. Corta lo que sobre si son más de 5 cm.',
+    'Mete la cinta entre las dos capas, a lo largo de todo el ruedo.',
+    'Pon un paño húmedo encima y plancha sin mover la plancha, unos 10 segundos por parte. Deja enfriar.',
+  ], no: 'No sirve para telas muy delicadas: llévalas al sastre.' },
+  { k: 'Quitar bolitas del suéter', necesitas: 'quitapelusas eléctrico, o una maquinilla de afeitar nueva y cinta adhesiva.', pasos: [
+    'Pon el suéter liso sobre una mesa.',
+    'Pasa el quitapelusas (o la maquinilla con mucho cuidado y sin presionar) en una sola dirección.',
+    'Recoge las pelusas con cinta adhesiva.',
+    'Para que no salgan más: lava los suéteres al revés, en ciclo delicado, y sécalos acostados.',
+  ] },
+  { k: 'Cierre que se traba', pasos: [
+    'Frota la punta de un lápiz de grafito por los dientes del cierre.',
+    'Si sigue duro, pasa un poco de jabón en barra, vela o bálsamo de labios.',
+    'Sube y baja el cierre despacio varias veces.',
+    'Si se abre detrás del cursor, aprieta un poco los dos lados del cursor con unas pinzas.',
+  ] },
+  { k: 'Descoser algo que quedó mal', necesitas: 'un descosedor (o tijeras pequeñas).', pasos: ['Mete la punta del descosedor bajo las puntadas y córtalas una por una.', 'Saca los hilos sueltos con los dedos o con cinta.', 'No tires fuerte de la tela: se puede romper.'] },
+];
+const ZAPATOS = [
+  { k: 'Manchas blancas de sal', necesitas: 'vinagre blanco, agua, un paño y un cepillo suave.', pasos: ['Mezcla mitad vinagre blanco y mitad agua.', 'Moja un paño con la mezcla y frota suave sobre las manchas blancas.', 'Limpia con otro paño con agua sola.', 'Deja secar lejos de la calefacción y luego ponles crema de cuero.'], no: 'Hazlo pronto: la sal seca el cuero y lo agrieta.' },
+  { k: 'Tenis blancos', necesitas: 'bicarbonato, jabón líquido, un cepillo de dientes viejo y esponja mágica para la suela.', pasos: ['Saca los cordones y lávalos aparte con agua y jabón.', 'Mezcla bicarbonato con un poco de jabón y agua tibia hasta hacer una pasta.', 'Frota los tenis con el cepillo y la suela con la esponja mágica.', 'Quita todo con un paño húmedo y deja secar al aire con papel adentro.'], no: 'No los metas en la secadora: se despegan.' },
+  { k: 'Lustrar zapatos de cuero', necesitas: 'cepillo, crema o betún del mismo color y un paño de algodón.', pasos: ['Quita el polvo con el cepillo.', 'Pon un poco de crema con el paño, en círculos pequeños, por todo el zapato.', 'Deja secar 10 minutos.', 'Saca brillo con el cepillo o el paño, rápido y en movimientos cortos.'] },
+  { k: 'Proteger la gamuza', necesitas: 'spray impermeable para gamuza, cepillo y borrador de gamuza.', pasos: ['Cepilla la gamuza en una sola dirección para levantar el pelo.', 'Rocía el spray impermeable a unos 20 cm, sin empapar. Deja secar una noche.', 'Si se mancha, frota suave con el borrador de gamuza.', 'Repite el spray cada pocas semanas en invierno.'], no: 'Con nieve o lluvia fuerte, mejor no la uses.' },
+  { k: 'Botas mojadas', pasos: ['Quítales los cordones y las plantillas.', 'Rellénalas con papel de periódico y cámbialo cuando se moje.', 'Déjalas secar al aire, lejos de la calefacción y del sol directo.', 'Cuando estén secas, ponles crema si son de cuero.'], no: 'Nunca con secador de pelo ni encima del radiador: el cuero se agrieta.' },
+  { k: 'Que no huelan', pasos: ['Usa medias siempre y cámbialas cada día.', 'No uses los mismos zapatos dos días seguidos: déjalos secar 24 horas.', 'Echa un poco de bicarbonato adentro por la noche y sácalo en la mañana.', 'Lava o cambia las plantillas de vez en cuando.'] },
+];
+
 export function GuiaPractica({ k }) {
   if (k === 'trabajo') return <View><TuKit clima="trabajo" /><Leccion L={TRABAJO()} /></View>;
   if (k === 'trucos') return <Trucos />;
@@ -368,10 +510,13 @@ export function GuiaPractica({ k }) {
   if (k === 'cuerpo') return <SegunCuerpo />;
   if (k === 'organizar') return <Organizar />;
   if (k === 'online') return <ComprarOnline />;
+  if (k === 'planchar') return <Planchar />;
+  if (k === 'arreglos') return <ListaTemas titulo="Arreglos fáciles" intro="Arreglos pequeños que puedes hacer en casa y que hacen que tu ropa dure mucho más." temas={ARREGLOS} />;
+  if (k === 'zapatos') return <ListaTemas titulo="Cuidado de zapatos" intro="En invierno la sal, la nieve y el agua arruinan los zapatos. Con estos cuidados te duran años." temas={ZAPATOS} />;
   return null;
 }
-export const GUIAS_PRACTICAS = [['trabajo', 'Trabajo afuera en el frío'], ['trucos', 'Trucos de estilo'], ['manchas', 'Quitar manchas'], ['cuerpo', 'Según tu cuerpo'], ['organizar', 'Organizar el clóset'], ['online', 'Comprar en internet']];
-export const textoPracticas = 'Guías prácticas: ropa para trabajar afuera en el frío (térmica, franela, chaqueta de trabajo, guantes de trabajo, botas de seguridad, nada suelto que se enganche, repuestos en la mochila), trucos (nudo de corbata, arremangar, meter la camisa, doblar el ruedo, cordones planos), quitar manchas (sudor, desodorante, grasa, café, vino, sangre con agua fría, barro seco, pasto, tinta con alcohol, pintura, maquillaje, chicle congelado), vestirse según el cuerpo, organizar el clóset y comprar online con medidas.';
+export const GUIAS_PRACTICAS = [['trabajo', 'Trabajo afuera en el frío'], ['trucos', 'Trucos de estilo'], ['manchas', 'Quitar manchas'], ['cuerpo', 'Según tu cuerpo'], ['organizar', 'Organizar el clóset'], ['online', 'Comprar en internet'], ['planchar', 'Planchar'], ['arreglos', 'Arreglos fáciles'], ['zapatos', 'Cuidado de zapatos']];
+export const textoPracticas = 'Planchar camisa (cuello, puños, mangas, espalda, frente; temperatura por tela; vapor de la ducha), arreglos (botón, ruedo con cinta termoadhesiva, bolitas, cierre con grafito), cuidado de zapatos (sal con vinagre y agua, tenis blancos con bicarbonato, lustrar, gamuza con spray, secar botas sin calor). Guías prácticas: ropa para trabajar afuera en el frío (térmica, franela, chaqueta de trabajo, guantes de trabajo, botas de seguridad, nada suelto que se enganche, repuestos en la mochila), trucos (nudo de corbata, arremangar, meter la camisa, doblar el ruedo, cordones planos), quitar manchas (sudor, desodorante, grasa, café, vino, sangre con agua fría, barro seco, pasto, tinta con alcohol, pintura, maquillaje, chicle congelado), vestirse según el cuerpo, organizar el clóset y comprar online con medidas.';
 
 // Todas las guías juntas (las de clima y vestimenta + las prácticas)
 export function TodasLasGuias() {
@@ -386,4 +531,4 @@ export function TodasLasGuias() {
     </View>
   );
 }
-export const _D = { DibujoCorbata, DibujoDoblar, DibujoCordones };
+export const _D = { DibujoCorbata, DibujoDoblar, DibujoCordones, DibujoPlanchar, DibujoBoton };
