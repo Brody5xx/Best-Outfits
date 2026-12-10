@@ -187,11 +187,25 @@ function Reticula({ leyendo }) {
   );
 }
 
+// Botón grande para escanear (con animación al tocar)
+function BotonEscanear({ leyendo, titulo, onPress }) {
+  const a = useRef(new Animated.Value(1)).current;
+  const toque = () => { if (leyendo) return; Animated.sequence([Animated.timing(a, { toValue: 0.9, duration: 90, useNativeDriver: true }), Animated.spring(a, { toValue: 1, friction: 4, useNativeDriver: true })]).start(); onPress(); };
+  return (
+    <Pressable onPress={toque} style={{ marginTop: 14 }}>
+      <Animated.View style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', transform: [{ scale: a }] }}>
+        <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+          {leyendo ? <ActivityIndicator color="#111" /> : <Text selectable={false} style={{ color: '#111', fontWeight: '800', fontSize: 12 }}>{titulo}</Text>}
+        </View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 export function LectorColor({ visible, onClose, items = [] }) {
   const [perm, pedir] = useCameraPermissions();
   const cam = useRef(null);
   const [listo, setListo] = useState(false);
-  const [auto, setAuto] = useState(true);
   const [res, setRes] = useState(null);
   const [leyendo, setLeyendo] = useState(false);
   const [aviso, setAviso] = useState('');
@@ -241,11 +255,6 @@ export function LectorColor({ visible, onClose, items = [] }) {
     }
     ocupado.current = false; setLeyendo(false);
   };
-  useEffect(() => {
-    if (!visible || !auto || !listo || modoCal) return;
-    const id = setInterval(() => leerAhora(false), 1400);
-    return () => clearInterval(id);
-  }, [visible, auto, listo, modoCal, cal]);
 
   const guardarLectura = () => { if (!res) return; Haptics.selectionAsync().catch(() => {}); setHist([{ hex: res.hex, nombre: res.nombre, t: res.v.t }, ...hist.filter((x) => x.hex !== res.hex)].slice(0, 8)); };
   const vc = res ? (res.v.t === 'paleta' ? C.good : res.v.t === 'evitar' ? C.bad : C.accent) : C.accent;
@@ -254,10 +263,10 @@ export function LectorColor({ visible, onClose, items = [] }) {
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         {perm && perm.granted ? (
-          <Pressable style={{ flex: 1 }} onPress={() => leerAhora(true)}>
+          <View style={{ flex: 1 }}>
             <CameraView ref={cam} style={{ flex: 1 }} facing="back" animateShutter={false} onCameraReady={() => setListo(true)} />
             <Reticula leyendo={leyendo} />
-          </Pressable>
+          </View>
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 30 }}>
             <Text style={{ color: '#fff', fontSize: 16, textAlign: 'center' }}>Necesito permiso para usar la cámara y leer los colores.</Text>
@@ -268,13 +277,17 @@ export function LectorColor({ visible, onClose, items = [] }) {
         <View style={{ position: 'absolute', top: 44, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Press onPress={onClose} style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#fff', fontWeight: '700' }}>← Salir</Text></Press>
           <View style={{ flex: 1 }} />
-          <Press onPress={() => setAuto(!auto)} style={{ backgroundColor: auto ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: auto ? '#111' : '#fff', fontWeight: '700', fontSize: 13 }}>{auto ? 'Automático' : 'Manual'}</Text></Press>
-          <Press onPress={() => { setModoCal(!modoCal); setAviso(modoCal ? '' : 'Apunta a algo blanco (una hoja de papel) y toca la pantalla.'); }} style={{ backgroundColor: modoCal ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: modoCal ? '#111' : '#fff', fontWeight: '700', fontSize: 13 }}>{cal ? 'Calibrado' : 'Calibrar'}</Text></Press>
+          <Press onPress={() => { setModoCal(!modoCal); setRes(null); setAviso(modoCal ? '' : 'Apunta a algo blanco (una hoja de papel) y toca Calibrar.'); }} style={{ backgroundColor: modoCal ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: modoCal ? '#111' : '#fff', fontWeight: '700', fontSize: 13 }}>{cal ? 'Calibrado' : 'Calibrar'}</Text></Press>
         </View>
         {aviso ? <View pointerEvents="none" style={{ position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 12, padding: 10 }}><Text style={{ color: '#fff', fontSize: 13, textAlign: 'center' }}>{aviso}</Text></View> : null}
         {!res && perm && perm.granted ? (
-          <View pointerEvents="none" style={{ position: 'absolute', bottom: 40, left: 20, right: 20, alignItems: 'center' }}>
-            {!listo ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', backgroundColor: 'rgba(0,0,0,0.55)', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, overflow: 'hidden' }}>{modoCal ? 'Toca la pantalla con algo blanco en el círculo' : 'Pon la tela dentro del círculo'}</Text>}
+          <View style={{ position: 'absolute', bottom: 36, left: 20, right: 20, alignItems: 'center' }}>
+            {!listo ? <ActivityIndicator color="#fff" /> : (
+              <>
+                <Text style={{ color: '#fff', fontSize: 14, textAlign: 'center', backgroundColor: 'rgba(0,0,0,0.55)', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, overflow: 'hidden' }}>{modoCal ? 'Pon algo blanco (una hoja) dentro del círculo' : 'Pon la tela dentro del círculo'}</Text>
+                <BotonEscanear leyendo={leyendo} titulo={modoCal ? 'Calibrar' : 'Escanear'} onPress={() => leerAhora(true)} />
+              </>
+            )}
           </View>
         ) : null}
         {/* Panel del resultado */}
@@ -308,8 +321,8 @@ export function LectorColor({ visible, onClose, items = [] }) {
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <Button title="Leer otra vez" kind="light" onPress={() => leerAhora(true)} style={{ flex: 1 }} />
-              <Button title="Comparar" onPress={guardarLectura} style={{ flex: 1 }} />
+              <Button title={leyendo ? 'Escaneando…' : 'Escanear'} onPress={() => leerAhora(true)} disabled={leyendo} style={{ flex: 1 }} />
+              <Button title="Comparar" kind="light" onPress={guardarLectura} style={{ flex: 1 }} />
             </View>
             {hist.length ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>
