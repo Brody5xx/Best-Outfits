@@ -40,7 +40,7 @@ async function groq(content, clave) {
       const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + clave },
-        body: JSON.stringify({ model, temperature: 0, seed: 7, max_tokens: 1600, messages: [{ role: 'user', content }] }),
+        body: JSON.stringify({ model, temperature: 0, seed: 7, max_tokens: 3000, messages: [{ role: 'user', content }] }),
         signal: ctl.signal,
       });
       const txt = await r.text();
@@ -456,14 +456,27 @@ const PEDIR_EXPERTO = {
   cara:
     'Es una selfie de su cara. Eres experta en visagismo (estilo según la forma de la cara) para hombres. Mira la forma de su cara (frente, pómulos, mandíbula, largo), su pelo y su barba. ' +
     'Responde SOLO JSON válido: {"forma":"ovalada|redonda|cuadrada|rectangular|corazón|diamante|triangular","porque":"qué viste en su cara, 1 frase",' +
-    '"gafas":{"formas":["2-3 de: wayfarer, aviador, redondas, rectangulares, cuadradas, clubmaster, pantos, ovaladas"],"evitar":["1-2 formas que no le van"],"montura":"colores de montura que van con su paleta otoño profundo (carey, dorado, café…)","porque":"…"},' +
+    '"gafas":{"formas":["2-3 de: wayfarer, aviador, redondas, rectangulares, cuadradas, clubmaster, pantos, ovaladas"],"evitar":["1-2 formas que no le van"],"montura":"colores de montura que van con su paleta (carey, dorado, café…)","porque":"…"},' +
     '"barba":{"estilo":"…","como":"cómo arreglarla paso a paso, corto"},"pelo":{"corte":"…","como":"qué pedirle al barbero, corto"},' +
     '"reloj":[{"estilo":"Casual","reloj":"…","correa":"…"},{"estilo":"Old Money","reloj":"…","correa":"…"},{"estilo":"Sport/Street","reloj":"…","correa":"…"},{"estilo":"Elegante","reloj":"…","correa":"…"}],' +
     '"extras":"cadena, anillo, gorra o sombrero que le quedan, 1-2 frases"}',
 };
+// Versión detallada para hombres: nombres exactos de cortes, barbas y joyas
+PEDIR_EXPERTO.caraH =
+  'Es una selfie de su cara. Eres un barbero y estilista masculino experto en visagismo. Mira con cuidado la forma de su cara (frente, pómulos, mandíbula, barbilla, largo), su tipo de pelo (liso, ondulado, rizado, afro), si tiene entradas, cuánta barba le crece y su tono de piel. ' +
+  'SÉ MUY ESPECÍFICO: usa NOMBRES EXACTOS de estilos (los que usan los barberos), medidas exactas y colores exactos. Nada de respuestas generales. ' +
+  'Responde SOLO JSON válido con esta forma:\n' +
+  '{"forma":"ovalada|redonda|cuadrada|rectangular|corazón|diamante|triangular","porque":"qué viste en su cara, 1 frase",' +
+  '"gafas":{"formas":["2-3 de: wayfarer, aviador, redondas, rectangulares, cuadradas, clubmaster, pantos, ovaladas"],"evitar":["1-2 formas"],"montura":"2-3 colores exactos de montura (ej: carey oscuro, negro mate, dorado cepillado, gris humo) según su tono de piel y paleta","porque":"…"},' +
+  '"barbas":[3 opciones ordenadas de la mejor a la menos buena: {"nombre":"nombre exacto en español con el nombre en inglés entre paréntesis, elegido de: Sombra de 3 días (Stubble), Barba corta pareja (Short beard), Barba corta en caja (Short boxed beard), Barba corporativa (Corporate beard), Candado (Circle beard), Ancla (Anchor beard), Van Dyke, Balbo, Chivo (Goatee), Barba completa (Full beard), Garibaldi, Bigote con sombra (Mustache and stubble), Afeitado (Clean shave)","largo":"largo exacto en milímetros y número de peine en los lados y en la barbilla","lineas":"dónde va la línea de las mejillas y la del cuello","porque":"por qué le favorece a SU cara","barbero":"la frase exacta en inglés para pedírsela al barbero"}],' +
+  '"pelos":[3 opciones ordenadas: {"nombre":"nombre exacto con el que lo conocen los barberos, elegido de: Low taper fade, Mid fade, High fade, Skin fade, Burst fade, Drop fade, Taper, Crew cut, Ivy League, Buzz cut, Butch cut, Caesar cut, Textured French crop, Quiff, Pompadour, Side part, Slick back, Comb over, Undercut, Faux hawk, Medium flow, 360 Waves, Curly top fade, Short afro, Two-strand twists, Freeform (y su explicación en español entre paréntesis)","lados":"número exacto de peine en lados y nuca (ej: #1 en la nuca subiendo a #3)","arriba":"largo exacto arriba en pulgadas y centímetros","peinado":"cómo peinarlo en la mañana y con qué producto exacto (pomada mate, cera, arcilla, crema para rizos, gel, sin producto)","porque":"por qué le favorece a SU cara y SU tipo de pelo","barbero":"la frase exacta en inglés para pedírselo al barbero"}],' +
+  '"joyas":{"metal":"el metal que mejor le queda: plata, oro amarillo, oro rosa o gunmetal (acero oscuro)","metalPorque":"por qué, según su tono de piel","cadena":"tipo exacto (cubana, cuerda/rope, box, franco, figaro, serpiente), grosor en mm y largo en pulgadas","pulsera":"tipo y material exacto","anillo":"tipo exacto (sello, banda lisa, con piedra de un color exacto) y en qué dedo","aretes":"si le quedan, tipo y tamaño exacto (ej: studs de 4 mm); si no, di mejor sin aretes","evitar":"qué joyas o metales no le van"},' +
+  '"reloj":[{"estilo":"Casual","reloj":"tipo exacto (field, diver, dress, chronograph, digital), color exacto de la esfera, metal de la caja y tamaño de la caja en mm","correa":"material y color exacto"},{"estilo":"Old Money",…},{"estilo":"Sport/Street",…},{"estilo":"Elegante",…}],' +
+  '"gorras":{"si":["2 tipos exactos de gorra o gorro que le quedan"],"colores":"2-3 colores exactos","evitar":"qué tipo no le va"},' +
+  '"extras":"el consejo más importante de todos, 1-2 frases"}';
 export async function analizarExperto(base64, modo, yoTxt = '') {
   const extraM = persona().m ? (modo === 'cara' ? '\nES MUJER: en "barba" pon MAQUILLAJE según su estación (estilo = tonos de labial, rubor y sombras que le favorecen; como = cómo aplicarlo paso a paso). En "reloj" incluye también joyería (aretes y collar) en el metal de su estación.' : modo === 'ajuste' ? '\nES MUJER: revisa también largo de falda o vestido, escote y tiro del pantalón; en "Largo de la camisa" revisa blusa o top.' : '\nES MUJER: en lugar de barba revisa maquillaje y peinado; en accesorios revisa cartera y joyería.') : '';
-  const texto = contextoIA() + (yoTxt ? `\n\nLo que sabes de ${persona().el}: ${yoTxt}.` : '') + '\nTipos de prenda (usa el id): ' + Object.values(TIPOS).flat().map(([k]) => k).join(', ') + '.\n\n' + PEDIR_EXPERTO[modo] + extraM + '\nEscribe en español, sencillo, como a un principiante, háblale en ' + persona().trato + '.';
+  const texto = contextoIA() + (yoTxt ? `\n\nLo que sabes de ${persona().el}: ${yoTxt}.` : '') + '\nTipos de prenda (usa el id): ' + Object.values(TIPOS).flat().map(([k]) => k).join(', ') + '.\n\n' + (modo === 'cara' && !persona().m ? PEDIR_EXPERTO.caraH : PEDIR_EXPERTO[modo]) + extraM + '\nEscribe en español, sencillo, como a un principiante, háblale en ' + persona().trato + '.';
   const t = await preguntar([
     { type: 'text', text: texto },
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },

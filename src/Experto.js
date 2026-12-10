@@ -15,6 +15,7 @@ import ClaveIA from './ClaveIA';
 import { verImagen } from './Visor';
 import { setPantalla } from './contexto';
 import { esMujer } from './estado';
+import { Cara } from './Barba';
 
 const INFO = {
   espejo: { t: '🪞 Antes de salir', d: 'Tómate una foto en el espejo con el outfit puesto (de cuerpo entero). Te reviso todo: colores, talla, largo del pantalón, camisa por dentro o por fuera, medias, accesorios, pelo y barba.', cam: 'camara' },
@@ -46,6 +47,35 @@ function Gafas({ forma, mal }) {
       </Svg>
       <Text style={{ fontSize: 12, color: mal ? C.bad : C.ink, textAlign: 'center', fontWeight: '600' }}>{forma}</Text>
     </View>
+  );
+}
+
+// Para dibujar cada estilo que dice la IA con los dibujos de "Barba y corte"
+const FORMA_DIBUJO = (f) => { const x = (f || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); return x.startsWith('rect') || x.startsWith('alarg') ? 'alargada' : x.startsWith('coraz') ? 'corazon' : x.startsWith('triang') ? 'triangulo' : ['ovalada', 'redonda', 'cuadrada', 'diamante'].find((k) => x.startsWith(k.slice(0, 4))) || 'ovalada'; };
+const BARBA_DIBUJO = (n) => { const x = (n || '').toLowerCase(); if (/stubble|sombra/.test(x)) return 'sombra'; if (/boxed|caja/.test(x)) return 'lados-cortos'; if (/circle|candado|anchor|ancla|van dyke|balbo/.test(x)) return 'candado'; if (/goatee|chivo/.test(x)) return 'chivo'; if (/full|completa|garibaldi/.test(x)) return 'completa'; if (/mustache|bigote/.test(x)) return 'bigote'; if (/clean|afeitado/.test(x)) return 'ninguna'; return 'corta'; };
+const PELO_DIBUJO = (n) => { const x = (n || '').toLowerCase(); if (/twist|freeform/.test(x)) return 'twists'; if (/afro/.test(x)) return 'afro-corto'; if (/curly|rizo|waves|360/.test(x)) return 'rizos-fade'; if (/buzz/.test(x)) return 'buzz'; if (/crew|ivy|butch|caesar/.test(x)) return 'crew'; if (/french|crop|textur/.test(x)) return 'textura'; if (/pompadour|slick/.test(x)) return 'pompadour'; if (/side part|comb over|raya|flow/.test(x)) return 'lados-medianos'; if (/low|taper|drop/.test(x) && !/quiff|faux|undercut/.test(x)) return 'fade-bajo'; return 'fade-quiff'; };
+const METALES = { plata: '#C9CCD1', oro: '#D4AF37', 'oro rosa': '#C9897B', gunmetal: '#53565A', acero: '#9EA3A8' };
+const colorMetal = (m) => { const x = (m || '').toLowerCase(); return x.includes('rosa') ? METALES['oro rosa'] : x.includes('oro') || x.includes('dorad') ? METALES.oro : x.includes('gun') || x.includes('oscuro') ? METALES.gunmetal : x.includes('acero') ? METALES.acero : METALES.plata; };
+function EstiloIA({ x, i, forma, barba, pelo, filas }) {
+  const [es, setEs] = useState(false);
+  return (
+    <FadeIn delay={i * 90} style={{ marginTop: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderColor: C.line }}>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Cara forma={forma} barba={barba} corte={pelo} size={92} fondo={C.chip} />
+        <View style={{ flex: 1 }}>
+          {i === 0 ? <Text style={{ color: C.good, fontWeight: '800', fontSize: 11 }}>LA MEJOR PARA TI</Text> : <Text style={{ color: C.muted, fontWeight: '700', fontSize: 11 }}>OPCIÓN {i + 1}</Text>}
+          <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{x.nombre}</Text>
+          {filas.filter(([, v]) => v).map(([t, v]) => <Text key={t} style={{ fontSize: 13, color: C.ink, marginTop: 3 }}><Text style={{ fontWeight: '700' }}>{t}: </Text>{v}</Text>)}
+        </View>
+      </View>
+      {x.porque ? <Text style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>{x.porque}</Text> : null}
+      {x.barbero ? (
+        <View style={{ backgroundColor: C.bg, borderRadius: 10, padding: 10, marginTop: 8, borderWidth: 1, borderColor: C.line }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: C.muted }}>DILE AL BARBERO</Text>
+          <Text selectable style={{ color: C.ink, fontSize: 14, marginTop: 2 }}>{x.barbero}</Text>
+        </View>
+      ) : null}
+    </FadeIn>
   );
 }
 
@@ -270,8 +300,47 @@ export default function Experto({ modo, onClose }) {
                 {r.gafas.porque ? <Text style={[T.small, { marginTop: 4 }]}>{r.gafas.porque}</Text> : null}
               </View>
             ) : null}
-            {r.barba ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>{esMujer() ? '💄 Maquillaje' : '🧔 Barba'}: {r.barba.estilo}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.barba.como}</Text></View> : null}
-            {r.pelo ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>💈 Pelo: {r.pelo.corte}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.pelo.como}</Text></View> : null}
+            {r.barba && !Array.isArray(r.barbas) ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>{esMujer() ? '💄 Maquillaje' : '🧔 Barba'}: {r.barba.estilo}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.barba.como}</Text></View> : null}
+            {r.pelo && !Array.isArray(r.pelos) ? <View style={[card, { padding: 14, marginTop: 12 }]}><Text style={T.h3}>💈 Pelo: {r.pelo.corte}</Text><Text style={[T.small, { marginTop: 4 }]}>{r.pelo.como}</Text></View> : null}
+            {Array.isArray(r.barbas) && r.barbas.length ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>🧔 Barbas que te quedan</Text>
+                {r.barbas.slice(0, 3).map((x, i) => <EstiloIA key={i} x={x} i={i} forma={FORMA_DIBUJO(r.forma)} barba={BARBA_DIBUJO(x.nombre)} pelo={Array.isArray(r.pelos) && r.pelos[0] ? PELO_DIBUJO(r.pelos[0].nombre) : 'crew'} filas={[['Largo', x.largo], ['Líneas', x.lineas]]} />)}
+              </View>
+            ) : null}
+            {Array.isArray(r.pelos) && r.pelos.length ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>💈 Cortes de pelo que te quedan</Text>
+                {r.pelos.slice(0, 3).map((x, i) => <EstiloIA key={i} x={x} i={i} forma={FORMA_DIBUJO(r.forma)} pelo={PELO_DIBUJO(x.nombre)} barba={Array.isArray(r.barbas) && r.barbas[0] ? BARBA_DIBUJO(r.barbas[0].nombre) : 'sombra'} filas={[['Lados', x.lados], ['Arriba', x.arriba], ['Peinado', x.peinado]]} />)}
+              </View>
+            ) : null}
+            {r.joyas && typeof r.joyas === 'object' ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>💍 Joyas</Text>
+                {r.joyas.metal ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: C.bg }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colorMetal(r.joyas.metal), borderWidth: 3, borderColor: '#fff' }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: C.muted }}>TU METAL</Text>
+                      <Text style={{ color: C.ink, fontWeight: '800', fontSize: 17, textTransform: 'capitalize' }}>{r.joyas.metal}</Text>
+                      {r.joyas.metalPorque ? <Text style={{ fontSize: 12, color: C.muted }}>{r.joyas.metalPorque}</Text> : null}
+                    </View>
+                  </View>
+                ) : null}
+                {[['Cadena', r.joyas.cadena], ['Pulsera', r.joyas.pulsera], ['Anillo', r.joyas.anillo], ['Aretes', r.joyas.aretes]].filter(([, v]) => v).map(([t, v]) => (
+                  <View key={t} style={{ marginTop: 8 }}><Text style={{ fontWeight: '700', color: C.ink }}>{t}</Text><Text style={{ fontSize: 13, color: C.muted }}>{v}</Text></View>
+                ))}
+                {r.joyas.evitar ? <Text style={{ fontSize: 13, color: C.bad, marginTop: 8 }}>✕ Evita: {r.joyas.evitar}</Text> : null}
+              </View>
+            ) : null}
+            {r.gorras && typeof r.gorras === 'object' ? (
+              <View style={[card, { padding: 14, marginTop: 12 }]}>
+                <Text style={T.h3}>🧢 Gorras y gorros</Text>
+                {(r.gorras.si || []).map((g, i) => <Text key={i} style={{ fontSize: 13, color: C.ink, marginTop: 5 }}><Text style={{ fontWeight: '700', color: C.good }}>✓ </Text>{g}</Text>)}
+                {r.gorras.colores ? <Text style={{ fontSize: 13, color: C.muted, marginTop: 6 }}>Colores: {r.gorras.colores}</Text> : null}
+                {r.gorras.evitar ? <Text style={{ fontSize: 13, color: C.bad, marginTop: 6 }}>✕ Evita: {r.gorras.evitar}</Text> : null}
+              </View>
+            ) : null}
             {Array.isArray(r.reloj) ? (
               <View style={[card, { padding: 14, marginTop: 12 }]}>
                 <Text style={T.h3}>{esMujer() ? '⌚ Reloj y joyería' : '⌚ Reloj para cada estilo'}</Text>
