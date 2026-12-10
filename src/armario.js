@@ -468,12 +468,54 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
   accesorios.forEach((x) => { piezas.push(x.it); const bt = baseDe(x.it.tipo); if (['gorra', 'beanie', 'sombrero', 'bufanda', 'guantes', 'corbata'].includes(bt)) o.r[bt] = x.it.hex; });
   const conE = (x) => x && x.estampado && !['liso', 'logo'].includes(x.estampado);
+  if (o.c && o.z && (ZAP_CUERO.includes(baseDe(o.z.tipo)) || o.z.tela === 'cuero')) { const cc = compararCuero(o.c, o.z, 'Cinturón y zapatos'); if (cc.n === 'mal') avisos.push(cc.t); }
+  else if (!o.c && o.z && POR_DENTRO.includes(o.a.tipo) && (ZAP_CUERO.includes(baseDe(o.z.tipo)) || o.z.tela === 'cuero') && it.some((x) => x.tipo === 'cinturon')) avisos.push(`Ninguno de tus cinturones combina con estos zapatos: lo ideal es un cinturón ${tonoCuero(o.z.hex) === 'negro' ? 'negro' : 'café'} como ellos.`);
   const avisos = [];
   if (conE(o.a) && conE(o.b) && o.a !== o.b) avisos.push('Llevas dos estampados juntos: si puedes, cambia uno por algo liso.');
   if (conE(encima) && conE(o.a)) avisos.push('La chaqueta y la camisa tienen estampado: mejor ábrela o usa una camisa lisa.');
   if (o.a.fit === 'oversize' && (o.b.fit === 'ancho' || ['jeans-ancho', 'plisado', 'cargo'].includes(o.b.tipo))) avisos.push('Arriba holgado y abajo ancho queda muy suelto: mejor que uno de los dos sea ajustado.');
   if ((extra.lluvia || extra.nieve) && o.z.tela === 'gamuza') avisos.push('Tus zapatos son de gamuza: con agua se manchan.');
   return { piezas, ropa: o.r, rev, temp, accesorios, avisos, estacion: est, fueraTemporada, nieve: !!extra.nieve, capas: debajo || encima ? [debajo && { it: debajo, capa: 'Debajo' }, { it: o.a, capa: encima ? 'En medio' : 'Encima' }, encima && { it: encima, capa: 'Afuera' }].filter(Boolean) : null };
+}
+
+// 👞 Cuero que combina: cinturón, zapatos y correa del reloj
+export const ZAP_CUERO = ['mocasines', 'derby', 'oxford-zapato', 'monk', 'chukka', 'botas', 'botas-cordones', 'nauticos', 'botines'];
+export function tonoCuero(hex) {
+  if (!hex) return 'otro';
+  const x = hsl(hex), l = luz(hex);
+  if (l < 16 || (x.s < 0.14 && x.l < 0.28)) return 'negro';
+  if (x.h >= 8 && x.h <= 52 && x.l < 0.72) return x.l < 0.3 ? 'cafe-oscuro' : x.l < 0.48 ? 'cafe' : 'cafe-claro';
+  if (x.s < 0.14) return x.l > 0.75 ? 'blanco' : 'gris';
+  return 'otro';
+}
+const NOMBRE_TONO = { negro: 'negro', 'cafe-oscuro': 'café oscuro', cafe: 'café', 'cafe-claro': 'café claro', blanco: 'blanco', gris: 'gris', otro: 'de color' };
+export const esMetal = (h) => { const x = hsl(h); return x.s < 0.18 || (x.h >= 38 && x.h <= 55 && x.s > 0.35 && x.l > 0.4); };
+export function compararCuero(a, b, que) {
+  // a y b: { hex, nombre }
+  const ta = tonoCuero(a.hex), tb = tonoCuero(b.hex);
+  const ok = (t) => ({ n: 'bien', t });
+  if (ta === 'negro' && tb === 'negro') return ok(`${que}: los dos negros, combinan perfecto.`);
+  const cafe = (t) => t.startsWith('cafe');
+  if (cafe(ta) && cafe(tb)) {
+    const d = Math.abs(luz(a.hex) - luz(b.hex));
+    return d < 18 ? ok(`${que}: los dos son cafés parecidos, combinan perfecto.`) : { n: 'medio', t: `${que}: los dos son cafés pero muy diferentes (${NOMBRE_TONO[ta]} y ${NOMBRE_TONO[tb]}). Se ve mejor si son de un tono parecido.` };
+  }
+  if ((ta === 'negro' && cafe(tb)) || (tb === 'negro' && cafe(ta))) return { n: 'mal', t: `${que}: uno es negro y el otro café. Es la regla más importante del cuero: negro con negro, café con café.` };
+  return { n: 'medio', t: `${que}: son ${NOMBRE_TONO[ta]} y ${NOMBRE_TONO[tb]}. No chocan, pero lo clásico es que sean del mismo tono.` };
+}
+export function revisarCuero({ cinturon, zapatos, reloj }) {
+  const out = [];
+  const zCuero = zapatos && (ZAP_CUERO.includes(baseDe(zapatos.tipo)) || zapatos.tela === 'cuero');
+  if (cinturon && zapatos) {
+    if (zCuero) out.push(compararCuero(cinturon, zapatos, 'Cinturón y zapatos'));
+    else out.push({ n: 'bien', t: 'Con tenis o zapatos casuales no hace falta que el cinturón combine con los zapatos. Solo que no choque con tu ropa.' });
+  }
+  if (reloj) {
+    if (esMetal(reloj.hex)) out.push({ n: 'bien', t: 'El reloj es de metal: va con cualquier cinturón y zapatos.' });
+    else if (zapatos && zCuero) out.push(compararCuero(reloj, zapatos, 'Correa del reloj y zapatos'));
+    else if (cinturon) out.push(compararCuero(reloj, cinturon, 'Correa del reloj y cinturón'));
+  }
+  return out;
 }
 
 // ⌚ Accesorios: cuál va con el outfit y por qué

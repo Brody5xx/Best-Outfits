@@ -34,7 +34,7 @@ const K_AJ = 'ajustes';
 export async function leerAjustes() {
   try { return JSON.parse((await AsyncStorage.getItem(K_AJ)) || '{}'); } catch (e) { return {}; }
 }
-async function guardarAjustes(a) { await AsyncStorage.setItem(K_AJ, JSON.stringify(a)); }
+export async function guardarAjustes(a) { await AsyncStorage.setItem(K_AJ, JSON.stringify(a)); }
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),

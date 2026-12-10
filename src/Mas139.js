@@ -11,6 +11,7 @@ import { revisarEspejo } from './ia';
 import { listasPaleta, dE } from './perfil';
 import { luz, hsl } from './estiloReglas';
 import { MiniFoto } from './Nuevas';
+import { fechaCompra } from './Tienda';
 
 const W = Dimensions.get('window').width;
 
@@ -215,7 +216,7 @@ export function RopaVieja({ visible, onClose, items, onCambiar, onSacar }) {
   const hoy = Date.now();
   const ultimo = useMemo(() => { const u = {}; diario.forEach((d) => d.ids.forEach((id) => { if (!u[id] || d.fecha > u[id]) u[id] = d.fecha; })); return u; }, [diario]);
   const dias = (f) => Math.floor((hoy - new Date(f + 'T12:00:00').getTime()) / 86400000);
-  const creado = (x) => { const n = Number(String(x.id).replace(/\D/g, '').slice(0, 13)); return n > 1e12 ? Math.floor((hoy - n) / 86400000) : 999; };
+  const creado = (x) => { const n = fechaCompra(x); return n ? Math.floor((hoy - n) / 86400000) : 999; };
   const revisar = items.filter((x) => CATS.includes(x.cat) && (!x.estado || x.estado === 'disponible') && !x.trabajo && !(x.revisada && hoy - x.revisada < 90 * 86400000))
     .map((x) => ({ x, d: ultimo[x.id] ? dias(ultimo[x.id]) : null, en: creado(x) }))
     .filter((o) => (o.d == null ? o.en >= 45 : o.d >= 90))

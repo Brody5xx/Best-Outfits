@@ -689,8 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.41';
+export const VERSION_NOVEDADES = '1.42';
 const NOVEDADES = [
+  ['Barba y corte', 'En Hoy: tómate una selfie y la IA mide tu cara (frente, pómulos, mandíbula y largo). Te muestra con dibujos las barbas y cortes que te favorecen, qué evitar, cómo mantenerlos y qué decirle al barbero en inglés y en español. También se los puedes poner a tu muñeco.'],
+  ['Modo tienda', 'En Compras: todo para ir de compras en un solo lugar, con tu presupuesto del mes arriba.'],
+  ['Presupuesto de ropa', 'Pon cuánto quieres gastar al mes. Te aviso cuando estés cerca del límite o te pases, y ves lo que gastaste en los últimos 6 meses.'],
+  ['Revisión en el probador', 'Punto por punto (hombros, mangas, largo, cintura…) con un dibujo que te marca dónde mirar. Al final te dice si te la llevas, si pides otra talla o si la arregla un sastre.'],
+  ['Cuero que combina', 'En Hoy: revisa que el cinturón, los zapatos y la correa del reloj combinen. Vísteme también te avisa si no combinan.'],
+  ['Cuánto vale tu armario', 'En Mi ropa: cuánto has invertido, en qué gastas más, las prendas que mejor aprovechas y las que se están desperdiciando.'],
   ['Lector de color más completo', 'Ahora tiene linterna, zoom (1×, 2×, 4× o pellizcando), lupa para ver lo que leyó, "Combina con" (colores y ropa de tu armario que van con ese color), "¿Combinan?" para comparar dos colores, leer colores desde una foto de la galería y guardar lo escaneado en tu lista de deseos.'],
   ['Lector de color', 'En Compras: apunta la cámara a una prenda y lees el nombre del color, si es de tu paleta y si ya tienes algo igual. Es en silencio, solo texto. Si la luz de la tienda es rara, calíbralo con una hoja blanca.'],
   ['Cuándo quitarte la capa', 'Si la mañana es fría y la tarde caliente, Vísteme te dice a qué hora te puedes quitar el suéter o la chaqueta y cuándo ponértela otra vez. Si tienes los avisos activados, te llega un aviso a esa hora.'],

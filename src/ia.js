@@ -278,6 +278,30 @@ export async function reconocerVarias(base64) {
   });
 }
 
+// ---------- Barba y corte: forma de la cara ----------
+export const FORMAS_CARA = ['ovalada', 'redonda', 'cuadrada', 'alargada', 'corazon', 'diamante', 'triangulo'];
+export async function analizarCara(base64) {
+  const texto =
+    'Eres un barbero y estilista experto en visagismo (elegir barba y corte según la forma de la cara). Mira la cara de la persona en la selfie. ' +
+    'Compara: ancho de la frente, ancho de los pómulos, ancho de la mandíbula, forma de la barbilla y el largo de la cara contra el ancho. ' +
+    'Formas posibles: ovalada (más larga que ancha, líneas suaves), redonda (largo y ancho parecidos, mandíbula suave), cuadrada (mandíbula ancha y marcada, frente ancha), alargada (bastante más larga que ancha, lados rectos), corazon (frente ancha y barbilla estrecha), diamante (pómulos lo más ancho, frente y barbilla estrechas), triangulo (mandíbula más ancha que la frente). ' +
+    'Si hay barba, imagina la mandíbula debajo. No comentes nada sobre belleza, peso ni edad: solo la forma y el pelo. ' +
+    'Responde SOLO con JSON válido: {"forma":"una de: ' + FORMAS_CARA.join(', ') + '","segunda":"la segunda forma más parecida o vacío","rasgos":"una frase corta y amable en español que describe la forma (frente, pómulos, mandíbula, barbilla)","pelo":"liso | ondulado | rizado | afro","entradas":true o false,"barba":"ninguna | sombra | corta | completa | larga | bigote | chivo | candado","densidad":"poca | media | mucha | no se ve","nota":"un consejo personal corto en español, sin emojis"}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const lim = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const forma = FORMAS_CARA.includes(lim(d.forma)) ? lim(d.forma) : 'ovalada';
+  const segunda = FORMAS_CARA.includes(lim(d.segunda)) && lim(d.segunda) !== forma ? lim(d.segunda) : null;
+  return {
+    forma, segunda, rasgos: String(d.rasgos || ''), pelo: ['liso', 'ondulado', 'rizado', 'afro'].includes(lim(d.pelo)) ? lim(d.pelo) : 'liso',
+    entradas: !!d.entradas, barba: lim(d.barba) || 'ninguna', densidad: ['poca', 'media', 'mucha'].includes(lim(d.densidad)) ? lim(d.densidad) : 'media', nota: String(d.nota || ''),
+  };
+}
+
 // ---------- Espejo con IA: revisa cómo te ves antes de salir ----------
 export async function revisarEspejo(base64, ctx) {
   const texto =
