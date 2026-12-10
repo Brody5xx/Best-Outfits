@@ -441,6 +441,8 @@ const HERR = [
   ['conversor', 'Convertir tallas', 'Tallas de EE. UU., Europa, Reino Unido y México.', 'conversor'],
   ['deseos', 'Lista de deseos', 'Lo que te gustó, ordenado por lo que más te conviene.', 'deseos'],
   ['recibo', 'Recibos', 'Guarda el recibo y los días para devolver.', 'recibos'],
+  ['calidad', '¿Es de buena calidad?', 'Foto de la etiqueta y las costuras: si vale lo que cuesta.', 'calidad'],
+  ['rebajas', 'Calendario de rebajas', 'El mejor mes para comprar cada cosa.', 'rebajas'],
   ['ingles', 'Inglés para comprar', 'Las frases que necesitas en la tienda, con pronunciación.', 'ingles'],
 ];
 export function ModoTienda({ visible, onClose, items, onAbrir }) {

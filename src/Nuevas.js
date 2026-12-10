@@ -689,8 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.44';
+export const VERSION_NOVEDADES = '1.45';
 const NOVEDADES = [
+  ['¿Cuál me pongo?', 'En Hoy: elige dos outfits, los ves en dos muñecos, y la IA te dice cuál va mejor para la ocasión y el clima de hoy.'],
+  ['Quitar una mancha', 'En Mi ropa: foto de la mancha y te digo qué es y cómo quitarla paso a paso según la tela.'],
+  ['¿Es de buena calidad?', 'En Compras: foto de la etiqueta y de una costura, y el precio. Te digo si la tela y la hechura son buenas y si vale lo que cuesta.'],
+  ['Calendario de rebajas', 'En Compras: el mejor mes para comprar cada cosa en Estados Unidos, con las fechas de Black Friday, Labor Day y más. Te aviso cuando llegue la temporada de lo que está en tu lista de deseos.'],
+  ['Preparar un evento', 'En Planear: para una entrevista, boda o cita, qué hacer cada día antes (probarte el outfit, barbero, planchar…), con avisos.'],
+  ['Viaje en avión', 'En Planear: qué ponerte para volar, lista de la maleta de mano, la regla de los líquidos 3-1-1 y un juego de "¿puede ir en la cabina?".'],
   ['Muñeco con tu cara', 'En Imagen: tómate una selfie y la IA configura tu muñeco (piel, pelo, color del pelo, barba y lentes). Ves el antes y el después.'],
   ['Arreglo de pies a cabeza', 'En Imagen: cejas, pelos de la nariz y las orejas, uñas, pies, dientes, olor y nuca. Marca cada cosa cuando la hagas y la app te dice qué ya toca.'],
   ['Inglés para comprar ropa', 'En Compras y en Modo tienda: más de 80 palabras y frases para las tiendas, con cómo se pronuncian, y tarjetas para practicar.'],

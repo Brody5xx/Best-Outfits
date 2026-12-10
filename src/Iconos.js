@@ -39,6 +39,12 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'ingles': d = [<Rect key="a" x="3" y="4" width="18" height="13" rx="2" {...s} />, <Path key="b" d="M8 21l4-4h0M7 8.5h3M7 12.5h3M7 8.5v4M13.5 13V8.5l3 4.5V8.5" {...s} />]; break;
     case 'cumplido': d = [<Path key="a" d="M4 5h16v11H9l-5 4z" {...s} />, <Path key="b" d="M12 8.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" {...s} />]; break;
     case 'mejores': d = [<Path key="a" d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z" {...s} />, <Path key="b" d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" {...s} />]; break;
+    case 'cual': d = [<Path key="a" d="M12 3v18M5 7h14" {...s} />, <Path key="b" d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" {...s} />]; break;
+    case 'mancha': d = [<Path key="a" d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" {...s} />, <Path key="b" d="M9 14a3 3 0 0 0 3 3" {...s} />]; break;
+    case 'calidad': d = [<Circle key="a" cx="10.5" cy="10.5" r="6" {...s} />, <Path key="b" d="M15 15l5 5M8 10.5l2 2 3-4" {...s} />]; break;
+    case 'rebajas': d = [<Path key="a" d="M3 12V4h8l10 10-8 8z" {...s} />, <Circle key="b" cx="7.5" cy="8.5" r="1.5" {...s} />]; break;
+    case 'prep': d = [<Rect key="a" x="3" y="5" width="18" height="16" rx="2" {...s} />, <Path key="b" d="M3 10h18M8 3v4M16 3v4M8.5 15l2 2 4-4" {...s} />]; break;
+    case 'avion': d = [<Path key="a" d="M2.5 13.5l19-8-6 15-3-6z" {...s} />, <Path key="b" d="M12.5 14.5l9-9" {...s} />]; break;
     case 'trabajo': d = [<Path key="a" d="M4 14a8 8 0 0 1 16 0" {...s} />, <Path key="b" d="M2.5 14h19v2.5h-19z" {...s} />, <Path key="c" d="M10 6.2V4h4v2.2M12 6v8" {...s} />]; break;
     case 'sorpresa': d = [<Rect key="a" x="4" y="9" width="16" height="11" rx="1.5" {...s} />, <Path key="b" d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" {...s} />]; break;
     case 'mano': d = [<Path key="a" d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 13" {...s} />]; break;

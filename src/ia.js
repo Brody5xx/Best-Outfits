@@ -278,6 +278,50 @@ export async function reconocerVarias(base64) {
   });
 }
 
+// ---------- ¿Cuál me pongo? Compara dos outfits ----------
+const jsonDe = (t) => { const i = t.indexOf('{'), j = t.lastIndexOf('}'); return JSON.parse(t.slice(i, j + 1)); };
+export async function compararOutfits(a, b, ctx) {
+  const t = await preguntar([{ type: 'text', text:
+    'Eres un estilista masculino experto, directo y amable. Tienes que elegir cuál de estos dos outfits es mejor. ' + (ctx || '') +
+    '\nOutfit A: ' + a + '\nOutfit B: ' + b +
+    '\nPiensa en: la ocasión, el clima, cómo combinan los colores, la formalidad, y si todas las piezas van juntas. ' +
+    'Responde SOLO JSON válido: {"gana":"A" o "B","porque":"2 frases claras de por qué gana","a":{"bien":"lo mejor de A, 1 frase","mejorar":"un cambio concreto para A, 1 frase"},"b":{"bien":"…","mejorar":"…"}}. En español sencillo, sin emojis.' }]);
+  const d = jsonDe(t);
+  return { gana: String(d.gana || 'A').toUpperCase().startsWith('B') ? 'B' : 'A', porque: String(d.porque || ''), a: d.a || {}, b: d.b || {} };
+}
+
+// ---------- Mancha con foto ----------
+export async function analizarMancha(base64) {
+  const t = await preguntar([
+    { type: 'text', text:
+      'Eres experto en lavandería y cuidado de la ropa. Mira la mancha en la foto. Di qué es lo más probable (grasa, aceite, comida, café, té, vino, sangre, sudor amarillo, desodorante, tinta, maquillaje, pasto, barro, óxido, chocolate, salsa, chicle, pintura u otra) y en qué tela está. ' +
+      'Da pasos seguros con cosas que hay en casa (jabón de platos, bicarbonato, vinagre blanco, agua fría, quitamanchas enzimático). Reglas: sangre y proteínas siempre con agua fría; no meter a la secadora hasta que la mancha salga; probar primero en una parte escondida; si la tela es seda, lana delicada, cuero, gamuza o dice "dry clean only", recomienda tintorería. ' +
+      'Responde SOLO JSON válido: {"mancha":"qué es","seguro":número del 0 al 100,"tela":"la tela que parece","urgente":"si hay que actuar rápido y por qué, 1 frase","necesitas":["cosas"],"pasos":["pasos claros en orden, 4 a 7"],"no":["2 o 3 cosas que NO debe hacer"],"tintoreria":true o false,"nota":"un consejo final"}. En español sencillo, sin emojis.' },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const d = jsonDe(t);
+  const l = (x) => (Array.isArray(x) ? x.map(String).filter(Boolean) : []);
+  return { mancha: String(d.mancha || 'Mancha'), seguro: Math.max(0, Math.min(100, Number(d.seguro) || 60)), tela: String(d.tela || ''), urgente: String(d.urgente || ''), necesitas: l(d.necesitas), pasos: l(d.pasos), no: l(d.no), tintoreria: !!d.tintoreria, nota: String(d.nota || '') };
+}
+
+// ---------- ¿Es de buena calidad? Etiqueta + costuras ----------
+export async function analizarCalidad(base64Etiqueta, base64Costura, precio, prenda) {
+  const content = [{ type: 'text', text:
+    'Eres experto en calidad de ropa y textiles. Te mando ' + (base64Costura ? 'la foto de la etiqueta (composición y cuidado) y otra de las costuras o la tela de cerca' : 'la foto de la etiqueta de la prenda (composición y cuidado)') + '. ' +
+    (prenda ? 'La prenda es: ' + prenda + '. ' : '') + (precio ? 'Cuesta $' + precio + ' en Estados Unidos. ' : '') +
+    'Lee la composición exacta. Juzga la calidad de la tela (fibras naturales vs sintéticas, mezclas, gramaje si se ve) y, si hay foto de costuras, la hechura (puntadas parejas y apretadas, hilos sueltos, costuras dobles, remates, patrón alineado, botones bien cosidos). ' +
+    'Responde SOLO JSON válido: {"composicion":"lo que dice la etiqueta","tela":{"nota":1-10,"explica":"qué significa esa tela para comodidad, durabilidad y apariencia, 2 frases"},"hechura":{"nota":1-10 o null si no hay foto,"senales":["lo que viste en las costuras"]},"dura":"cuánto debería durar con buen uso","cuidado":"cómo lavarla según la etiqueta, en palabras sencillas","precioJusto":"rango de precio justo en dólares","vale":"si | depende | no","porque":"por qué vale o no la pena, 1-2 frases","consejo":"un consejo"}. En español sencillo, sin emojis.' }];
+  content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64Etiqueta } });
+  if (base64Costura) content.push({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64Costura } });
+  const d = jsonDe(await preguntar(content));
+  const nota = (x) => (x == null || x === 'null' ? null : Math.max(1, Math.min(10, Math.round(Number(x) || 5))));
+  return {
+    composicion: String(d.composicion || ''), tela: { nota: nota(d.tela && d.tela.nota), explica: String((d.tela && d.tela.explica) || '') },
+    hechura: { nota: base64Costura ? nota(d.hechura && d.hechura.nota) : null, senales: Array.isArray(d.hechura && d.hechura.senales) ? d.hechura.senales.map(String) : [] },
+    dura: String(d.dura || ''), cuidado: String(d.cuidado || ''), precioJusto: String(d.precioJusto || ''), vale: ['si', 'depende', 'no'].includes(String(d.vale || '').toLowerCase().replace('í', 'i')) ? String(d.vale).toLowerCase().replace('í', 'i') : 'depende', porque: String(d.porque || ''), consejo: String(d.consejo || ''),
+  };
+}
+
 // ---------- Muñeco con tu cara: lee tu selfie y elige las opciones del muñeco ----------
 export const PIELES_MUNECO = ['#F6D7BE', '#F1C9A5', '#E8BC94', '#E0B48C', '#D3A077', '#C68E62', '#B57B52', '#A86E4A', '#8A5A3C', '#714630', '#5E3B26', '#47291A'];
 export async function analizarParaMuneco(base64) {
