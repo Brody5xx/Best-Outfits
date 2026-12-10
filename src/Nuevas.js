@@ -689,8 +689,9 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.40';
+export const VERSION_NOVEDADES = '1.41';
 const NOVEDADES = [
+  ['Lector de color más completo', 'Ahora tiene linterna, zoom (1×, 2×, 4× o pellizcando), lupa para ver lo que leyó, "Combina con" (colores y ropa de tu armario que van con ese color), "¿Combinan?" para comparar dos colores, leer colores desde una foto de la galería y guardar lo escaneado en tu lista de deseos.'],
   ['Lector de color', 'En Compras: apunta la cámara a una prenda y lees el nombre del color, si es de tu paleta y si ya tienes algo igual. Es en silencio, solo texto. Si la luz de la tienda es rara, calíbralo con una hoja blanca.'],
   ['Cuándo quitarte la capa', 'Si la mañana es fría y la tarde caliente, Vísteme te dice a qué hora te puedes quitar el suéter o la chaqueta y cuándo ponértela otra vez. Si tienes los avisos activados, te llega un aviso a esa hora.'],
   ['Convertir tallas', 'En Compras: tallas de Estados Unidos, Europa, Reino Unido y México para zapatos, camisas y pantalones.'],
