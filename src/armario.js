@@ -468,9 +468,9 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
   const accesorios = elegirAccesorios(it.filter((x) => x.cat === 'Accesorio'), o, encima, ocasionK, climaK, extra);
   accesorios.forEach((x) => { piezas.push(x.it); const bt = baseDe(x.it.tipo); if (['gorra', 'beanie', 'sombrero', 'bufanda', 'guantes', 'corbata'].includes(bt)) o.r[bt] = x.it.hex; });
   const conE = (x) => x && x.estampado && !['liso', 'logo'].includes(x.estampado);
+  const avisos = [];
   if (o.c && o.z && (ZAP_CUERO.includes(baseDe(o.z.tipo)) || o.z.tela === 'cuero')) { const cc = compararCuero(o.c, o.z, 'Cinturón y zapatos'); if (cc.n === 'mal') avisos.push(cc.t); }
   else if (!o.c && o.z && POR_DENTRO.includes(o.a.tipo) && (ZAP_CUERO.includes(baseDe(o.z.tipo)) || o.z.tela === 'cuero') && it.some((x) => x.tipo === 'cinturon')) avisos.push(`Ninguno de tus cinturones combina con estos zapatos: lo ideal es un cinturón ${tonoCuero(o.z.hex) === 'negro' ? 'negro' : 'café'} como ellos.`);
-  const avisos = [];
   if (conE(o.a) && conE(o.b) && o.a !== o.b) avisos.push('Llevas dos estampados juntos: si puedes, cambia uno por algo liso.');
   if (conE(encima) && conE(o.a)) avisos.push('La chaqueta y la camisa tienen estampado: mejor ábrela o usa una camisa lisa.');
   if (o.a.fit === 'oversize' && (o.b.fit === 'ancho' || ['jeans-ancho', 'plisado', 'cargo'].includes(o.b.tipo))) avisos.push('Arriba holgado y abajo ancho queda muy suelto: mejor que uno de los dos sea ajustado.');
