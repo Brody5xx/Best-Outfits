@@ -689,8 +689,13 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.42';
+export const VERSION_NOVEDADES = '1.43';
 const NOVEDADES = [
+  ['Nueva sección: Imagen', 'En el menú del armario hay una pestaña nueva, Imagen, con Barba y corte, Piel y afeitado, Barbero, y Gafas y gorras.'],
+  ['Piel y afeitado', '5 preguntas para saber tu tipo de piel y una rutina de mañana y noche que vas marcando cada día, adaptada al clima. Con guía de afeitado (hacia dónde crece el pelo, con dibujo), pelos encarnados, contador de la cuchilla y avisos diarios.'],
+  ['Barbero', 'Te avisa cuándo toca el próximo corte y el recorte de la barba, te dice qué pedirle al barbero, y guarda fotos de tus cortes con tu favorito para enseñárselo.'],
+  ['Gafas y gorras', 'Según la forma de tu cara: qué monturas (de ver o de sol) y qué gorras y gorros te favorecen, con dibujos y cómo ponértelos.'],
+  ['¿Qué llevo puesto?', 'En Hoy: tómate una foto del outfit y la IA reconoce qué prendas de tu armario llevas y las marca como usadas, y guarda la foto en tu álbum.'],
   ['Barba y corte', 'En Hoy: tómate una selfie y la IA mide tu cara (frente, pómulos, mandíbula y largo). Te muestra con dibujos las barbas y cortes que te favorecen, qué evitar, cómo mantenerlos y qué decirle al barbero en inglés y en español. También se los puedes poner a tu muñeco.'],
   ['Modo tienda', 'En Compras: todo para ir de compras en un solo lugar, con tu presupuesto del mes arriba.'],
   ['Presupuesto de ropa', 'Pon cuánto quieres gastar al mes. Te aviso cuando estés cerca del límite o te pases, y ves lo que gastaste en los últimos 6 meses.'],

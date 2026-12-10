@@ -41,7 +41,7 @@ export const FORMAS = {
 export const ORDEN_FORMAS = ['ovalada', 'redonda', 'cuadrada', 'alargada', 'corazon', 'diamante', 'triangulo'];
 
 // ---------- Estilos de barba ----------
-const BARBAS = {
+export const BARBAS = {
   sombra: { n: 'Sombra (barba de 3 días)', por: 'Marca la mandíbula sin agregar volumen. Se ve limpia y masculina.', en: 'Trim my beard to a #2 guard all over, about 3 to 5 millimeters. Clean up the neckline and the cheek line.', es: 'Recorte parejo con el peine número 2 (3 a 5 mm). Limpiar la línea del cuello y de las mejillas.', cuidado: 'Recórtala cada 2 o 3 días con la máquina en el número 2. Afeita debajo de la línea del cuello.', m: 'sombra' },
   corta: { n: 'Barba corta pareja', por: 'Da forma a la cara sin exagerar. Fácil de mantener y va con todo.', en: 'Short full beard, #3 or #4 guard all over. Keep it even and clean up the neckline about one finger above the Adam\'s apple.', es: 'Barba corta pareja con el número 3 o 4. Línea del cuello un dedo arriba de la manzana de Adán.', cuidado: 'Recorte cada semana. Usa aceite para barba para que no pique.', m: 'completa' },
   'lados-cortos': { n: 'Lados cortos y más larga en la barbilla', por: 'Los lados cortos afinan la cara y la barbilla más larga la alarga y le da un ángulo.', en: 'Short boxed beard: tight on the sides with a #2, a little longer on the chin. Keep a sharp cheek line.', es: 'Barba con los lados en el número 2 y un poco más larga en la barbilla. Línea de las mejillas marcada.', cuidado: 'Recorta los lados cada semana y deja crecer la barbilla. Peina hacia abajo.', m: 'completa' },
@@ -53,7 +53,7 @@ const BARBAS = {
   bigote: { n: 'Bigote con sombra', por: 'El bigote corta el largo de la cara y la hace ver más equilibrada.', en: 'Mustache with light stubble on the rest of the face, #1 guard.', es: 'Bigote con sombra ligera en el resto (número 1).', cuidado: 'Recorta el bigote para que no pase del labio.', m: 'bigote' },
 };
 // ---------- Estilos de corte ----------
-const CORTES = {
+export const CORTES = {
   'fade-quiff': { n: 'Fade con volumen arriba (quiff)', por: 'Los lados cortos y el volumen arriba alargan la cara.', en: 'High fade on the sides. Leave about 3 inches on top with texture, styled up and back.', es: 'Degradado alto en los lados; arriba unos 7 cm con textura, peinado hacia arriba y atrás.', cuidado: 'Fade cada 2 o 3 semanas. Peina con secador hacia arriba y un poco de cera mate.', m: 'fade' },
   pompadour: { n: 'Pompadour', por: 'Mucha altura arriba: alarga la cara y equilibra una mandíbula ancha.', en: 'Pompadour: short tapered sides, about 4 inches on top, swept up and back with volume.', es: 'Pompadour: lados cortos, arriba unos 10 cm peinados hacia arriba y atrás con volumen.', cuidado: 'Secador hacia arriba y pomada con brillo. Recorte cada 3 o 4 semanas.', m: 'atras' },
   crew: { n: 'Crew cut (corto clásico)', por: 'Corto, limpio y fácil. Deja lucir la forma de la cara.', en: 'Classic crew cut: #2 on the sides, about 1 inch on top, a little longer at the front.', es: 'Corte clásico: número 2 en los lados, arriba unos 2 o 3 cm, un poco más largo adelante.', cuidado: 'Recorte cada 3 o 4 semanas. Casi no necesita peinado.', m: 'corto' },
@@ -177,8 +177,89 @@ function Pelo({ q, k, color, entradas }) {
     default: return <Path d={cap(6, 8, -6)} fill={color} />;
   }
 }
+// 👓 Monturas
+export const GAFAS = {
+  rectangular: { n: 'Rectangulares', d: 'Más anchas que altas, con esquinas marcadas.' },
+  cuadrada: { n: 'Cuadradas', d: 'Casi igual de altas que de anchas, con esquinas.' },
+  redonda: { n: 'Redondas', d: 'Círculos: suavizan las caras con ángulos.' },
+  ovalada: { n: 'Ovaladas', d: 'Redondeadas pero más anchas que altas.' },
+  aviador: { n: 'Aviador', d: 'Forma de gota, con puente doble.' },
+  wayfarer: { n: 'Wayfarer', d: 'Clásicas de pasta, más anchas arriba que abajo.' },
+  browline: { n: 'Browline (clubmaster)', d: 'Gruesas arriba como una ceja y finas abajo.' },
+};
+function Gafas({ q, k, sol }) {
+  const { g, yO } = q;
+  const ex = g.cw * 0.2, mx = 100 + g.cw / 2 - 1;
+  const marco = '#1B1B1B', vidrio = sol ? '#232A31' : '#CFE3F0', op = sol ? 0.88 : 0.3;
+  const lente = (cx) => {
+    switch (k) {
+      case 'rectangular': return { d: `M${cx - 15} ${yO - 8} h30 a3 3 0 0 1 3 3 v10 a3 3 0 0 1 -3 3 h-30 a3 3 0 0 1 -3 -3 v-10 a3 3 0 0 1 3 -3Z`, w: 17 };
+      case 'cuadrada': return { d: `M${cx - 13} ${yO - 11} h26 a4 4 0 0 1 4 4 v16 a4 4 0 0 1 -4 4 h-26 a4 4 0 0 1 -4 -4 v-16 a4 4 0 0 1 4 -4Z`, w: 16 };
+      case 'redonda': return { d: `M${cx - 13} ${yO} a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0Z`, w: 13 };
+      case 'ovalada': return { d: `M${cx - 15} ${yO} a15 10.5 0 1 0 30 0 a15 10.5 0 1 0 -30 0Z`, w: 15 };
+      case 'aviador': { const s = cx < 100 ? -1 : 1; return { d: `M${cx - 15 * s} ${yO - 9} L${cx + 15 * s} ${yO - 10} Q${cx + 17 * s} ${yO + 6} ${cx + 4 * s} ${yO + 13} Q${cx - 12 * s} ${yO + 16} ${cx - 15 * s} ${yO + 2}Z`, w: 16 }; }
+      case 'wayfarer': { const s = cx < 100 ? -1 : 1; return { d: `M${cx - 15 * s} ${yO - 9} L${cx + 17 * s} ${yO - 11} L${cx + 14 * s} ${yO + 9} Q${cx} ${yO + 12} ${cx - 13 * s} ${yO + 8}Z`, w: 17 }; }
+      case 'browline': return { d: `M${cx - 14} ${yO - 4} a14 11 0 0 0 28 0 Z`, w: 15, brow: `M${cx - 16} ${yO - 10} Q${cx} ${yO - 14} ${cx + 16} ${yO - 10} L${cx + 16} ${yO - 4} L${cx - 16} ${yO - 4}Z` };
+      default: return { d: '', w: 14 };
+    }
+  };
+  const L = lente(100 - ex), R = lente(100 + ex);
+  const grosor = k === 'wayfarer' || k === 'cuadrada' ? 3.2 : k === 'aviador' || k === 'browline' ? 1.6 : 2.2;
+  return (
+    <G>
+      <Path d={`M${100 - ex - L.w} ${yO - 4} L${100 - mx + 100 + 1} ${yO - 6}`} stroke={marco} strokeWidth={2} />
+      <Path d={`M${100 + ex + R.w} ${yO - 4} L${mx - 1} ${yO - 6}`} stroke={marco} strokeWidth={2} />
+      {[L, R].map((x, i) => <Path key={i} d={x.d} fill={vidrio} fillOpacity={op} stroke={marco} strokeWidth={grosor} strokeLinejoin="round" />)}
+      {L.brow ? <G><Path d={L.brow} fill={marco} /><Path d={R.brow} fill={marco} /></G> : null}
+      <Path d={`M${100 - ex + L.w - 2} ${yO - 4} Q100 ${yO - 9} ${100 + ex - R.w + 2} ${yO - 4}`} stroke={marco} strokeWidth={2.2} fill="none" />
+      {k === 'aviador' ? <Path d={`M${100 - ex + 12} ${yO - 10} L${100 + ex - 12} ${yO - 10}`} stroke={marco} strokeWidth={1.4} /> : null}
+      {sol ? <G opacity={0.35}><Path d={`M${100 - ex - 8} ${yO - 4} l6 -4`} stroke="#fff" strokeWidth={2} strokeLinecap="round" /><Path d={`M${100 + ex - 8} ${yO - 4} l6 -4`} stroke="#fff" strokeWidth={2} strokeLinecap="round" /></G> : null}
+    </G>
+  );
+}
+// 🧢 Gorras y gorros
+export const GORROS = {
+  gorra: { n: 'Gorra de béisbol (visera curva)', como: 'Recta, con la visera hacia adelante y un poco hacia abajo. Ajústala atrás para que no apriete ni quede flotando.' },
+  plana: { n: 'Gorra de visera plana (snapback)', como: 'Recta y alta, sin bajarla hasta las cejas. La visera derecha, no de lado.' },
+  'beanie-doblado': { n: 'Beanie doblado', como: 'Dobla el borde dos veces y póntelo a dos dedos arriba de las cejas. Con mucho frío, que tape las orejas.' },
+  'beanie-caida': { n: 'Beanie con caída (slouchy)', como: 'Déjalo un poco suelto atrás, con el borde arriba de las cejas.' },
+  bucket: { n: 'Gorro pescador (bucket)', como: 'Recto, dejando ver un poco la frente. Es para lo casual y el calor.' },
+  fedora: { n: 'Sombrero (fedora)', como: 'Un poco hacia atrás se ve relajado; derecho, más formal. Quítatelo en lugares cerrados.' },
+};
+function Gorro({ q, k }) {
+  const { g, y0, yF } = q;
+  const rx = g.fw / 2 + 5;
+  const sombra = (c) => oscurecer(c, 0.72);
+  switch (k) {
+    case 'gorra': { const c = '#2D3E50'; return <G><Path d={`M${100 - rx} ${yF + 2} C${100 - rx} ${y0 - 22} ${100 + rx} ${y0 - 22} ${100 + rx} ${yF + 2}Z`} fill={c} /><Path d={`M100 ${y0 - 14} L100 ${yF}`} stroke={sombra(c)} strokeWidth={1.2} /><Path d={`M${100 - rx * 0.55} ${y0 - 8} Q${100 - rx * 0.4} ${yF - 6} ${100 - rx * 0.45} ${yF + 1}`} stroke={sombra(c)} strokeWidth={1} fill="none" /><Path d={`M${100 + rx * 0.55} ${y0 - 8} Q${100 + rx * 0.4} ${yF - 6} ${100 + rx * 0.45} ${yF + 1}`} stroke={sombra(c)} strokeWidth={1} fill="none" /><Circle cx={100} cy={y0 - 15} r={2.5} fill={sombra(c)} /><Path d={`M${100 - rx + 4} ${yF + 1} Q100 ${yF + 22} ${100 + rx - 4} ${yF + 1} Q100 ${yF + 9} ${100 - rx + 4} ${yF + 1}Z`} fill={sombra(c)} /></G>; }
+    case 'plana': { const c = '#1E1E22'; return <G><Path d={`M${100 - rx} ${yF + 2} L${100 - rx + 2} ${y0 - 6} Q100 ${y0 - 26} ${100 + rx - 2} ${y0 - 6} L${100 + rx} ${yF + 2}Z`} fill={c} /><Path d={`M100 ${y0 - 16} L100 ${yF}`} stroke="#000" strokeOpacity={0.4} strokeWidth={1.2} /><Rect x={100 - rx - 4} y={yF} width={rx * 2 + 8} height={7} rx={2} fill="#0E0E10" /><Rect x={100 - 9} y={y0 - 2} width={18} height={8} rx={1.5} fill="#C9A227" opacity={0.9} /></G>; }
+    case 'beanie-doblado': { const c = '#3B3E45'; return <G><Path d={`M${100 - rx - 1} ${yF + 8} C${100 - rx - 1} ${y0 - 20} ${100 + rx + 1} ${y0 - 20} ${100 + rx + 1} ${yF + 8}Z`} fill={c} /><Rect x={100 - rx - 3} y={yF - 4} width={rx * 2 + 6} height={14} rx={4} fill={sombra(c)} />{Array.from({ length: 11 }).map((_, i) => <Line key={i} x1={100 - rx + 2 + i * ((rx * 2 - 4) / 10)} y1={yF - 2} x2={100 - rx + 2 + i * ((rx * 2 - 4) / 10)} y2={yF + 8} stroke={c} strokeWidth={1.2} />)}</G>; }
+    case 'beanie-caida': { const c = '#6B5446'; return <G><Path d={`M${100 - rx - 1} ${yF + 6} C${100 - rx - 4} ${y0 - 26} ${100 + rx * 0.6} ${y0 - 40} ${100 + rx + 10} ${y0 - 14} C${100 + rx + 12} ${y0 - 4} ${100 + rx + 2} ${yF - 6} ${100 + rx + 1} ${yF + 6}Z`} fill={c} /><Rect x={100 - rx - 2} y={yF - 1} width={rx * 2 + 4} height={8} rx={3} fill={sombra(c)} /></G>; }
+    case 'bucket': { const c = '#B9A57E'; return <G><Path d={`M${100 - rx + 2} ${yF + 2} C${100 - rx + 2} ${y0 - 16} ${100 + rx - 2} ${y0 - 16} ${100 + rx - 2} ${yF + 2}Z`} fill={c} /><Path d={`M${100 - rx + 1} ${yF - 2} L${100 + rx - 1} ${yF - 2} L${100 + rx + 16} ${yF + 16} Q100 ${yF + 22} ${100 - rx - 16} ${yF + 16}Z`} fill={sombra(c)} />{[0, 1, 2].map((i) => <Path key={i} d={`M${100 - rx - 6 - i * 4} ${yF + 6 + i * 4} Q100 ${yF + 11 + i * 4} ${100 + rx + 6 + i * 4} ${yF + 6 + i * 4}`} stroke={c} strokeWidth={0.9} fill="none" />)}</G>; }
+    case 'fedora': { const c = '#5B4636'; return <G><Ellipse cx={100} cy={yF + 1} rx={rx + 26} ry={7} fill={sombra(c)} /><Path d={`M${100 - rx + 3} ${yF} L${100 - rx + 6} ${y0 - 14} Q${100 - 14} ${y0 - 26} 100 ${y0 - 18} Q${100 + 14} ${y0 - 26} ${100 + rx - 6} ${y0 - 14} L${100 + rx - 3} ${yF}Z`} fill={c} /><Rect x={100 - rx + 3} y={yF - 9} width={rx * 2 - 6} height={7} fill="#2B211A" /></G>; }
+    default: return null;
+  }
+}
+// ↓ Dirección del pelo de la barba (para afeitarse)
+function Flechas({ q, pulso }) {
+  const { g, yC, yJ, yM, yB } = q;
+  const o = 3 * pulso;
+  const f = (x, y1, y2, k) => <G key={k}><Line x1={x} y1={y1 + o} x2={x} y2={y2 + o} stroke={C.accent} strokeWidth={2.6} strokeLinecap="round" /><Path d={`M${x - 4} ${y2 - 5 + o} L${x} ${y2 + o} L${x + 4} ${y2 - 5 + o}`} stroke={C.accent} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></G>;
+  const up = (x, y1, y2, k) => <G key={k}><Line x1={x} y1={y1 - o} x2={x} y2={y2 - o} stroke="#2E7BC4" strokeWidth={2.6} strokeLinecap="round" /><Path d={`M${x - 4} ${y2 + 5 - o} L${x} ${y2 - o} L${x + 4} ${y2 + 5 - o}`} stroke="#2E7BC4" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></G>;
+  return <G>{f(100 - g.cw * 0.33, yC + 4, yJ - 4, 'a')}{f(100 + g.cw * 0.33, yC + 4, yJ - 4, 'b')}{f(100, yM + 6, yB - 6, 'c')}{up(100 - 16, 232, yB + 14, 'd')}{up(100 + 16, 232, yB + 14, 'e')}</G>;
+}
+// Línea del cuello de la barba: un dedo arriba de la manzana de Adán
+function LineaCuello({ q }) {
+  const { g, yB, yJ } = q;
+  return (
+    <G>
+      <Path d={`M${100 - g.jw / 2 + 4} ${yJ + 10} Q100 ${yB + 20} ${100 + g.jw / 2 - 4} ${yJ + 10}`} stroke="#FFFFFF" strokeWidth={2.6} strokeDasharray="5 4" fill="none" />
+</G>
+  );
+}
+
 const oscurecer = (h, f) => { const n = parseInt(h.slice(1), 16); const c = (x) => Math.max(0, Math.round(x * f)).toString(16).padStart(2, '0'); return '#' + c((n >> 16) & 255) + c((n >> 8) & 255) + c(n & 255); };
-export function Cara({ forma = 'ovalada', barba, corte, size = 160, entradas, medidas = 0, fondo }) {
+export function Cara({ forma = 'ovalada', barba, corte, size = 160, entradas, medidas = 0, fondo, gafas, sol, gorro, flechas, cuello }) {
   const q = geo(forma);
   const pm = getPerfilMuneco() || {};
   const piel = pm.piel || '#C68E62', pelo = pm.colorPelo || '#1E1611';
@@ -202,6 +283,10 @@ export function Cara({ forma = 'ovalada', barba, corte, size = 160, entradas, me
       <Barba q={q} k={barba} color={pelo} />
       <Path d={`M${100 - 11} ${yM - 2} Q100 ${yM + 4} ${100 + 11} ${yM - 2}`} stroke={oscurecer(piel, 0.6)} strokeWidth={2.6} fill="none" strokeLinecap="round" />
       <Pelo q={q} k={corte} color={pelo} entradas={entradas} />
+      {gafas ? <Gafas q={q} k={gafas} sol={sol} /> : null}
+      {gorro ? <Gorro q={q} k={gorro} /> : null}
+      {flechas ? <Flechas q={q} pulso={flechas} /> : null}
+      {cuello ? <LineaCuello q={q} /> : null}
       {medidas > 0 ? (
         <G>
           {[[yF, g.fw, 'Frente'], [yC, g.cw, 'Pómulos'], [yJ, g.jw, 'Mandíbula']].map(([y, w, n], i) => {
@@ -318,10 +403,10 @@ function Desfile() {
 }
 
 // ---------- Pantalla principal ----------
-export function BarbaCorte({ visible, onClose }) {
-  const [paso, setPaso] = useState('inicio'); // inicio | analizando | resultado | elegir
+export function BarbaCorte({ visible, onClose, inicial }) {
+  const [paso, setPaso] = useState(inicial ? 'resultado' : 'inicio'); // inicio | analizando | resultado | elegir
   const [uri, setUri] = useState(null);
-  const [r, setR] = useState(null); // { forma, segunda, rasgos, pelo, entradas, densidad, nota }
+  const [r, setR] = useState(inicial || null); // { forma, segunda, rasgos, pelo, entradas, densidad, nota }
   const [error, setError] = useState('');
   useEffect(() => {
     if (!visible) return;
@@ -456,6 +541,123 @@ export function BarbaCorte({ visible, onClose }) {
             <Button title="Cambiar mi forma de cara" kind="light" onPress={() => setPaso('elegir')} style={{ marginTop: 8 }} />
           </>
         ) : null}
+      </ScrollView>
+    </Modal>
+  );
+}
+
+// ======================= 👓 Gafas y 🧢 gorras según tu cara =======================
+const GAFAS_FORMA = {
+  ovalada: { si: ['wayfarer', 'aviador', 'rectangular'], por: 'Tu cara es equilibrada: casi todas las monturas te quedan. Las que tienen ángulos le dan más carácter.', no: ['redonda', 'Monturas muy grandes o muy pequeñas: rompen el equilibrio de tu cara.'] },
+  redonda: { si: ['rectangular', 'wayfarer', 'cuadrada'], por: 'Las líneas rectas y las esquinas contrastan con tu cara redonda y la hacen ver más definida.', no: ['redonda', 'Las redondas repiten la forma de tu cara y la redondean más.'] },
+  cuadrada: { si: ['redonda', 'ovalada', 'aviador'], por: 'Las formas redondeadas suavizan una mandíbula marcada.', no: ['cuadrada', 'Las cuadradas y muy angulosas exageran los ángulos de tu cara.'] },
+  alargada: { si: ['cuadrada', 'aviador', 'wayfarer'], por: 'Las monturas altas y anchas cortan el largo de la cara y le dan ancho.', no: ['rectangular', 'Las rectangulares estrechas alargan todavía más la cara.'] },
+  corazon: { si: ['aviador', 'ovalada', 'redonda'], por: 'Las que son más anchas abajo, o ligeras, equilibran una frente ancha y una barbilla fina.', no: ['browline', 'Las gruesas o decoradas arriba ensanchan más la frente.'] },
+  diamante: { si: ['browline', 'ovalada', 'redonda'], por: 'Las que marcan la parte de arriba dan ancho a la frente y suavizan los pómulos.', no: ['rectangular', 'Las estrechas y pequeñas hacen ver los pómulos más anchos.'] },
+  triangulo: { si: ['browline', 'aviador', 'wayfarer'], por: 'Las que son más anchas o marcadas arriba equilibran una mandíbula ancha.', no: ['redonda', 'Las pequeñas y redondas dejan la mandíbula como lo más ancho.'] },
+};
+const GORROS_FORMA = {
+  ovalada: { si: ['gorra', 'beanie-doblado', 'fedora'], por: 'Casi todo te queda bien: elige según tu estilo.', no: [null, 'Solo evita gorros muy grandes que te tapen la cara.'] },
+  redonda: { si: ['plana', 'fedora', 'beanie-caida'], por: 'Necesitas altura arriba para alargar la cara: gorras altas y gorros con caída.', no: ['beanie-doblado', 'Los gorros pegados y redondos redondean más la cara.'] },
+  cuadrada: { si: ['beanie-caida', 'gorra', 'fedora'], por: 'Las formas suaves y redondeadas suavizan una mandíbula marcada.', no: ['plana', 'Las gorras planas y cuadradas suman más ángulos.'] },
+  alargada: { si: ['bucket', 'beanie-doblado', 'gorra'], por: 'Los gorros bajos que tapan parte de la frente acortan la cara.', no: ['fedora', 'Las copas altas alargan todavía más la cara.'] },
+  corazon: { si: ['gorra', 'beanie-doblado', 'bucket'], por: 'Los gorros que tapan un poco la frente ancha la equilibran con la barbilla.', no: ['beanie-caida', 'Mucho volumen arriba ensancha más la frente.'] },
+  diamante: { si: ['gorra', 'beanie-doblado', 'fedora'], por: 'Dar ancho arriba equilibra los pómulos.', no: ['beanie-caida', 'Los gorros altos hacen ver más los pómulos.'] },
+  triangulo: { si: ['plana', 'beanie-caida', 'fedora'], por: 'El volumen arriba equilibra una mandíbula ancha.', no: ['bucket', 'Los gorros bajos que caen a los lados dejan la mandíbula como lo más ancho.'] },
+};
+function Tarjeta({ children, i, ancho = 0.7 }) {
+  return <FadeIn delay={i * 90} style={[card, { width: W * ancho, padding: 14, marginRight: 12 }]}>{children}</FadeIn>;
+}
+export function GafasGorras({ visible, onClose, onAbrirBarba, inicial }) {
+  const [r, setR] = useState(inicial || null);
+  const [tab, setTab] = useState((inicial && inicial._tab) || 'gafas');
+  const [sol, setSol] = useState(false);
+  const [elegir, setElegir] = useState(false);
+  useEffect(() => { if (visible) { setElegir(false); leer(K_BARBA, null).then((g) => { setR(g && g.forma ? g : null); }); } }, [visible]);
+  const forma = r && r.forma;
+  const rec = forma ? recomendar(r) : null;
+  const barba = rec ? rec.barbas[0].k : 'sombra', corte = rec ? rec.cortes[0].k : 'crew';
+  const G_ = forma ? GAFAS_FORMA[forma] : null, H_ = forma ? GORROS_FORMA[forma] : null;
+  const poner = (f) => { const n = { ...(r || { pelo: 'liso', densidad: 'media', entradas: false }), forma: f, segunda: null, manual: true, fecha: Date.now() }; setR(n); guardar(K_BARBA, n).catch(() => {}); setElegir(false); Haptics.selectionAsync().catch(() => {}); };
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 50 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <FadeIn><Text style={[T.h1, { marginTop: 14 }]}>Gafas y gorras</Text></FadeIn>
+        {!forma || elegir ? (
+          <>
+            <Text style={[T.body, { marginTop: 6 }]}>Para saber qué te favorece necesito la forma de tu cara. Hazte el análisis con una selfie en "Barba y corte", o elige tu forma aquí.</Text>
+            {onAbrirBarba ? <Button title="Ir a Barba y corte" onPress={onAbrirBarba} style={{ marginTop: 12 }} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 6 }}>
+              {ORDEN_FORMAS.map((f, i) => (
+                <FadeIn key={f} delay={i * 50} style={{ width: (W - 52) / 2, marginTop: 10 }}>
+                  <Press onPress={() => poner(f)} style={[card, { padding: 10, alignItems: 'center', borderWidth: forma === f ? 2 : 1, borderColor: forma === f ? C.ink : C.line }]}>
+                    <Cara forma={f} barba="ninguna" corte="buzz" size={100} />
+                    <Text style={[T.h3, { marginTop: 4 }]}>{FORMAS[f].n}</Text>
+                  </Press>
+                </FadeIn>
+              ))}
+            </View>
+          </>
+        ) : (
+          <>
+            <Press onPress={() => setElegir(true)}><Text style={[T.body, { marginTop: 6 }]}>Para tu cara <Text style={{ fontWeight: '800' }}>{FORMAS[forma].n.toLowerCase()}</Text>. <Text style={{ color: C.accent, fontWeight: '700' }}>Cambiar</Text></Text></Press>
+            <View style={{ flexDirection: 'row', marginTop: 12 }}>
+              <Chip label="Gafas" active={tab === 'gafas'} onPress={() => setTab('gafas')} />
+              <Chip label="Gorras y gorros" active={tab === 'gorros'} onPress={() => setTab('gorros')} />
+            </View>
+            {tab === 'gafas' ? (
+              <FadeIn key={'g' + forma}>
+                <View style={{ flexDirection: 'row', marginTop: 6 }}>
+                  <Chip label="Lentes de ver" active={!sol} onPress={() => setSol(false)} />
+                  <Chip label="Gafas de sol" active={sol} onPress={() => setSol(true)} />
+                </View>
+                <View style={[card, { padding: 12, marginTop: 10, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={T.body}>{G_.por}</Text></View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }} snapToInterval={W * 0.7 + 12} decelerationRate="fast">
+                  {G_.si.map((k, i) => (
+                    <Tarjeta key={k + sol} i={i}>
+                      <View style={{ alignItems: 'center' }}><Cara forma={forma} barba={barba} corte={corte} gafas={k} sol={sol} size={150} fondo={C.chip} entradas={r.entradas} /></View>
+                      {i === 0 ? <Text style={{ color: C.good, fontWeight: '800', fontSize: 12, marginTop: 6 }}>LA MEJOR PARA TI</Text> : null}
+                      <Text style={[T.h3, { marginTop: 2 }]}>{GAFAS[k].n}</Text>
+                      <Text style={[T.small, { marginTop: 2 }]}>{GAFAS[k].d}</Text>
+                    </Tarjeta>
+                  ))}
+                </ScrollView>
+                <FadeIn delay={200} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
+                  <View style={{ opacity: 0.6 }}><Cara forma={forma} barba={barba} corte={corte} gafas={G_.no[0]} sol={sol} size={80} /></View>
+                  <View style={{ flex: 1 }}><Text style={[T.h3, { color: C.bad }]}>Mejor evita: {GAFAS[G_.no[0]].n.toLowerCase()}</Text><Text style={[T.small, { marginTop: 2 }]}>{G_.no[1]}</Text></View>
+                </FadeIn>
+                <FadeIn delay={240} style={[card, { padding: 14, marginTop: 12 }]}>
+                  <Text style={T.h3}>{sol ? 'Para elegir gafas de sol' : 'Para elegir lentes'}</Text>
+                  {(sol ? ['Que tengan protección UV 400 (lo dice la etiqueta): unas oscuras sin UV dañan más los ojos.', 'Lentes polarizados quitan los reflejos: buenos para manejar y en la nieve.', 'Negro y carey (café) van con todo. Los colores, para lo casual.', 'Que la parte de arriba quede cerca de la línea de tus cejas.'] : ['Tus cejas deben verse un poco por encima de la montura.', 'El ancho de la montura, igual al ancho de tu cara a la altura de los ojos.', 'Tus ojos, en el centro de cada lente.', 'Que no se te caigan al mirar hacia abajo ni te aprieten detrás de las orejas.']).map((t, i) => <Text key={i} style={[T.body, { marginTop: 4 }]}>•  {t}</Text>)}
+                </FadeIn>
+              </FadeIn>
+            ) : (
+              <FadeIn key={'h' + forma}>
+                <View style={[card, { padding: 12, marginTop: 10, backgroundColor: C.tip, borderColor: C.tipLine }]}><Text style={T.body}>{H_.por}</Text></View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }} snapToInterval={W * 0.7 + 12} decelerationRate="fast">
+                  {H_.si.map((k, i) => (
+                    <Tarjeta key={k} i={i}>
+                      <View style={{ alignItems: 'center' }}><Cara forma={forma} barba={barba} corte="crew" gorro={k} size={150} fondo={C.chip} /></View>
+                      {i === 0 ? <Text style={{ color: C.good, fontWeight: '800', fontSize: 12, marginTop: 6 }}>LA MEJOR PARA TI</Text> : null}
+                      <Text style={[T.h3, { marginTop: 2 }]}>{GORROS[k].n}</Text>
+                      <Text style={[T.label, { marginTop: 8 }]}>Cómo ponértela</Text>
+                      <Text style={[T.small, { marginTop: 2 }]}>{GORROS[k].como}</Text>
+                    </Tarjeta>
+                  ))}
+                </ScrollView>
+                <FadeIn delay={200} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }]}>
+                  {H_.no[0] ? <View style={{ opacity: 0.6 }}><Cara forma={forma} barba={barba} corte="crew" gorro={H_.no[0]} size={80} /></View> : null}
+                  <View style={{ flex: 1 }}><Text style={[T.h3, { color: C.bad }]}>{H_.no[0] ? 'Mejor evita: ' + GORROS[H_.no[0]].n.split(' (')[0].toLowerCase() : 'Mejor evita'}</Text><Text style={[T.small, { marginTop: 2 }]}>{H_.no[1]}</Text></View>
+                </FadeIn>
+                <FadeIn delay={240} style={[card, { padding: 14, marginTop: 12 }]}>
+                  <Text style={T.h3}>Bueno saber</Text>
+                  {['La gorra es para lo casual: no la uses con blazer ni en una entrevista.', 'Quítate la gorra o el sombrero en la mesa, en la iglesia y en lugares formales.', 'El color del gorro, mejor neutro (negro, gris, marino, café) o que repita un color de tu outfit.', 'En frío fuerte, el beanie debe tapar las orejas: por ahí se pierde mucho calor.'].map((t, i) => <Text key={i} style={[T.body, { marginTop: 4 }]}>•  {t}</Text>)}
+                </FadeIn>
+              </FadeIn>
+            )}
+          </>
+        )}
       </ScrollView>
     </Modal>
   );

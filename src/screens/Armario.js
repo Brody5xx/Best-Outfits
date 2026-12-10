@@ -10,7 +10,10 @@ import { leerYo, getYo, trabajoDe } from '../yo';
 import { agendaActiva, conectarAgenda, eventosDelDia, ocasionDe, hora, climaPorHoras, avisarCapas } from '../agenda';
 import { LectorColor } from '../LectorColor';
 import { ModoTienda, Presupuesto, Probador, CueroCombina, ValorArmario, avisarPresupuesto } from '../Tienda';
-import { BarbaCorte } from '../Barba';
+import { BarbaCorte, GafasGorras } from '../Barba';
+import { RutinaPiel } from '../Piel';
+import { Barbero } from '../Barbero';
+import { FotoOutfit } from '../FotoOutfit';
 import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
@@ -1412,7 +1415,7 @@ export default function Armario() {
   const [variosPerfiles, setVariosPerfiles] = useState(false);
 
   const guardarLista = async (lista) => { setItems(lista); await guardarArmario(lista); anotar({ prendas: { set: lista.length } }); };
-  const usar = async (ids, lugar) => {
+  const usar = async (ids, lugar, conFoto) => {
     const r = await registrarUso(ids, lugar);
     guardarParaWidget(ids.map((id) => items.find((x) => x.id === id)).filter(Boolean), null).catch(() => {});
     setDiario(r.lista);
@@ -1422,6 +1425,7 @@ export default function Armario() {
     const sucias = estadoLavado(items.filter((x) => ids.includes(x.id)), r.lista, lav).filter((x) => x.toca);
     setLavadoMap(lav);
     try { const c = await leer('clima:ultimo', null); if (c && Date.now() - c.fecha < 12 * 3600000) { const m = await leer('clima:dias', {}); m[hoyStr()] = c.sens ?? c.temp; await guardar('clima:dias', m); } } catch (e) {}
+    if (conFoto) return;
     Alert.alert('✅ Anotado', (r.racha > 1 ? `¡Llevas ${r.racha} días seguidos! 🔥` : 'Anoté tu outfit de hoy en el diario.') + (sucias.length ? `\n\n🧺 Después de hoy toca ${sucias.some((x) => x.zapato) && sucias.length === 1 ? 'limpiar' : 'lavar'}: ${sucias.map((x) => x.it.nombre || x.it.cat).join(', ')}.` : '') + '\n\n📸 ¿Te tomas una foto para tu álbum?', [
       { text: 'Ahora no', style: 'cancel' },
       { text: '📸 Foto', onPress: async () => { const u = await tomarFoto('camara'); if (!u) return; const f = hoyStr(); const uri = await guardarFoto(u, 'dia-' + f + '-' + Date.now().toString(36).slice(-3)); const m = await leer('diario:fotos', {}); m[f] = uri; await guardar('diario:fotos', m); Alert.alert('📸 Guardada', 'Ya está en tu álbum (Armario → 📸 Álbum).'); } },
@@ -1480,6 +1484,10 @@ export default function Armario() {
   const [cueroV, setCueroV] = useState(false);
   const [valorV, setValorV] = useState(false);
   const [barbaV, setBarbaV] = useState(false);
+  const [gafasV, setGafasV] = useState(false);
+  const [pielV, setPielV] = useState(false);
+  const [barberoV, setBarberoV] = useState(false);
+  const [fotoOV, setFotoOV] = useState(false);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
@@ -1563,10 +1571,11 @@ export default function Armario() {
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <MenuArmario secciones={[
-          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['barba', 'Barba y corte', () => setBarbaV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
           { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['valor', 'Cuánto vale tu armario', () => setValorV(true)], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
           { k: 'compras', t: 'Compras', l: [['tienda', 'Modo tienda', () => setTiendaV(true)], ['gotero', 'Lector de color', () => setLectorV(true)], ['presupuesto', 'Presupuesto', () => setPresV(true)], ['probador', 'Revisión en el probador', () => setProbV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)]] },
+          { k: 'imagen', t: 'Imagen', l: [['barba', 'Barba y corte', () => setBarbaV(true)], ['piel', 'Piel y afeitado', () => setPielV(true)], ['barbero', 'Barbero', () => setBarberoV(true)], ['gafas2', 'Gafas y gorras', () => setGafasV(true)]] },
         ]} />
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
         {items.length ? <FadeIn delay={122}><ProximosEventos items={items} diario={diario} /></FadeIn> : null}
@@ -1696,6 +1705,10 @@ export default function Armario() {
       <CueroCombina visible={cueroV} onClose={() => setCueroV(false)} items={items} />
       <ValorArmario visible={valorV} onClose={() => setValorV(false)} items={items} />
       <BarbaCorte visible={barbaV} onClose={() => setBarbaV(false)} />
+      <GafasGorras visible={gafasV} onClose={() => setGafasV(false)} onAbrirBarba={() => { setGafasV(false); setTimeout(() => setBarbaV(true), 350); }} />
+      <RutinaPiel visible={pielV} onClose={() => setPielV(false)} />
+      <Barbero visible={barberoV} onClose={() => setBarberoV(false)} />
+      <FotoOutfit visible={fotoOV} onClose={() => setFotoOV(false)} items={items} onMarcar={async (ids, uri) => { try { const f = hoyStr(); const u2 = await guardarFoto(uri, 'dia-' + f + '-' + Date.now().toString(36).slice(-3)); const m = await leer('diario:fotos', {}); m[f] = u2; await guardar('diario:fotos', m); } catch (e) {} await usar(ids, null, true); }} />
       <LectorColor visible={lectorV} onClose={() => setLectorV(false)} items={items} />
       <Recibos visible={recibosV} onClose={() => setRecibosV(false)} items={items} onAbrir={(x) => { setRecibosV(false); setTimeout(() => setVer(x), 350); }} />
       <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
