@@ -34,6 +34,11 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'gafas2': d = [<Circle key="a" cx="7" cy="13" r="3.5" {...s} />, <Circle key="b" cx="17" cy="13" r="3.5" {...s} />, <Path key="c" d="M10.5 13q1.5-1.5 3 0M3.5 13L2 9M20.5 13L22 9" {...s} />]; break;
     case 'barbero': d = [<Path key="a" d="M9 3h6v18H9z" {...s} />, <Path key="b" d="M9 7l6 3M9 12l6 3M9 17l6 3" {...s} />]; break;
     case 'piel': d = [<Path key="a" d="M9 3h6v3H9zM8 6h8l1 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9z" {...s} />, <Path key="b" d="M10 13h4" {...s} />]; break;
+    case 'muneco': d = [<Circle key="a" cx="12" cy="6" r="3" {...s} />, <Path key="b" d="M7 21v-6l-2-4 3-2h8l3 2-2 4v6M9.5 13v8M14.5 13v8" {...s} />]; break;
+    case 'arreglo': d = [<Path key="a" d="M6 3l12 12M9 6l-3 3M18 15l-3 3" {...s} />, <Circle key="b" cx="6" cy="18" r="2.5" {...s} />, <Path key="c" d="M8 16l3-3" {...s} />]; break;
+    case 'ingles': d = [<Rect key="a" x="3" y="4" width="18" height="13" rx="2" {...s} />, <Path key="b" d="M8 21l4-4h0M7 8.5h3M7 12.5h3M7 8.5v4M13.5 13V8.5l3 4.5V8.5" {...s} />]; break;
+    case 'cumplido': d = [<Path key="a" d="M4 5h16v11H9l-5 4z" {...s} />, <Path key="b" d="M12 8.2l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" {...s} />]; break;
+    case 'mejores': d = [<Path key="a" d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z" {...s} />, <Path key="b" d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" {...s} />]; break;
     case 'trabajo': d = [<Path key="a" d="M4 14a8 8 0 0 1 16 0" {...s} />, <Path key="b" d="M2.5 14h19v2.5h-19z" {...s} />, <Path key="c" d="M10 6.2V4h4v2.2M12 6v8" {...s} />]; break;
     case 'sorpresa': d = [<Rect key="a" x="4" y="9" width="16" height="11" rx="1.5" {...s} />, <Path key="b" d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" {...s} />]; break;
     case 'mano': d = [<Path key="a" d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 13" {...s} />]; break;

@@ -689,8 +689,13 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.43';
+export const VERSION_NOVEDADES = '1.44';
 const NOVEDADES = [
+  ['Muñeco con tu cara', 'En Imagen: tómate una selfie y la IA configura tu muñeco (piel, pelo, color del pelo, barba y lentes). Ves el antes y el después.'],
+  ['Arreglo de pies a cabeza', 'En Imagen: cejas, pelos de la nariz y las orejas, uñas, pies, dientes, olor y nuca. Marca cada cosa cuando la hagas y la app te dice qué ya toca.'],
+  ['Inglés para comprar ropa', 'En Compras y en Modo tienda: más de 80 palabras y frases para las tiendas, con cómo se pronuncian, y tarjetas para practicar.'],
+  ['Cumplidos', 'En Hoy: cuando te digan que te ves bien, anótalo con el outfit de ese día. La app te recomienda ese outfit más seguido.'],
+  ['Mis mejores outfits', 'En Mi ropa: el ranking de tus mejores looks (estrellas, cumplidos y usos), los colores y la prenda que más se repiten en ellos, y un botón para ponértelo hoy.'],
   ['Nueva sección: Imagen', 'En el menú del armario hay una pestaña nueva, Imagen, con Barba y corte, Piel y afeitado, Barbero, y Gafas y gorras.'],
   ['Piel y afeitado', '5 preguntas para saber tu tipo de piel y una rutina de mañana y noche que vas marcando cada día, adaptada al clima. Con guía de afeitado (hacia dónde crece el pelo, con dibujo), pelos encarnados, contador de la cuchilla y avisos diarios.'],
   ['Barbero', 'Te avisa cuándo toca el próximo corte y el recorte de la barba, te dice qué pedirle al barbero, y guarda fotos de tus cortes con tu favorito para enseñárselo.'],

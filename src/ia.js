@@ -278,6 +278,39 @@ export async function reconocerVarias(base64) {
   });
 }
 
+// ---------- Muñeco con tu cara: lee tu selfie y elige las opciones del muñeco ----------
+export const PIELES_MUNECO = ['#F6D7BE', '#F1C9A5', '#E8BC94', '#E0B48C', '#D3A077', '#C68E62', '#B57B52', '#A86E4A', '#8A5A3C', '#714630', '#5E3B26', '#47291A'];
+export async function analizarParaMuneco(base64) {
+  const texto =
+    'Mira la selfie de este hombre para configurar un muñeco dibujado que se parezca a él. Corrige la luz de la foto (si es amarilla o oscura, compénsalo). ' +
+    'Elige SOLO de estas opciones:\n' +
+    'piel: número del 1 (muy clara) al 12 (muy oscura): 1 muy clara rosada, 2 clara, 3 clara cálida, 4 clara media, 5 media clara, 6 media (trigueña), 7 media morena, 8 morena, 9 morena oscura, 10 oscura, 11 muy oscura, 12 la más oscura.\n' +
+    'pelo: rizado (rizado corto), fade (lados muy cortos degradados y arriba más largo), corto (corto liso), atras (peinado hacia atrás), afro, twists (twists o dreads), rapado, calvo, largo.\n' +
+    'colorPelo: negro, castano-oscuro, castano, castano-claro, rubio, pelirrojo, canoso.\n' +
+    'barba: candado, completa, larga, sombra, chivo, bigote, ninguna.\n' +
+    'lentes: ninguno, redondos, cuadrados.\n' +
+    'Responde SOLO JSON válido: {"piel":número,"pelo":"…","colorPelo":"…","barba":"…","lentes":"…","nota":"qué viste, 1 frase corta en español"}';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const en = (v, l, def) => (l.includes(String(v || '').toLowerCase()) ? String(v).toLowerCase() : def);
+  const CP = { negro: null, 'castano-oscuro': '#3B2417', castano: '#6B4426', 'castano-claro': '#A9794A', rubio: '#D8B36A', pelirrojo: '#9A4A26', canoso: '#9A9A9A' };
+  const n = Math.max(1, Math.min(12, Math.round(Number(d.piel) || 6)));
+  const cp = en(d.colorPelo, Object.keys(CP), 'negro');
+  const lentes = en(d.lentes, ['ninguno', 'redondos', 'cuadrados'], 'ninguno');
+  return {
+    piel: PIELES_MUNECO[n - 1],
+    pelo: en(d.pelo, ['rizado', 'fade', 'corto', 'atras', 'afro', 'twists', 'rapado', 'calvo', 'largo'], 'corto'),
+    colorPelo: CP[cp], colorPeloNombre: cp.replace('-', ' ').replace('castano', 'castaño'),
+    barba: en(d.barba, ['candado', 'completa', 'larga', 'sombra', 'chivo', 'bigote', 'ninguna'], 'ninguna'),
+    lentes: lentes === 'ninguno' ? null : lentes,
+    nota: String(d.nota || ''),
+  };
+}
+
 // ---------- Barba y corte: forma de la cara ----------
 export const FORMAS_CARA = ['ovalada', 'redonda', 'cuadrada', 'alargada', 'corazon', 'diamante', 'triangulo'];
 export async function analizarCara(base64) {
