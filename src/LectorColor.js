@@ -211,12 +211,13 @@ export function LectorColor({ visible, onClose, items = [] }) {
   const [aviso, setAviso] = useState('');
   const [cal, setCal] = useState(null);
   const [modoCal, setModoCal] = useState(false);
+  const [luzOn, setLuzOn] = useState(false);
   const [hist, setHist] = useState([]);
   const ocupado = useRef(false);
   const fallos = useRef(0);
   const ultimo = useRef('');
   const panel = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (visible) { setRes(null); setAviso(''); setModoCal(false); setListo(false); leer(K_CAL, null).then(setCal); if (perm && !perm.granted && perm.canAskAgain) pedir(); } }, [visible]);
+  useEffect(() => { if (visible) { setRes(null); setAviso(''); setModoCal(false); setListo(false); setLuzOn(false); leer(K_CAL, null).then(setCal); if (perm && !perm.granted && perm.canAskAgain) pedir(); } }, [visible]);
   useEffect(() => { Animated.spring(panel, { toValue: res ? 1 : 0, friction: 7, useNativeDriver: true }).start(); }, [!!res]);
 
   const leerAhora = async (manual) => {
@@ -240,7 +241,7 @@ export function LectorColor({ visible, onClose, items = [] }) {
         if (cal) p = { ...p, r: p.r * cal.r, g: p.g * cal.g, b: p.b * cal.b };
         const hex = hex2(p.r, p.g, p.b);
         const nombre = nombreColor(hex);
-        setAviso(p.lum < 22 ? 'Hay poca luz: el color puede salir más oscuro de lo real.' : p.sd > 38 ? 'Esa parte tiene varios colores o mucha textura. Acércate más a la tela.' : '');
+        setAviso(p.lum < 22 ? (luzOn ? 'Todavía hay poca luz: acércate un poco más a la tela.' : 'Hay poca luz: enciende la linterna (arriba) y escanea otra vez.') : p.sd > 38 ? 'Esa parte tiene varios colores o mucha textura. Acércate más a la tela.' : '');
         if (manual || nombre !== ultimo.current) {
           ultimo.current = nombre;
           const v = veredicto(hex);
@@ -264,7 +265,7 @@ export function LectorColor({ visible, onClose, items = [] }) {
       <View style={{ flex: 1, backgroundColor: '#000' }}>
         {perm && perm.granted ? (
           <View style={{ flex: 1 }}>
-            <CameraView ref={cam} style={{ flex: 1 }} facing="back" animateShutter={false} onCameraReady={() => setListo(true)} />
+            <CameraView ref={cam} style={{ flex: 1 }} facing="back" enableTorch={luzOn} animateShutter={false} onCameraReady={() => setListo(true)} />
             <Reticula leyendo={leyendo} />
           </View>
         ) : (
@@ -277,6 +278,7 @@ export function LectorColor({ visible, onClose, items = [] }) {
         <View style={{ position: 'absolute', top: 44, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Press onPress={onClose} style={{ backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 }}><Text selectable={false} style={{ color: '#fff', fontWeight: '700' }}>← Salir</Text></Press>
           <View style={{ flex: 1 }} />
+          <Press onPress={() => { Haptics.selectionAsync().catch(() => {}); setLuzOn(!luzOn); }} style={{ backgroundColor: luzOn ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: luzOn ? '#111' : '#fff', fontWeight: '700', fontSize: 13 }}>{luzOn ? 'Linterna encendida' : 'Linterna'}</Text></Press>
           <Press onPress={() => { setModoCal(!modoCal); setRes(null); setAviso(modoCal ? '' : 'Apunta a algo blanco (una hoja de papel) y toca Calibrar.'); }} style={{ backgroundColor: modoCal ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.55)', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: modoCal ? '#111' : '#fff', fontWeight: '700', fontSize: 13 }}>{cal ? 'Calibrado' : 'Calibrar'}</Text></Press>
         </View>
         {aviso ? <View pointerEvents="none" style={{ position: 'absolute', top: 96, left: 16, right: 16, backgroundColor: 'rgba(0,0,0,0.65)', borderRadius: 12, padding: 10 }}><Text style={{ color: '#fff', fontSize: 13, textAlign: 'center' }}>{aviso}</Text></View> : null}
