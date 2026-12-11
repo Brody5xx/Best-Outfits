@@ -689,8 +689,9 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.45';
+export const VERSION_NOVEDADES = '1.46';
 const NOVEDADES = [
+  ['Piel y afeitado, mucho más completo', 'Un test de 15 preguntas (nariz, granitos, rojez, manchas, sol, presupuesto…), un escaneo de tu cara con la IA zona por zona, explicaciones de cada problema (qué es, por qué pasa, qué hacer y qué no), y tu rutina con productos de marcas que se consiguen en CVS, Walgreens, Target o Amazon. Incluye un calendario de tratamientos para cada noche y cómo empezar sin irritar tu piel.'],
   ['¿Cuál me pongo?', 'En Hoy: elige dos outfits, los ves en dos muñecos, y la IA te dice cuál va mejor para la ocasión y el clima de hoy.'],
   ['Quitar una mancha', 'En Mi ropa: foto de la mancha y te digo qué es y cómo quitarla paso a paso según la tela.'],
   ['¿Es de buena calidad?', 'En Compras: foto de la etiqueta y de una costura, y el precio. Te digo si la tela y la hechura son buenas y si vale lo que cuesta.'],

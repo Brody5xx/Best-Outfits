@@ -86,7 +86,7 @@ const crAbierto = (pts) => {
   }
   return d;
 };
-function geo(forma) {
+export function geo(forma) {
   const g = (FORMAS[forma] || FORMAS.ovalada).g;
   const y0 = 60 + (170 - g.L) * 0.45, yB = y0 + g.L;
   const yF = y0 + g.L * 0.2, yC = y0 + g.L * 0.46, yJ = y0 + g.L * 0.76, yO = y0 + g.L * 0.43, yM = y0 + g.L * 0.79, yN = y0 + g.L * 0.62;

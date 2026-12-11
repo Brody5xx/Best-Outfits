@@ -278,6 +278,29 @@ export async function reconocerVarias(base64) {
   });
 }
 
+// ---------- Escaneo de la piel de la cara ----------
+export const PROBLEMAS_PIEL = ['puntos-negros', 'filamentos', 'milia', 'granos', 'poros', 'brillo', 'rojez', 'irritacion-nariz', 'resequedad', 'manchas', 'ojeras', 'textura', 'arrugas', 'encarnados'];
+export async function analizarPiel(base64) {
+  const texto =
+    'Eres un experto en cuidado de la piel (esteticista con conocimientos de dermatología cosmética). Mira con mucho detalle la piel de esta selfie de cerca. No es un diagnóstico médico: describe lo que se ve. ' +
+    'Revisa cada zona: frente, nariz (incluye los lados y la punta), mejillas, barbilla, y alrededor de los ojos. Busca: brillo o grasa, poros grandes, puntos negros, filamentos sebáceos (puntitos grises o amarillos en la nariz), milia (bolitas blancas duras), granitos o espinillas, rojez, piel irritada o pelada (por ejemplo por frotarse la nariz), resequedad, manchas oscuras, ojeras o bolsas, textura irregular, líneas finas, pelos encarnados en la zona de la barba. ' +
+    'Si la foto está borrosa, oscura o muy lejos, dilo en "calidad". ' +
+    'Responde SOLO JSON válido: {"calidad":"buena | regular | mala","tipo":"seca | grasa | mixta | normal","zonas":{"frente":{"nivel":0-3,"ve":"lo que ves, frase corta"},"nariz":{…},"mejillas":{…},"barbilla":{…},"ojos":{…}},"problemas":["claves de esta lista que SÍ se ven: ' + PROBLEMAS_PIEL.join(', ') + '"],"nota":"lo más importante que viste, 1-2 frases amables"}. nivel: 0 bien, 1 leve, 2 medio, 3 notable. En español sencillo, sin emojis.';
+  const t = await preguntar([
+    { type: 'text', text: texto },
+    { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + base64 } },
+  ]);
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  const d = JSON.parse(t.slice(i, j + 1));
+  const zonas = {};
+  ['frente', 'nariz', 'mejillas', 'barbilla', 'ojos'].forEach((k) => { const z = (d.zonas || {})[k] || {}; zonas[k] = { nivel: Math.max(0, Math.min(3, Math.round(Number(z.nivel) || 0))), ve: String(z.ve || '') }; });
+  return {
+    calidad: ['buena', 'regular', 'mala'].includes(d.calidad) ? d.calidad : 'regular',
+    tipo: ['seca', 'grasa', 'mixta', 'normal'].includes(d.tipo) ? d.tipo : null,
+    zonas, problemas: (Array.isArray(d.problemas) ? d.problemas : []).map(String).filter((x) => PROBLEMAS_PIEL.includes(x)), nota: String(d.nota || ''), fecha: Date.now(),
+  };
+}
+
 // ---------- ¿Cuál me pongo? Compara dos outfits ----------
 const jsonDe = (t) => { const i = t.indexOf('{'), j = t.lastIndexOf('}'); return JSON.parse(t.slice(i, j + 1)); };
 export async function compararOutfits(a, b, ctx) {
