@@ -1,6 +1,6 @@
 // 🧴 Piel y afeitado: test detallado, escaneo de la cara con IA, problemas explicados, rutina con productos y marcas
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Dimensions, Easing, Image, Modal, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, Image, Modal, PanResponder, ScrollView, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
@@ -9,7 +9,7 @@ import { FadeIn, Press, Button, Chip, Text } from './ui';
 import { leer, guardar, hoyStr } from './armario';
 import { getPerfilMuneco } from './dibujos';
 import { Cara, geo } from './Barba';
-import { tomarFoto, achicar } from './fotos';
+import { tomarFoto, achicar, guardarFoto } from './fotos';
 import { analizarPiel, leerClave } from './ia';
 
 const W = Dimensions.get('window').width;
@@ -19,6 +19,7 @@ const K_HECHO = 'piel:hecho';
 const K_CUCHILLA = 'piel:cuchilla';
 const K_AVISOS = 'piel:avisos';
 const K_TENGO = 'piel:tengo';
+const K_HIST = 'piel:escaneos';
 
 // ---------- Test detallado ----------
 const PREGUNTAS = [
@@ -369,6 +370,89 @@ const AFEITAR = {
 };
 
 
+// ---------- 📈 Progreso de la piel ----------
+const puntaje = (e) => Math.round(100 - (Object.values(e.zonas || {}).reduce((s, z) => s + (z.nivel || 0), 0) / 15) * 100);
+function BarraEsc({ v, i, total, fecha, ultimo }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(a, { toValue: v / 100, duration: 700, delay: i * 90, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [v]);
+  const col = v >= 80 ? C.good : v >= 60 ? C.accent : C.bad;
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
+      <Text style={{ fontSize: 10, color: ultimo ? C.ink : C.muted, fontWeight: ultimo ? '800' : '400' }}>{v}</Text>
+      <Animated.View style={{ width: Math.min(26, (W - 100) / Math.max(total, 1) - 6), borderRadius: 6, backgroundColor: col, opacity: ultimo ? 1 : 0.7, height: a.interpolate({ inputRange: [0, 1], outputRange: [2, 110] }) }} />
+      <Text style={{ fontSize: 9, color: C.muted, marginTop: 3 }}>{new Date(fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</Text>
+    </View>
+  );
+}
+// Antes y después: desliza para comparar
+function Comparar({ antes, despues }) {
+  const ancho = W - 68, alto = ancho * 1.15;
+  const [x, setX] = useState(ancho / 2);
+  const inicio = useRef(ancho / 2);
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true, onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: () => { inicio.current = xRef.current; },
+    onPanResponderMove: (_, g) => setX(Math.max(10, Math.min(ancho - 10, inicio.current + g.dx))),
+    onPanResponderTerminationRequest: () => false,
+  }), []);
+  const xRef = useRef(x); xRef.current = x;
+  return (
+    <View style={{ width: ancho, height: alto, borderRadius: 14, overflow: 'hidden', alignSelf: 'center', marginTop: 10, backgroundColor: '#000' }} {...pan.panHandlers}>
+      <Image source={{ uri: despues.uri }} style={{ width: ancho, height: alto, position: 'absolute' }} resizeMode="cover" />
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: x, overflow: 'hidden' }}>
+        <Image source={{ uri: antes.uri }} style={{ width: ancho, height: alto }} resizeMode="cover" />
+      </View>
+      <View style={{ position: 'absolute', left: x - 1.5, top: 0, bottom: 0, width: 3, backgroundColor: '#fff' }} />
+      <View style={{ position: 'absolute', left: x - 20, top: alto / 2 - 20, width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}><Text selectable={false} style={{ fontWeight: '800', color: '#111' }}>‹ ›</Text></View>
+      <View style={{ position: 'absolute', left: 8, top: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Antes · {new Date(antes.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</Text></View>
+      <View style={{ position: 'absolute', right: 8, top: 8, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>Ahora · {new Date(despues.fecha).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</Text></View>
+    </View>
+  );
+}
+function ProgresoPiel({ hist, onBorrar }) {
+  if (!hist.length) return null;
+  const l = [...hist].sort((a, b) => a.fecha - b.fecha).slice(-8);
+  const pri = l[0], ult = l[l.length - 1];
+  const dif = puntaje(ult) - puntaje(pri);
+  const conFoto = l.filter((e) => e.uri);
+  const ZN = { frente: 'Frente', nariz: 'Nariz', mejillas: 'Mejillas', barbilla: 'Barbilla', ojos: 'Ojos' };
+  return (
+    <View style={[card, { padding: 14, marginTop: 10 }]}>
+      <Text style={T.h3}>Tu progreso</Text>
+      {l.length < 2 ? <Text style={[T.small, { marginTop: 4 }]}>Escanea tu cara otra vez en 3 o 4 semanas para ver cómo mejora.</Text> : (
+        <>
+          <Text style={[T.body, { marginTop: 4, color: dif > 0 ? C.good : dif < 0 ? C.bad : C.ink, fontWeight: '700' }]}>{dif > 0 ? `Tu piel mejoró ${dif} puntos desde el primer escaneo.` : dif < 0 ? `Tu piel bajó ${-dif} puntos. Revisa si estás siguiendo la rutina o si algo te irrita.` : 'Tu piel está igual que en el primer escaneo.'}</Text>
+          <View style={{ flexDirection: 'row', height: 150, marginTop: 10, alignItems: 'flex-end' }}>
+            {l.map((e, i) => <BarraEsc key={e.fecha} v={puntaje(e)} i={i} total={l.length} fecha={e.fecha} ultimo={i === l.length - 1} />)}
+          </View>
+          <Text style={[T.small, { marginTop: 4 }]}>Puntaje de 0 a 100: más alto es mejor.</Text>
+          <Text style={[T.label, { marginTop: 12 }]}>Por zona: primero → ahora</Text>
+          {Object.keys(ZN).map((z) => {
+            const a = pri.zonas[z] ? pri.zonas[z].nivel : 0, b = ult.zonas[z] ? ult.zonas[z].nivel : 0;
+            return (
+              <View key={z} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                <Text style={[T.body, { width: 80 }]}>{ZN[z]}</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: NIVEL_COL[a] }} />
+                <Text style={{ color: C.muted, marginHorizontal: 6 }}>→</Text>
+                <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: NIVEL_COL[b] }} />
+                <Text style={[T.small, { marginLeft: 8, color: b < a ? C.good : b > a ? C.bad : C.muted }]}>{b < a ? 'Mejoró' : b > a ? 'Empeoró' : 'Igual'}</Text>
+              </View>
+            );
+          })}
+        </>
+      )}
+      {conFoto.length >= 2 ? (
+        <>
+          <Text style={[T.label, { marginTop: 14 }]}>Antes y después</Text>
+          <Text style={T.small}>Desliza la barra blanca para comparar.</Text>
+          <Comparar antes={conFoto[0]} despues={conFoto[conFoto.length - 1]} />
+        </>
+      ) : null}
+      {onBorrar ? <Press onPress={onBorrar} style={{ marginTop: 12 }}><Text style={{ color: C.muted, fontSize: 12 }}>Borrar mi historial de escaneos y fotos</Text></Press> : null}
+    </View>
+  );
+}
+
 // ---------- Pantalla principal ----------
 export function RutinaPiel({ visible, onClose, inicial }) {
   const [p, setP] = useState(inicial || null);
@@ -384,6 +468,8 @@ export function RutinaPiel({ visible, onClose, inicial }) {
   const [avisos, setAvisos] = useState({ m: null, n: null });
   const [msg, setMsg] = useState('');
   const [tab, setTab] = useState((inicial && inicial._tab) || 'plan');
+  const [hist, setHist] = useState([]);
+  const [guardarFotoEsc, setGuardarFotoEsc] = useState(true);
   const pulso = usePulso();
   const hoy = hoyStr();
   useEffect(() => {
@@ -399,6 +485,7 @@ export function RutinaPiel({ visible, onClose, inicial }) {
     leer('clima:ultimo', null).then((c) => setClima(c && Date.now() - (c.fecha || 0) < 18 * 3600000 ? c : null)).catch(() => {});
     leer(K_HECHO, {}).then(setHecho);
     leer(K_TENGO, {}).then(setTengo);
+    leer(K_HIST, []).then(setHist);
     leer(K_CUCHILLA, { usos: 0 }).then(setCuchilla);
     leer(K_AVISOS, { m: null, n: null }).then(setAvisos);
   }, [visible]);
@@ -413,6 +500,10 @@ export function RutinaPiel({ visible, onClose, inicial }) {
       const img = await achicar(u, 1100, true);
       const e = await analizarPiel(img.base64);
       setEsc(e); guardar(K_ESCANEO, e).catch(() => {});
+      let fotoUri = null;
+      if (guardarFotoEsc) { try { fotoUri = await guardarFoto(u, 'piel-' + Date.now().toString(36)); } catch (er) {} }
+      const h = [...(await leer(K_HIST, [])), { fecha: e.fecha, zonas: e.zonas, problemas: e.problemas, tipo: e.tipo, uri: fotoUri }].slice(-24);
+      setHist(h); guardar(K_HIST, h).catch(() => {});
       const peor = Object.entries(e.zonas).sort((a, b) => b[1].nivel - a[1].nivel)[0];
       if (peor) setZona(peor[0]);
       setPaso('listo'); setTab('plan');
@@ -479,7 +570,10 @@ export function RutinaPiel({ visible, onClose, inicial }) {
             <Button title="Elegir una foto" kind="light" onPress={() => escanear('galeria')} style={{ marginTop: 8 }} />
             <Button title="Ahora no, ver mi plan" kind="light" onPress={() => setPaso('listo')} style={{ marginTop: 8 }} />
             {errEsc ? <Text style={[T.body, { color: C.bad, marginTop: 10 }]}>{errEsc}</Text> : null}
-            <Text style={[T.small, { marginTop: 10 }]}>La foto no se guarda: solo se usa para el análisis.</Text>
+            <Press onPress={() => setGuardarFotoEsc(!guardarFotoEsc)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: guardarFotoEsc ? C.good : C.muted, backgroundColor: guardarFotoEsc ? C.good : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{guardarFotoEsc ? <Text selectable={false} style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>✓</Text> : null}</View>
+              <Text style={[T.small, { flex: 1 }]}>Guardar la foto en mi teléfono para comparar el antes y el después. Solo se guarda aquí, en tu teléfono.</Text>
+            </Press>
           </FadeIn>
         ) : null}
 
@@ -528,6 +622,7 @@ export function RutinaPiel({ visible, onClose, inicial }) {
                     <Text style={T.small}>Para que el plan sea todavía más exacto, la IA revisa tu piel zona por zona. Toca aquí.</Text>
                   </Press>
                 )}
+                <ProgresoPiel hist={hist} onBorrar={() => { setHist([]); guardar(K_HIST, []).catch(() => {}); }} />
                 {R.probs.length ? <Text style={[T.h2, { marginTop: 18 }]}>Lo que vamos a mejorar</Text> : null}
                 {R.probs.map((k, i) => <TarjetaProblema key={k} k={k} i={i} />)}
                 <Text style={[T.h2, { marginTop: 18 }]}>Cómo empezar</Text>

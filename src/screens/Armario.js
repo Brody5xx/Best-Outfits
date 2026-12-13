@@ -16,6 +16,7 @@ import { Barbero } from '../Barbero';
 import { FotoOutfit } from '../FotoOutfit';
 import { MunecoSelfie, ArregloPersonal, InglesTienda, MejoresOutfits } from '../Mas144';
 import { CualMePongo, ManchaFoto, CalidadPrenda, Rebajas, PrepEvento, ViajeAvion } from '../Mas145';
+import { Perezoso, MenuConBuscador, TuDia } from '../Mas146';
 import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
@@ -441,7 +442,7 @@ function Hoy({ items, onUso, diario }) {
         {!OCASIONES.some((o) => o.k === oc) ? <Chip label={nombreOcasion(oc)} active onPress={() => setMasOc(true)} /> : null}
         <Chip label={`Más ocasiones (${OCASIONES_MAS.length})`} onPress={() => setMasOc(true)} />
       </View>
-      <MasOcasiones visible={masOc} actual={oc} onClose={() => setMasOc(false)} onElegir={(k) => { setOc(k); setMasOc(false); }} />
+      <Perezoso v={masOc}><MasOcasiones visible={masOc} actual={oc} onClose={() => setMasOc(false)} onElegir={(k) => { setOc(k); setMasOc(false); }} /></Perezoso>
       <Button title={cargando ? 'Mirando el clima…' : res ? '🔄 Otro outfit' : '✨ Vísteme'} onPress={armar} disabled={cargando} style={{ marginTop: 6 }} />
       {res ? (
         <Animated.View style={{ marginTop: 14, opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
@@ -1501,11 +1502,12 @@ export default function Armario() {
   const [rebajasV, setRebajasV] = useState(false);
   const [prepV, setPrepV] = useState(false);
   const [avionV, setAvionV] = useState(false);
+  const [diaV, setDiaV] = useState(false);
   const [, setPerfilTick] = useState(0);
   useSacudir(() => { if (items.length >= 3) setSorpresaV(true); }, !sorpresaV);
   const cambiarPrenda = (id, cambios) => setItems((l) => { const n = l.map((x) => (x.id === id ? { ...x, ...cambios } : x)); guardarArmario(n); return n; });
 
-  const respaldo = () => Alert.alert('💾 Copia de seguridad', 'Guarda TODO (ropa con fotos, diario, looks, tallas, "Sobre ti", calendario y logros) en un archivo. Guárdalo en Google Drive para no perder nada.', [
+  const respaldo = () => Alert.alert('💾 Copia de seguridad', 'Guarda TODO en un archivo: ropa con fotos, diario, looks, tallas, recibos, fotos de tus cortes y de tu piel, rutinas, presupuesto, cumplidos y ajustes. Guárdalo en Google Drive para no perder nada si cambias de teléfono.', [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Recuperar', onPress: async () => { try { const r = await importarTodo(); if (r) { const l = await leerArmario(); setItems(l); leer(KEY_DIARIO, []).then(setDiario); Alert.alert('✅ Listo', `Recuperé ${r.prendas} prendas${r.todo ? ' y todo lo demás' : ''}. Cierra y abre la app para ver todo.`); } } catch (e) { Alert.alert('Ups', e.message || 'No pude leer la copia.'); } } },
     { text: 'Guardar copia', onPress: () => exportarTodo().then(() => setDiasCopia(0)).catch(() => Alert.alert('Ups', 'No pude crear la copia.')) },
@@ -1584,8 +1586,8 @@ export default function Armario() {
         <CuidadoPersonalAviso onAbrir={() => setPerfV(true)} />
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
-        <MenuArmario secciones={[
-          { k: 'hoy', t: 'Hoy', l: [['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['cual', '¿Cuál me pongo?', () => setCualV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['cumplido', 'Me hicieron un cumplido', () => { setMejoresTab('cumplidos'); setMejoresV(true); }], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+        <MenuConBuscador secciones={[
+          { k: 'hoy', t: 'Hoy', l: [['sol', 'Tu día', () => setDiaV(true)], ['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['cual', '¿Cuál me pongo?', () => setCualV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['cumplido', 'Me hicieron un cumplido', () => { setMejoresTab('cumplidos'); setMejoresV(true); }], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
           { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias en una foto', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['mancha', 'Quitar una mancha', () => setManchaV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['valor', 'Cuánto vale tu armario', () => setValorV(true)], ['mejores', 'Mis mejores outfits', () => { setMejoresTab('ranking'); setMejoresV(true); }], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['prep', 'Preparar un evento', () => setPrepV(true)], ['avion', 'Viaje en avión', () => setAvionV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
           { k: 'compras', t: 'Compras', l: [['tienda', 'Modo tienda', () => setTiendaV(true)], ['gotero', 'Lector de color', () => setLectorV(true)], ['presupuesto', 'Presupuesto', () => setPresV(true)], ['probador', 'Revisión en el probador', () => setProbV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)], ['calidad', '¿Es de buena calidad?', () => setCalidadV(true)], ['rebajas', 'Calendario de rebajas', () => setRebajasV(true)], ['ingles', 'Inglés para comprar', () => setInglesV(true)]] },
@@ -1705,60 +1707,61 @@ export default function Armario() {
         </View>
       </Modal>
 
-      <Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} onVarias={() => setVariasV(true)} />
-      <VariasEnFoto visible={variasV} onClose={() => setVariasV(false)} onAgregar={(l) => guardarLista([...l, ...items])} />
-      <DiaDeLavar visible={lavarV} onClose={() => { setLavarV(false); leerLavado().then(setLavadoMap); }} items={items} onCambiar={cambiarPrenda} />
-      <BolsoDelDia visible={bolsoV} onClose={() => setBolsoV(false)} items={items} />
-      <Espejo visible={espejoV} onClose={() => setEspejoV(false)} />
-      <RopaVieja visible={viejaV} onClose={() => setViejaV(false)} items={items} onCambiar={cambiarPrenda} onSacar={sacarDelArmario} />
-      <ColoresFoto visible={fotoCV} onClose={() => setFotoCV(false)} items={items} />
-      <MisTallas visible={tallasV} tab={tallasTab} onClose={() => setTallasV(false)} />
-      <ModoTienda visible={tiendaV} onClose={() => setTiendaV(false)} items={items} onAbrir={(k) => { setTiendaV(false); setTimeout(() => ({ lector: () => setLectorV(true), compro: () => setComproV(true), probador: () => setProbV(true), tallas: () => { setTallasTab('mias'); setTallasV(true); }, conversor: () => { setTallasTab('conv'); setTallasV(true); }, deseos: () => setDeseosV(true), recibos: () => setRecibosV(true), presupuesto: () => setPresV(true), ingles: () => setInglesV(true), calidad: () => setCalidadV(true), rebajas: () => setRebajasV(true) }[k] || (() => {}))(), 350); }} />
-      <Presupuesto visible={presV} onClose={() => setPresV(false)} items={items} />
-      <Probador visible={probV} onClose={() => setProbV(false)} />
-      <CueroCombina visible={cueroV} onClose={() => setCueroV(false)} items={items} />
-      <ValorArmario visible={valorV} onClose={() => setValorV(false)} items={items} />
-      <BarbaCorte visible={barbaV} onClose={() => setBarbaV(false)} />
-      <GafasGorras visible={gafasV} onClose={() => setGafasV(false)} onAbrirBarba={() => { setGafasV(false); setTimeout(() => setBarbaV(true), 350); }} />
-      <RutinaPiel visible={pielV} onClose={() => setPielV(false)} />
-      <Barbero visible={barberoV} onClose={() => setBarberoV(false)} />
-      <MunecoSelfie visible={munecoV} onClose={() => setMunecoV(false)} onCambio={() => setPerfilTick((x) => x + 1)} />
-      <ArregloPersonal visible={arregloV} onClose={() => setArregloV(false)} />
-      <InglesTienda visible={inglesV} onClose={() => setInglesV(false)} />
-      <MejoresOutfits visible={mejoresV} tab={mejoresTab} onClose={() => setMejoresV(false)} items={items} onUsar={(ids) => { setMejoresV(false); setTimeout(() => usar(ids), 350); }} />
-      <CualMePongo visible={cualV} onClose={() => setCualV(false)} items={items} onUsar={(ids) => { setCualV(false); setTimeout(() => usar(ids), 350); }} />
-      <ManchaFoto visible={manchaV} onClose={() => setManchaV(false)} />
-      <CalidadPrenda visible={calidadV} onClose={() => setCalidadV(false)} />
-      <Rebajas visible={rebajasV} onClose={() => setRebajasV(false)} />
-      <PrepEvento visible={prepV} onClose={() => setPrepV(false)} />
-      <ViajeAvion visible={avionV} onClose={() => setAvionV(false)} onMaleta={() => { setAvionV(false); setTimeout(() => setMaletaV(true), 350); }} />
-      <FotoOutfit visible={fotoOV} onClose={() => setFotoOV(false)} items={items} onMarcar={async (ids, uri) => { try { const f = hoyStr(); const u2 = await guardarFoto(uri, 'dia-' + f + '-' + Date.now().toString(36).slice(-3)); const m = await leer('diario:fotos', {}); m[f] = u2; await guardar('diario:fotos', m); } catch (e) {} await usar(ids, null, true); }} />
-      <LectorColor visible={lectorV} onClose={() => setLectorV(false)} items={items} />
-      <Recibos visible={recibosV} onClose={() => setRecibosV(false)} items={items} onAbrir={(x) => { setRecibosV(false); setTimeout(() => setVer(x), 350); }} />
-      <LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} />
-      <Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { const n = [{ ...it, compraFecha: Date.now() }, ...items]; guardarLista(n); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); setTimeout(() => avisarPresupuesto(n, it), 600); }} />
-      <ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} />
-      <RopaTrabajo visible={trabV} onClose={() => setTrabV(false)} items={items} diario={diario} onCambiar={cambiarPrenda} onUso={usar} />
-      <CalendarioMes visible={calV} onClose={() => setCalV(false)} items={items} diario={diario} />
-      <PerfumesCuidado visible={perfV} onClose={() => setPerfV(false)} />
-      <PlanearDia visible={planV} onClose={() => setPlanV(false)} items={items} diario={diario} />
-      <RuedaColores visible={ruedaV} onClose={() => setRuedaV(false)} items={items} />
-      <Recrear visible={recrearV} onClose={() => setRecrearV(false)} items={items} onUso={usar} />
-      <Sorpresa visible={sorpresaV} onClose={() => setSorpresaV(false)} items={items} diario={diario} onUso={usar} />
-      <Favoritos visible={favV} onClose={() => setFavV(false)} items={items} diario={diario} onUso={usar} />
-      <Papelera visible={papeleraV} onClose={() => setPapeleraV(false)} onRestaurar={(it) => guardarLista([it, ...items])} />
-      <Album visible={albumV} onClose={() => setAlbumV(false)} items={items} />
+      <Perezoso v={hoja}><Hoja visible={hoja} onClose={() => { setHoja(false); setEditando(null); }} onSave={agregar} editar={editando} onVarias={() => setVariasV(true)} /></Perezoso>
+      <Perezoso v={variasV}><VariasEnFoto visible={variasV} onClose={() => setVariasV(false)} onAgregar={(l) => guardarLista([...l, ...items])} /></Perezoso>
+      <Perezoso v={lavarV}><DiaDeLavar visible={lavarV} onClose={() => { setLavarV(false); leerLavado().then(setLavadoMap); }} items={items} onCambiar={cambiarPrenda} /></Perezoso>
+      <Perezoso v={bolsoV}><BolsoDelDia visible={bolsoV} onClose={() => setBolsoV(false)} items={items} /></Perezoso>
+      <Perezoso v={espejoV}><Espejo visible={espejoV} onClose={() => setEspejoV(false)} /></Perezoso>
+      <Perezoso v={viejaV}><RopaVieja visible={viejaV} onClose={() => setViejaV(false)} items={items} onCambiar={cambiarPrenda} onSacar={sacarDelArmario} /></Perezoso>
+      <Perezoso v={fotoCV}><ColoresFoto visible={fotoCV} onClose={() => setFotoCV(false)} items={items} /></Perezoso>
+      <Perezoso v={tallasV}><MisTallas visible={tallasV} tab={tallasTab} onClose={() => setTallasV(false)} /></Perezoso>
+      <Perezoso v={tiendaV}><ModoTienda visible={tiendaV} onClose={() => setTiendaV(false)} items={items} onAbrir={(k) => { setTiendaV(false); setTimeout(() => ({ lector: () => setLectorV(true), compro: () => setComproV(true), probador: () => setProbV(true), tallas: () => { setTallasTab('mias'); setTallasV(true); }, conversor: () => { setTallasTab('conv'); setTallasV(true); }, deseos: () => setDeseosV(true), recibos: () => setRecibosV(true), presupuesto: () => setPresV(true), ingles: () => setInglesV(true), calidad: () => setCalidadV(true), rebajas: () => setRebajasV(true) }[k] || (() => {}))(), 350); }} /></Perezoso>
+      <Perezoso v={presV}><Presupuesto visible={presV} onClose={() => setPresV(false)} items={items} /></Perezoso>
+      <Perezoso v={probV}><Probador visible={probV} onClose={() => setProbV(false)} /></Perezoso>
+      <Perezoso v={cueroV}><CueroCombina visible={cueroV} onClose={() => setCueroV(false)} items={items} /></Perezoso>
+      <Perezoso v={valorV}><ValorArmario visible={valorV} onClose={() => setValorV(false)} items={items} /></Perezoso>
+      <Perezoso v={barbaV}><BarbaCorte visible={barbaV} onClose={() => setBarbaV(false)} /></Perezoso>
+      <Perezoso v={gafasV}><GafasGorras visible={gafasV} onClose={() => setGafasV(false)} onAbrirBarba={() => { setGafasV(false); setTimeout(() => setBarbaV(true), 350); }} /></Perezoso>
+      <Perezoso v={pielV}><RutinaPiel visible={pielV} onClose={() => setPielV(false)} /></Perezoso>
+      <Perezoso v={barberoV}><Barbero visible={barberoV} onClose={() => setBarberoV(false)} /></Perezoso>
+      <Perezoso v={munecoV}><MunecoSelfie visible={munecoV} onClose={() => setMunecoV(false)} onCambio={() => setPerfilTick((x) => x + 1)} /></Perezoso>
+      <Perezoso v={arregloV}><ArregloPersonal visible={arregloV} onClose={() => setArregloV(false)} /></Perezoso>
+      <Perezoso v={inglesV}><InglesTienda visible={inglesV} onClose={() => setInglesV(false)} /></Perezoso>
+      <Perezoso v={mejoresV}><MejoresOutfits visible={mejoresV} tab={mejoresTab} onClose={() => setMejoresV(false)} items={items} onUsar={(ids) => { setMejoresV(false); setTimeout(() => usar(ids), 350); }} /></Perezoso>
+      <Perezoso v={diaV}><TuDia visible={diaV} onClose={() => setDiaV(false)} items={items} onAbrir={(k) => { setDiaV(false); const m = { bolso: () => setBolsoV(true), piel: () => setPielV(true), barbero: () => setBarberoV(true), prep: () => setPrepV(true), recibos: () => setRecibosV(true), lavar: () => setLavarV(true), arreglo: () => setArregloV(true) }; if (m[k]) setTimeout(m[k], 350); }} /></Perezoso>
+      <Perezoso v={cualV}><CualMePongo visible={cualV} onClose={() => setCualV(false)} items={items} onUsar={(ids) => { setCualV(false); setTimeout(() => usar(ids), 350); }} /></Perezoso>
+      <Perezoso v={manchaV}><ManchaFoto visible={manchaV} onClose={() => setManchaV(false)} /></Perezoso>
+      <Perezoso v={calidadV}><CalidadPrenda visible={calidadV} onClose={() => setCalidadV(false)} /></Perezoso>
+      <Perezoso v={rebajasV}><Rebajas visible={rebajasV} onClose={() => setRebajasV(false)} /></Perezoso>
+      <Perezoso v={prepV}><PrepEvento visible={prepV} onClose={() => setPrepV(false)} /></Perezoso>
+      <Perezoso v={avionV}><ViajeAvion visible={avionV} onClose={() => setAvionV(false)} onMaleta={() => { setAvionV(false); setTimeout(() => setMaletaV(true), 350); }} /></Perezoso>
+      <Perezoso v={fotoOV}><FotoOutfit visible={fotoOV} onClose={() => setFotoOV(false)} items={items} onMarcar={async (ids, uri) => { try { const f = hoyStr(); const u2 = await guardarFoto(uri, 'dia-' + f + '-' + Date.now().toString(36).slice(-3)); const m = await leer('diario:fotos', {}); m[f] = u2; await guardar('diario:fotos', m); } catch (e) {} await usar(ids, null, true); }} /></Perezoso>
+      <Perezoso v={lectorV}><LectorColor visible={lectorV} onClose={() => setLectorV(false)} items={items} /></Perezoso>
+      <Perezoso v={recibosV}><Recibos visible={recibosV} onClose={() => setRecibosV(false)} items={items} onAbrir={(x) => { setRecibosV(false); setTimeout(() => setVer(x), 350); }} /></Perezoso>
+      <Perezoso v={comproV}><LoCompro visible={comproV} onClose={() => setComproV(false)} items={items} onAbrirDeseos={() => { setComproV(false); setDeseosV(true); }} /></Perezoso>
+      <Perezoso v={deseosV}><Deseos visible={deseosV} onClose={() => setDeseosV(false)} items={items} onComprado={(it) => { const n = [{ ...it, compraFecha: Date.now() }, ...items]; guardarLista(n); Alert.alert('Listo', `Agregué "${it.nombre}" a tu armario.`); setTimeout(() => avisarPresupuesto(n, it), 600); }} /></Perezoso>
+      <Perezoso v={manoV}><ArmarMano visible={manoV} onClose={() => setManoV(false)} items={items} onUso={usar} extra={(piezas, rev) => <CompartirOutfit piezas={piezas} nota={rev?.nota} />} /></Perezoso>
+      <Perezoso v={trabV}><RopaTrabajo visible={trabV} onClose={() => setTrabV(false)} items={items} diario={diario} onCambiar={cambiarPrenda} onUso={usar} /></Perezoso>
+      <Perezoso v={calV}><CalendarioMes visible={calV} onClose={() => setCalV(false)} items={items} diario={diario} /></Perezoso>
+      <Perezoso v={perfV}><PerfumesCuidado visible={perfV} onClose={() => setPerfV(false)} /></Perezoso>
+      <Perezoso v={planV}><PlanearDia visible={planV} onClose={() => setPlanV(false)} items={items} diario={diario} /></Perezoso>
+      <Perezoso v={ruedaV}><RuedaColores visible={ruedaV} onClose={() => setRuedaV(false)} items={items} /></Perezoso>
+      <Perezoso v={recrearV}><Recrear visible={recrearV} onClose={() => setRecrearV(false)} items={items} onUso={usar} /></Perezoso>
+      <Perezoso v={sorpresaV}><Sorpresa visible={sorpresaV} onClose={() => setSorpresaV(false)} items={items} diario={diario} onUso={usar} /></Perezoso>
+      <Perezoso v={favV}><Favoritos visible={favV} onClose={() => setFavV(false)} items={items} diario={diario} onUso={usar} /></Perezoso>
+      <Perezoso v={papeleraV}><Papelera visible={papeleraV} onClose={() => setPapeleraV(false)} onRestaurar={(it) => guardarLista([it, ...items])} /></Perezoso>
+      <Perezoso v={albumV}><Album visible={albumV} onClose={() => setAlbumV(false)} items={items} /></Perezoso>
       <ProbarColor it={probar} items={items} onClose={() => setProbar(null)} />
-      <CapsulaModal visible={capsulaV} onClose={() => setCapsulaV(false)} items={items} />
-      <Combinados visible={combinarV} onClose={() => setCombinarV(false)} />
-      <Progreso visible={progresoV} onClose={() => setProgresoV(false)} items={items} diario={diario} />
-      <Evento visible={evento} onClose={() => setEvento(false)} />
-      <QueMeFalta visible={falta} onClose={() => setFalta(false)} items={items} />
-      <Cuidado visible={cuidado} onClose={() => setCuidado(false)} items={items} diario={diario} />
-      <Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} />
-      <Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} />
-      <Semana visible={semana} onClose={() => setSemana(false)} items={items} />
-      <Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} />
+      <Perezoso v={capsulaV}><CapsulaModal visible={capsulaV} onClose={() => setCapsulaV(false)} items={items} /></Perezoso>
+      <Perezoso v={combinarV}><Combinados visible={combinarV} onClose={() => setCombinarV(false)} /></Perezoso>
+      <Perezoso v={progresoV}><Progreso visible={progresoV} onClose={() => setProgresoV(false)} items={items} diario={diario} /></Perezoso>
+      <Perezoso v={evento}><Evento visible={evento} onClose={() => setEvento(false)} /></Perezoso>
+      <Perezoso v={falta}><QueMeFalta visible={falta} onClose={() => setFalta(false)} items={items} /></Perezoso>
+      <Perezoso v={cuidado}><Cuidado visible={cuidado} onClose={() => setCuidado(false)} items={items} diario={diario} /></Perezoso>
+      <Perezoso v={escaner}><Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} /></Perezoso>
+      <Perezoso v={calendario}><Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} /></Perezoso>
+      <Perezoso v={semana}><Semana visible={semana} onClose={() => setSemana(false)} items={items} /></Perezoso>
+      <Perezoso v={maletaV}><Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} /></Perezoso>
       <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>
         {combos ? (
           <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>

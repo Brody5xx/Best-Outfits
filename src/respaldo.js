@@ -20,9 +20,10 @@ async function armarCopia() {
   const pares = await AsyncStorage.multiGet(keys);
   const claves = Object.fromEntries(pares.filter(([, v]) => v != null));
   const fotos = {};
+  const yaGuardadas = new Set();
   const juntar = async (lista, pre) => {
     for (const it of lista || []) {
-      if (it?.uri && !fotos[pre + it.id]) { try { fotos[pre + it.id] = await new File(it.uri).base64(); } catch (e) {} }
+      if (it?.uri && !fotos[pre + it.id]) { try { fotos[pre + it.id] = await new File(it.uri).base64(); yaGuardadas.add(it.uri); } catch (e) {} }
     }
   };
   try { await juntar(JSON.parse(claves['armario:items'] || '[]'), ''); } catch (e) {}
@@ -33,6 +34,11 @@ async function armarCopia() {
     const m = JSON.parse(claves['diario:fotos'] || '{}');
     await juntar(Object.entries(m).map(([f, uri]) => ({ id: f, uri })), 'dia-');
   } catch (e) {}
+  // Todas las demás fotos guardadas por la app (recibos, cortes, escaneos de piel, perfiles…)
+  const RE = /file:\/\/[^"\\\s]+\.(?:jpe?g|png|webp)/gi;
+  const extra = new Set();
+  Object.values(claves).forEach((v) => { (String(v).match(RE) || []).forEach((u) => { if (!yaGuardadas.has(u)) extra.add(u); }); });
+  for (const u of extra) { try { fotos['x:' + u] = await new File(u).base64(); } catch (e) {} }
   return { texto: JSON.stringify({ app: 'Best Outfits', version: 2, fecha: new Date().toISOString(), claves, fotos }), claves, fotos };
 }
 
@@ -92,6 +98,16 @@ export async function importarTodo() {
     }
     claves['diario:fotos'] = JSON.stringify(m);
   }
+  // Las demás fotos: las escribo y cambio la dirección vieja por la nueva en todos los datos
+  const cambios = [];
+  let n = 0;
+  for (const [k, b64] of Object.entries(data.fotos || {})) {
+    if (!k.startsWith('x:')) continue;
+    const viejo = k.slice(2);
+    const ext = (viejo.match(/\.(jpe?g|png|webp)$/i) || ['.jpg'])[0];
+    try { const nuevo = await escribir('x-' + Date.now().toString(36) + '-' + (n++) + ext, b64); cambios.push([viejo, nuevo]); } catch (e) {}
+  }
+  if (cambios.length) Object.keys(claves).forEach((k) => { let v = claves[k]; cambios.forEach(([a, b]) => { if (v.includes(a)) v = v.split(a).join(b); }); claves[k] = v; });
   await AsyncStorage.multiSet(Object.entries(claves).filter(([k]) => !NO_GUARDAR.includes(k)));
   return { prendas, todo: !!data.claves };
 }

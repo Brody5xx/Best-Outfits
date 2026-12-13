@@ -689,8 +689,14 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.46';
+export const VERSION_NOVEDADES = '1.47';
 const NOVEDADES = [
+  ['Buscador de funciones', 'Arriba del menú del armario: escribe lo que buscas (mancha, barbero, tallas, granos…) y te lleva directo. Entiende plurales y palabras parecidas, y recuerda tus últimas búsquedas.'],
+  ['Tus atajos', 'Deja presionada cualquier función para ponerla en tus atajos, arriba del menú. Las que más usas aparecen ahí solas.'],
+  ['Tu día', 'En Hoy: todo tu día en una pantalla: clima, tu outfit, bolso, rutina de piel, barbero, eventos, recibos por devolver, ropa por lavar y arreglo personal.'],
+  ['Progreso de tu piel', 'Cada escaneo de la cara se guarda: ves tu puntaje con el tiempo, cada zona antes y ahora, y una foto de antes y después que comparas deslizando.'],
+  ['App más rápida', 'Las pantallas se cargan solo cuando las abres, para que la app abra más rápido.'],
+  ['Copia de seguridad completa', 'Ahora también guarda las fotos de tus recibos, de tus cortes y de tu piel.'],
   ['Piel y afeitado, mucho más completo', 'Un test de 15 preguntas (nariz, granitos, rojez, manchas, sol, presupuesto…), un escaneo de tu cara con la IA zona por zona, explicaciones de cada problema (qué es, por qué pasa, qué hacer y qué no), y tu rutina con productos de marcas que se consiguen en CVS, Walgreens, Target o Amazon. Incluye un calendario de tratamientos para cada noche y cómo empezar sin irritar tu piel.'],
   ['¿Cuál me pongo?', 'En Hoy: elige dos outfits, los ves en dos muñecos, y la IA te dice cuál va mejor para la ocasión y el clima de hoy.'],
   ['Quitar una mancha', 'En Mi ropa: foto de la mancha y te digo qué es y cómo quitarla paso a paso según la tela.'],
