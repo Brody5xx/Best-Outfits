@@ -20,7 +20,7 @@ export function Perezoso({ v, children }) {
 }
 
 // ---------- 🔍 Palabras extra para encontrar cada función ----------
-const SIN = {
+export const SIN = {
   'Ropa de trabajo': 'uniforme chaleco botas seguridad trabajo capas',
   '¿Cuál me pongo?': 'comparar dos outfits elegir decidir cual mejor',
   '¿Qué llevo puesto?': 'foto outfit marcar usado hoy reconocer camara',

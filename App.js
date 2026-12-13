@@ -32,6 +32,7 @@ import Outfits from './src/screens/Outfits';
 import Analizar from './src/screens/Analizar';
 import Armario from './src/screens/Armario';
 import Test from './src/screens/Test';
+import { BuscadorGlobal, pedir } from './src/BuscadorGlobal';
 
 const TABS = [
   { key: 'aprende', label: 'Aprende', icon: '📚', Screen: Aprende },
@@ -49,6 +50,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
   const [teclado, setTeclado] = useState(false);
   const [ajustes, setAjustes] = useState(!!ajustesAbiertos);
   const [logros, setLogros] = useState(false);
+  const [buscar, setBuscar] = useState(false);
   const [leo, setLeo] = useState(false);
   const leoY = useRef(new Animated.Value(900)).current;
   const raiz = useRef(null);
@@ -96,7 +98,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
       <StatusBar style={oscuro ? 'light' : 'dark'} />
       <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <Proteccion key={TABS[tab].key} donde={TABS[tab].key} onVolver={() => (tab !== 0 ? go(0) : null)}>
-          <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} />
+          <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} abrirBuscar={() => setBuscar(true)} />
         </Proteccion>
       </Animated.View>
       {!teclado ? <Guia key={TABS[tab].key} id={TABS[tab].key} /> : null}
@@ -112,6 +114,13 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
           </Pressable>
         ))}
       </View>}
+      {!leo && !teclado ? (
+        <View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 118, zIndex: 40, elevation: 10 }}>
+          <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); setBuscar(true); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.line, opacity: 0.95 }}>
+            <Icono nombre="buscar" color={C.ink} size={19} />
+          </Pressable>
+        </View>
+      ) : null}
       {!leo && !teclado ? (
         <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 70, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
           <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#C9A24A', opacity: 0.92 }}>
@@ -129,6 +138,15 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
       <DialogoHost />
       <Ajustes visible={ajustes} onClose={() => setAjustes(false)} onTema={onTema} onPerfil={onPerfil} onCambiarPerfil={onCambiarPerfil} />
       <Logros visible={logros} onClose={() => setLogros(false)} />
+      <BuscadorGlobal visible={buscar} onClose={() => setBuscar(false)} onAccion={(a) => {
+        setBuscar(false);
+        if (a.tipo === 'ajustes') { setTimeout(() => setAjustes(true), 250); return; }
+        if (a.tipo === 'logros') { setTimeout(() => setLogros(true), 250); return; }
+        const i = TABS.findIndex((t) => t.key === a.tab);
+        if (i < 0) return;
+        if (i !== tab) go(i);
+        if (a.tipo !== 'tab') setTimeout(() => pedir(a), i !== tab ? 450 : 200);
+      }} />
     </View>
   );
 }

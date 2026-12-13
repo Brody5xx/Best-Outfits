@@ -9,6 +9,9 @@ import { TIPOS } from '../armario';
 import { setPantalla } from '../contexto';
 import { FichaPrenda, textoGuias } from '../Clases';
 import { TodasLasGuias, textoPracticas } from '../Practicas';
+import { tomar, escuchar } from '../BuscadorGlobal';
+import { guardar } from '../armario';
+import { Icono } from '../Iconos';
 
 function Ejemplo({ e, delay, solo }) {
   return (
@@ -101,9 +104,22 @@ function Cuidado() {
   );
 }
 
-export default function Aprende({ abrirAjustes, abrirLogros }) {
+export default function Aprende({ abrirAjustes, abrirLogros, abrirBuscar }) {
   const [i, setI] = useState(0);
   const [seccion, setSeccion] = useState('clases');
+  const [guiaKey, setGuiaKey] = useState(0);
+  // 🔎 Lo que pidió el buscador
+  useEffect(() => {
+    const hacer = async (p) => {
+      if (!p) return;
+      if (p.tipo === 'clase') { setSeccion('clases'); setI(p.i); }
+      else if (p.tipo === 'guia') { await guardar('guias:ultima', p.k).catch(() => {}); setSeccion('capas'); setGuiaKey((x) => x + 1); }
+      else if (p.tipo === 'seccion') setSeccion(p.s);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    };
+    hacer(tomar(['clase', 'guia', 'seccion']));
+    return escuchar((p) => { if (['clase', 'guia', 'seccion'].includes(p.tipo)) hacer(tomar(p.tipo)); });
+  }, []);
   useEffect(() => { anotar({ clases: { add: i } }); }, [i]);
   useEffect(() => {
     if (seccion === 'ajuste') setPantalla('Aprende › Cómo te debe quedar la ropa', AJUSTE.map((a) => a.prenda + ': ' + a.puntos.join(' ')).join(' | '));
@@ -130,6 +146,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
       <FadeIn style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={T.label}>Aprende a vestirte</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
+          {abrirBuscar ? <Press onPress={abrirBuscar} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center' }}><Icono nombre="buscar" color={C.ink} size={18} /></Press> : null}
           <Press onPress={abrirLogros} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>Logros</Text></Press>
           <Press onPress={abrirAjustes} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Ajustes</Text></Press>
         </View>
@@ -140,7 +157,7 @@ export default function Aprende({ abrirAjustes, abrirLogros }) {
         <Chip label="🧼 Cuidado de la ropa" active={seccion === 'cuidado'} onPress={() => setSeccion('cuidado')} />
         <Chip label="Guías y trucos (14)" active={seccion === 'capas'} onPress={() => setSeccion('capas')} />
       </View>
-      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <TodasLasGuias /> : (<>
+      {seccion === 'ajuste' ? <GuiaAjuste /> : seccion === 'cuidado' ? <Cuidado /> : seccion === 'capas' ? <TodasLasGuias key={guiaKey} /> : (<>
       <Text style={[T.h1, { marginTop: 4 }]}>Clase {i + 1} de {LECCIONES.length}</Text>
 
       <View style={{ flexDirection: 'row', gap: 5, marginTop: 12 }}>

@@ -689,8 +689,9 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.48';
+export const VERSION_NOVEDADES = '1.49';
 const NOVEDADES = [
+  ['Buscador de toda la app', 'Toca la lupa (abajo a la izquierda, encima de tu estilista, o arriba en Aprende) y busca lo que sea: funciones, clases, guías, prendas de tu armario por nombre o color, pestañas y ajustes. Te lleva directo.'],
   ['Agregar ropa con un video', 'En Mi ropa → Varias con foto o video: graba tu clóset despacio (hasta 40 segundos) y la IA encuentra las prendas en varias partes del video, sin repetirlas, y las agrega a tu armario.'],
   ['Tu estilista con memoria', 'El chat de la IA ahora sabe tu forma de cara, tu piel, tus eventos, tu presupuesto, tus mejores outfits, tu lista de deseos y lo que puedes devolver. Te responde pensando en ti y te sugiere preguntas personales.'],
   ['Buscador de funciones', 'Arriba del menú del armario: escribe lo que buscas (mancha, barbero, tallas, granos…) y te lleva directo. Entiende plurales y palabras parecidas, y recuerda tus últimas búsquedas.'],
