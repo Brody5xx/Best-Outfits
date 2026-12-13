@@ -489,6 +489,7 @@ export function instruccionesEstilista(ctx) {
     (estacionDelAno() ? `ESTACIÓN DEL AÑO DONDE VIVE: ${NOMBRE_ESTACION[estacionDelAno()]}. ${estacionDelAno() === 'verano' ? '' : 'NO recomiendes shorts, bermudas, sandalias, chanclas, lino ni camisetas sin mangas salvo que haga más de 27°. '}` : '') +
     'REGLAS DE TEMPERATURA (obligatorias): usa la SENSACIÓN más fría del día. Menos de 18°: NUNCA lino, shorts, bermudas, sandalias, alpargatas, camisas cubanas ni telas finas. 10–17°: pantalón grueso (jeans, chino, pana), manga larga o suéter y SIEMPRE una chaqueta. Menos de 10°: abrigo, puffer o chaqueta gruesa, suéter, botas o tenis cerrados, bufanda. Más de 27°: telas frescas (lino, algodón), nada de suéteres.\n' +
     (ctx.gustos ? `SUS GUSTOS (aprende de esto): ${ctx.gustos}.\n` : '') +
+    (ctx.memoria ? `LO QUE LA APP SABE DE ${persona().El} (tu memoria: úsalo para personalizar cada respuesta cuando venga al caso, sin repetírselo todo):\n${ctx.memoria}\n` : '') +
     (ctx.agenda ? `SU CALENDARIO: ${ctx.agenda}. Si pregunta qué ponerse, tenlo en cuenta (evento, hora, código de vestimenta).\n` : '') +
     (ctx.dueno ? `Su paleta: ${PALETA_F()}.\nColores a evitar cerca de la cara: ${EVITAR_F()}.\n` : '') +
     `Reglas que le enseñamos: 60-30-10; máximo 3 colores; claro con oscuro; arriba siempre de su paleta; cinturón del mismo color que los zapatos; metal ${persona().m || !ctx.dueno ? 'según su estación' : 'dorado'}; ` +

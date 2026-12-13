@@ -155,6 +155,7 @@ export default function Experto({ modo, onClose }) {
         const y2 = await leerYo();
         await guardarYo({ ...y2, cuerpoTipo: d.tipo, cuerpoTips: [d.objetivo, d.cortes?.arriba, d.cortes?.abajo, d.proporcion].filter(Boolean).join(' | ') });
       }
+      if (modo === 'cara' && d.forma) AsyncStorage.setItem('experto:cara', JSON.stringify({ r: d, fecha: Date.now() })).catch(() => {});
       if (modo === 'espejo' && d.nota != null) {
         try {
           const id = 'espejo-' + Date.now();

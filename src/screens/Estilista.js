@@ -20,6 +20,7 @@ import { anotar } from '../logros';
 import ClaveIA from '../ClaveIA';
 import { getPantalla, setPantalla, getCaptura } from '../contexto';
 import { verImagen } from '../Visor';
+import { memoriaEstilista } from '../Memoria';
 
 const KEY_CHAT = 'chat:mensajes';
 const SUGERENCIAS = [
@@ -195,11 +196,13 @@ export async function contexto() {
   const looks = await leer(KEY_LOOKS, []);
   const clima = await leer('clima:ultimo', null);
   const diario = await leer(KEY_DIARIO, []);
+  const mem = await memoriaEstilista(armario).catch(() => ({ texto: '' }));
   const d = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   return {
     armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     yo: textoYo(yo),
+    memoria: mem.texto,
     agenda: await textoAgenda().catch(() => ''),
     gustos: resumenGustos(armario),
     clima: await (async () => { const c = await leer('clima:ultimo', null); if (!c || Date.now() - c.fecha > 8 * 3600000) return ''; return `ahora ${c.temp}°C, máxima ${c.max}°C, sensación más fría del día ${c.sens ?? c.temp}°C${c.lluvia ? ', con lluvia' : ''}`; })().catch(() => ''),
@@ -218,6 +221,8 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
   const fotoPantalla = captura || (pant && pant.foto) || null;
   const [conFotoPantalla, setConFotoPantalla] = useState(!!fotoPantalla);
   const [msgs, setMsgs] = useState([]);
+  const [mem, setMem] = useState(null);
+  useEffect(() => { leerArmario().then((a) => memoriaEstilista(a)).then(setMem).catch(() => {}); }, []);
   const [txt, setTxt] = useState('');
   const [foto, setFoto] = useState(null);
   const [pensando, setPensando] = useState(false);
@@ -360,7 +365,23 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
             <Text style={{ color: C.ink, fontSize: 15, lineHeight: 22 }}>
               ¡Hola{getYo().nombre ? ', ' + getYo().nombre : ''}! Soy <Text style={{ fontWeight: '700' }}>{nombreEstilista()}</Text>, tu estilista 👋. Pregúntame lo que quieras sobre ropa: qué ponerte para un evento, si algo combina, qué comprar o cómo te debe quedar una prenda. También puedes mandarme una foto 📷.
             </Text>
+            {mem && mem.temas.length ? (
+              <View style={{ marginTop: 12 }}>
+                <Text style={[T.label, { marginBottom: 6 }]}>Ya sé de ti</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {mem.temas.map((t, i) => <FadeIn key={t} delay={150 + i * 90}><View style={{ backgroundColor: C.accent + '22', borderRadius: 999, paddingVertical: 5, paddingHorizontal: 11 }}><Text selectable={false} style={{ fontSize: 13, color: C.ink, fontWeight: '600' }}>{t}</Text></View></FadeIn>)}
+                </View>
+                <Text style={[T.small, { marginTop: 6 }]}>Lo uso para responderte pensando en ti.</Text>
+              </View>
+            ) : null}
             <Text style={[T.label, { marginTop: 12, marginBottom: 6 }]}>Prueba con:</Text>
+            {(mem ? mem.sugerencias : []).map((s, i) => (
+              <FadeIn key={'m' + s} delay={i * 50}>
+                <Press onPress={() => enviar(s)} style={{ backgroundColor: C.bg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 6, borderWidth: 1.5, borderColor: C.accent }}>
+                  <Text selectable={false} style={{ color: C.ink, fontSize: 14, fontWeight: '600' }}>{s}</Text>
+                </Press>
+              </FadeIn>
+            ))}
             {SUGERENCIAS.map((s, i) => (
               <FadeIn key={s} delay={i * 50}>
                 <Press onPress={() => enviar(s.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.bg, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 6, borderWidth: 1, borderColor: C.line }}>
@@ -383,8 +404,8 @@ export default function Estilista({ cabecera, enPantalla, onCerrar }) {
         {err ? <Text style={{ color: C.bad, fontWeight: '600', marginBottom: 8 }}>{err}</Text> : null}
         {msgs.length && !pensando ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
-            {SUGERENCIAS.slice(0, 6).map((s) => (
-              <Press key={s} onPress={() => enviar(s.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.chip, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, marginRight: 8 }}>
+            {[...(mem ? mem.sugerencias : []), ...SUGERENCIAS.slice(0, 6)].map((s) => (
+              <Press key={s} onPress={() => enviar(/^[A-Za-zÁÉÍÓÚÑ¿¡]/.test(s) ? s : s.replace(/^\S+\s/, ''))} style={{ backgroundColor: C.chip, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, marginRight: 8 }}>
                 <Text selectable={false} style={{ fontSize: 13, color: C.ink }}>{s}</Text>
               </Press>
             ))}

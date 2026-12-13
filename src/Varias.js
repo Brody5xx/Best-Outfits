@@ -1,6 +1,8 @@
 // 📸 Varias prendas con una sola foto · 🧺 Día de lavar
-import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Modal, ScrollView, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Dimensions, Easing, Image, Modal, ScrollView, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as VideoThumbnails from 'expo-video-thumbnails';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Button, Chip, Prenda, Text } from './ui';
@@ -10,6 +12,7 @@ import { tomarFoto, achicar, recortar, guardarFoto } from './fotos';
 import { reconocerVarias, leerClave } from './ia';
 import { luz, esNeutro, hsl } from './estiloReglas';
 import { MiniFoto } from './Nuevas';
+import { dE } from './perfil';
 
 const W = Dimensions.get('window').width;
 
@@ -19,7 +22,58 @@ export function VariasEnFoto({ visible, onClose, onAgregar }) {
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState('');
   const [error, setError] = useState('');
-  useEffect(() => { if (visible) { setUri(null); setLista([]); setError(''); setCargando(''); } }, [visible]);
+  const [cuadros, setCuadros] = useState([]);
+  const [prog, setProg] = useState(0);
+  const parar = useRef(false);
+  const barra = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.timing(barra, { toValue: prog, duration: 400, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(); }, [prog]);
+  useEffect(() => { if (visible) { setUri(null); setLista([]); setError(''); setCargando(''); setCuadros([]); setProg(0); parar.current = false; } else parar.current = true; }, [visible]);
+  // 🎥 Con un video: saco varias fotos del video y busco las prendas en cada una
+  const video = async (desde) => {
+    setError(''); setLista([]); setUri(null); setCuadros([]); setProg(0); parar.current = false;
+    if (!(await leerClave())) { setError('Conecta la IA en la pestaña IA para reconocer las prendas.'); return; }
+    let r;
+    try {
+      if (desde === 'camara') {
+        const p = await ImagePicker.requestCameraPermissionsAsync();
+        if (!p.granted) { setError('Necesito permiso para usar la cámara.'); return; }
+        r = await ImagePicker.launchCameraAsync({ mediaTypes: ['videos'], videoMaxDuration: 40, quality: 0.8 });
+      } else r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], quality: 0.8 });
+    } catch (e) { setError('No pude abrir el video.'); return; }
+    if (!r || r.canceled || !r.assets || !r.assets[0]) return;
+    const v = r.assets[0];
+    const dur = Math.max(3000, v.duration || 20000);
+    const n = Math.max(4, Math.min(10, Math.round(dur / 3500)));
+    const tiempos = Array.from({ length: n }).map((_, i) => Math.round(400 + (i * (dur - 800)) / Math.max(1, n - 1)));
+    const cand = [];
+    const vistos = [];
+    for (let i = 0; i < tiempos.length; i++) {
+      if (parar.current) return;
+      setCargando(`Mirando el video: parte ${i + 1} de ${tiempos.length}…`);
+      try {
+        const f = await VideoThumbnails.getThumbnailAsync(v.uri, { time: tiempos[i], quality: 0.85 });
+        vistos.push(f.uri); setCuadros([...vistos]);
+        const grande = await achicar(f.uri, 1400);
+        const chica = await achicar(grande.uri, 1000, true);
+        const ps = await reconocerVarias(chica.base64);
+        for (const p of ps) {
+          const area = (p.caja ? p.caja[2] * p.caja[3] : 0.1);
+          // ¿Ya la vi en otra parte del video? Me quedo con la más grande (se ve mejor)
+          const j = cand.findIndex((c) => (c.tipo === p.tipo || baseDe(c.tipo) === baseDe(p.tipo)) && p.hex && c.hex && dE(c.hex, p.hex) < 14);
+          if (j >= 0 && cand[j].area >= area) continue;
+          let rc = null;
+          try { rc = await recortar(grande.uri, p.caja); } catch (e) {}
+          const nuevo = { ...p, uri: rc ? rc.uri : null, si: true, area };
+          if (j >= 0) cand[j] = nuevo; else cand.push(nuevo);
+        }
+      } catch (e) {}
+      setProg((i + 1) / tiempos.length);
+    }
+    setCargando('');
+    if (!cand.length) { setError('No encontré prendas en el video. Graba despacio, con buena luz, y que cada prenda se vea completa unos segundos.'); return; }
+    setLista(cand.slice(0, 30));
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  };
   const foto = async (desde) => {
     setError(''); setLista([]);
     if (!(await leerClave())) { setError('Conecta la IA en la pestaña IA para reconocer las prendas.'); return; }
@@ -64,12 +118,28 @@ export function VariasEnFoto({ visible, onClose, onAgregar }) {
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }}>
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
-        <Text style={[T.h1, { marginTop: 14 }]}>Varias prendas en una foto</Text>
+        <Text style={[T.h1, { marginTop: 14 }]}>Varias prendas de una vez</Text>
         <Text style={[T.body, { marginTop: 6 }]}>Pon varias prendas separadas sobre la cama o el piso (hasta 12), con buena luz, y tómales una sola foto. La IA reconoce cada una y la agrega a tu armario.</Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
           <Button title="Tomar foto" onPress={() => foto('camara')} style={{ flex: 1 }} />
           <Button title="De la galería" kind="light" onPress={() => foto('galeria')} style={{ flex: 1 }} />
         </View>
+        <FadeIn delay={80} style={[card, { padding: 14, marginTop: 14 }]}>
+          <Text style={T.h3}>Con un video</Text>
+          <Text style={[T.small, { marginTop: 2 }]}>Graba un video corto (hasta 40 segundos) abriendo tu clóset o pasando por la ropa colgada, despacio y con buena luz. Saco varias partes del video y encuentro las prendas en cada una, sin repetirlas.</Text>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            <Button title="Grabar video" onPress={() => video('camara')} style={{ flex: 1 }} />
+            <Button title="Video de la galería" kind="light" onPress={() => video('galeria')} style={{ flex: 1 }} />
+          </View>
+        </FadeIn>
+        {cuadros.length ? (
+          <FadeIn style={{ marginTop: 14 }}>
+            <View style={{ height: 8, borderRadius: 4, backgroundColor: C.chip, overflow: 'hidden' }}><Animated.View style={{ height: 8, borderRadius: 4, backgroundColor: C.accent, width: barra.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} /></View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
+              {cuadros.map((c, i) => <FadeIn key={c} delay={0}><Image source={{ uri: c }} style={{ width: 64, height: 86, borderRadius: 8, marginRight: 6, backgroundColor: C.chip, opacity: i === cuadros.length - 1 && cargando ? 1 : 0.75 }} /></FadeIn>)}
+            </ScrollView>
+          </FadeIn>
+        ) : null}
         {uri && !lista.length ? <Image source={{ uri }} style={{ width: W - 40, height: (W - 40) * 0.9, borderRadius: 16, marginTop: 14, backgroundColor: C.chip }} resizeMode="contain" /> : null}
         {cargando ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}><ActivityIndicator color={C.accent} /><Text style={T.body}>{cargando}</Text></View> : null}
         {error ? <Text style={[T.body, { color: C.bad, marginTop: 12 }]}>{error}</Text> : null}

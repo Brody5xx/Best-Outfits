@@ -96,9 +96,9 @@ export function problemasDe(p, esc) {
   if (n.some((x) => ['puntos-negros', 'filamentos', 'milia', 'bultos'].includes(x)) || sp.some((x) => ['puntos-negros', 'filamentos', 'milia'].includes(x))) out.push('nariz-bultos');
   if ((p && (p.frotar === 'alergia' || p.frotar === 'habito')) || n.includes('roja') || sp.includes('irritacion-nariz')) out.push('frotar');
   if ((p && ['quistes', 'pus', 'pocos'].includes(p.granos)) || sp.includes('granos')) out.push('granos');
-  if ((p && p.poros !== 'no') || sp.includes('poros') || sp.includes('brillo')) out.push('poros');
+  if ((p && p.poros && p.poros !== 'no') || sp.includes('poros') || sp.includes('brillo')) out.push('poros');
   if ((p && (p.rojez === 'si' || p.sensible === 2)) || sp.includes('rojez')) out.push('rojez');
-  if ((p && p.manchas !== 'no') || sp.includes('manchas')) out.push('manchas');
+  if ((p && p.manchas && p.manchas !== 'no') || sp.includes('manchas')) out.push('manchas');
   if ((p && p.ojeras === 'si') || sp.includes('ojeras')) out.push('ojeras');
   if ((p && p.tipo === 'seca') || sp.includes('resequedad')) out.push('resequedad');
   if ((p && ['35', '45'].includes(p.edad)) || sp.includes('arrugas') || sp.includes('textura')) out.push('arrugas');

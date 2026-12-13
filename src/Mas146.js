@@ -34,7 +34,7 @@ const SIN = {
   Favoritos: 'guardados colecciones looks',
   'Perfume y cuidado': 'colonia fragancia olor',
   Combinar: 'con que combina prenda',
-  'Varias en una foto': 'agregar muchas prendas camara ia',
+  'Varias con foto o video': 'agregar muchas prendas camara ia video closet grabar',
   'Día de lavar': 'lavadora ropa sucia cargas blancos oscuros',
   'Quitar una mancha': 'manchas sucio limpiar vino grasa cafe sangre tinta',
   'Uniforme / trabajo': 'ropa de trabajo uniforme',
