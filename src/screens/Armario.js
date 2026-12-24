@@ -55,7 +55,7 @@ const CELL = (W - 40 - 20) / 3;
 
 export function Foto({ it, w, h, r = 12, zoom = true }) {
   const png = (it.uri || '').toLowerCase().endsWith('.png');
-  const img = png ? <FotoEstudio it={it} w={w} h={h} r={r} /> : it.uri ? <Image fadeDuration={150} source={{ uri: it.mini && w <= 140 ? miniDe(it.uri) : it.uri }} resizeMode={png ? 'contain' : 'cover'} style={{ width: w, height: h, borderRadius: r, backgroundColor: png ? '#F3EFE7' : C.chip }} /> : (
+  const img = png ? <FotoEstudio it={it} w={w} h={h} r={r} /> : it.uri ? <Image fadeDuration={150} source={{ uri: it.mini && w <= 140 ? miniDe(it.uri) : it.uri }} resizeMode={png ? 'contain' : 'cover'} style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip }} /> : (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
       <Prenda tipo={tipoDe(it)} hex={it.hex} hex2={it.hex2} alto={it.alto} suela={it.suela} size={Math.min(w, h) * 0.85} />
     </View>
@@ -1596,7 +1596,7 @@ export default function Armario() {
 
         {items.length ? (
           <FadeIn delay={20}>
-            <Press onPress={() => setCatV(true)} style={{ marginTop: 14, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Press onPress={() => setCatV(true)} style={{ marginTop: 14, ...card, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flexDirection: 'row' }}>
                 {items.filter((x) => x.cat !== 'Accesorio').slice(0, 3).map((x, k) => <View key={x.id} style={{ marginLeft: k ? -14 : 0, borderRadius: 7, borderWidth: 2, borderColor: C.card }}><FotoEstudio it={x} w={42} h={50} /></View>)}
               </View>

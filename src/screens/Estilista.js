@@ -200,7 +200,7 @@ export async function contexto() {
   const d = new Date();
   const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   return {
-    armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
+    armario: armario.length ? armario.map((x) => `${x.id}: ${x.nombre || tipoDe(x)} (${x.cat}, ${tipoDe(x)}, ${x.colores && x.colores.length > 1 ? x.colores.map((c) => c.name + (c.pct ? ' ' + c.pct + '%' : '') + (c.tipo === 'evitar' ? ' [evitar]' : '')).join(' + ') : x.color || x.hex}${x.other ? ', fuera de su paleta' : ''}${x.trabajo ? ', UNIFORME DE TRABAJO: úsalo solo en outfits para ir a trabajar (capas para el frío o ropa fresca para el calor), nunca en outfits normales' : ''})`).join('; ') : 'vacío (todavía no ha guardado ropa)',
     yo: textoYo(yo),
     memoria: mem.texto,
     agenda: await textoAgenda().catch(() => ''),

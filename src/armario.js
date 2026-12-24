@@ -274,6 +274,8 @@ export function usoDe(ids, diario) {
 // 🗂️ Estado de cada prenda: disponible, en lavandería, prestada o guardada por temporada
 export const ESTADOS = [['disponible', '✅ Disponible'], ['lavanderia', '🧺 En lavandería'], ['prestada', '🤝 Prestada'], ['guardada', '📦 Guardada (temporada)'], ['arreglar', '🪡 Para arreglar'], ['salir', '📤 Para donar o vender']];
 export const disponibles = (items) => items.filter((x) => !x.estado || x.estado === 'disponible');
+// 🦺 Para armar outfits: la ropa de trabajo (uniforme) solo sale cuando el outfit es para trabajar
+export const paraVestir = (items, conTrabajo = false) => disponibles(items).filter((x) => conTrabajo || !x.trabajo);
 
 // 👍👎 Lo que te gusta: cada voto suma o resta a las prendas y a la combinación de tipos
 export const KEY_GUSTOS = 'gustos:votos';
@@ -321,7 +323,7 @@ export function queMePongo(itemsTodos, ocasionK0, climaK0, evitar = {}, diario =
   // En invierno nada de shorts, sandalias ni lino (salvo un día de mucho calor); en otoño y primavera solo si hace calor de verdad
   const fueraTemporada = (est === 'invierno' && !(extra.temp >= 27)) || ((est === 'otono' || est === 'primavera') && !(extra.temp >= 25));
   const frioDuro = (tc ? extra.temp < 18 : climaK0 === 'frio') || fueraTemporada;
-  let items = disponibles(itemsTodos);
+  let items = paraVestir(itemsTodos, !!extra.trabajo);
   // con frío: fuera lino, shorts, sandalias… (si queda ropa suficiente sin ellas)
   if (frioDuro) {
     const sin = items.filter((x) => !NO_FRIO.includes(tipoDe(x)));
@@ -614,7 +616,7 @@ export function estadisticas(items, lista) {
 
 // ---------- Outfits con esta prenda ----------
 export function outfitsCon(item, items) {
-  const it = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) }));
+  const it = paraVestir(items).map((x) => ({ ...x, tipo: tipoDe(x) }));
   const el = { ...item, tipo: tipoDe(item) };
   const arr = el.cat === 'Arriba' ? [el] : it.filter((x) => x.cat === 'Arriba');
   const abs = el.cat === 'Abajo' ? [el] : it.filter((x) => x.cat === 'Abajo');
@@ -648,7 +650,7 @@ export function planSemana(items, dias, diario = []) {
 
 // ---------- Maleta ----------
 export function maleta(items, dias, climaK) {
-  const it = disponibles(items).map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
+  const it = paraVestir(items).map((x) => ({ ...x, tipo: tipoDe(x) })).filter((x) => {
     if (climaK === 'calor') return !['sueter', 'quarterzip', 'botas'].includes(x.tipo) && x.cat !== 'Encima' || x.tipo === 'overshirt';
     if (climaK === 'frio') return !NO_FRIO.includes(x.tipo);
     return true;

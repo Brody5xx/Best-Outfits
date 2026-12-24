@@ -12,6 +12,7 @@ import { TodasLasGuias, textoPracticas } from '../Practicas';
 import { tomar, escuchar } from '../BuscadorGlobal';
 import { guardar } from '../armario';
 import { Icono } from '../Iconos';
+import { InterruptorLuz } from '../Liquido';
 
 function Ejemplo({ e, delay, solo }) {
   return (
@@ -104,7 +105,7 @@ function Cuidado() {
   );
 }
 
-export default function Aprende({ abrirAjustes, abrirLogros, abrirBuscar }) {
+export default function Aprende({ abrirAjustes, abrirLogros, abrirBuscar, onLuz }) {
   const [i, setI] = useState(0);
   const [seccion, setSeccion] = useState('clases');
   const [guiaKey, setGuiaKey] = useState(0);
@@ -145,10 +146,11 @@ export default function Aprende({ abrirAjustes, abrirLogros, abrirBuscar }) {
     <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
       <FadeIn style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={T.label}>Aprende a vestirte</Text>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {abrirBuscar ? <Press onPress={abrirBuscar} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center' }}><Icono nombre="buscar" color={C.ink} size={18} /></Press> : null}
-          <Press onPress={abrirLogros} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontWeight: '700', color: C.ink }}>Logros</Text></Press>
-          <Press onPress={abrirAjustes} style={{ backgroundColor: C.chip, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12 }}><Text selectable={false} style={{ fontSize: 13, fontWeight: '700', color: C.ink }}>Ajustes</Text></Press>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          {onLuz ? <InterruptorLuz onTema={onLuz} /> : null}
+          {abrirBuscar ? <Press onPress={abrirBuscar} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', shadowColor: C.sombra, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}><Icono nombre="buscar" color={C.ink} size={17} /></Press> : null}
+          <Press onPress={abrirLogros} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', shadowColor: C.sombra, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}><Icono nombre="logros" color={C.ink} size={17} /></Press>
+          <Press onPress={abrirAjustes} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', shadowColor: C.sombra, shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}><Icono nombre="ajustes" color={C.ink} size={17} /></Press>
         </View>
       </FadeIn>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>

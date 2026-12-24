@@ -368,7 +368,7 @@ export function FichaPrenda({ prenda, onClose }) {
 
 // ---------- 🧺 Con tu ropa: qué tienes, qué te falta y tu outfit capa por capa ----------
 import { useEffect } from 'react';
-import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, tipoDe, disponibles, baseDe } from './armario';
+import { leerArmario, leer, guardar, KEY_DIARIO, queMePongo, tipoDe, disponibles, paraVestir, baseDe } from './armario';
 import { MiniFoto, K_DESEOS } from './Nuevas';
 import { luz } from './estiloReglas';
 
@@ -413,7 +413,7 @@ export function TuKit({ clima }) {
   const [deseo, setDeseo] = useState({});
   useEffect(() => { leerArmario().then(setItems).catch(() => setItems([])); leer(KEY_DIARIO, []).then(setDiario).catch(() => {}); }, []);
   if (!items) return null;
-  const disp = disponibles(items);
+  const disp = paraVestir(items);
   const filas = K.filas.map((f) => ({ ...f, tengo: disp.filter((x) => x.cat === f.cat && (f.tipos.includes(tipoDe(x)) || f.tipos.includes(baseDe(tipoDe(x)))) && !(f.sinGamuza && x.tela === 'gamuza') && !(f.oscuro && luz(x.hex) > 50)) }));
   const faltan = filas.filter((f) => !f.tengo.length);
   const o = items.length >= 3 ? queMePongo(items, K.oc || 'casual', null, {}, diario, { temp: K.temp, lluvia: !!K.lluvia, estacion: K.estacion, _v: vuelta }) : null;

@@ -2,24 +2,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, Easing, Image, Modal, ScrollView, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { C, serif, oscuro } from './theme';
+import { C, serif, oscuro, card } from './theme';
+import { FondoLiquido } from './Liquido';
 import { FadeIn, Press, Text, Prenda } from './ui';
-import { leer, tipoDe, nombreTipo, disponibles, queMePongo, revisar, extrasDe, det, zapRopa, KEY_DIARIO, nombreOcasion } from './armario';
+import { leer, tipoDe, nombreTipo, paraVestir, queMePongo, revisar, extrasDe, det, zapRopa, KEY_DIARIO, nombreOcasion } from './armario';
 import { hsl } from './estiloReglas';
 import { miniDe } from './fotos';
 
 const W = Dimensions.get('window').width;
 
 // Colores del catálogo (claros y limpios, como una tienda; en modo oscuro usa los del tema)
-const P = () => (oscuro
-  ? { bg: C.bg, papel: C.card, foto: '#2A231D', ink: C.ink, gris: C.muted, linea: C.line, boton: C.ink, botonT: C.bg }
-  : { bg: '#F6F4F0', papel: '#FFFFFF', foto: '#F1EEE8', ink: '#1C1A17', gris: '#8A847B', linea: '#E6E1D8', boton: '#1C1A17', botonT: '#FFFFFF' });
+const P = () => ({ bg: 'transparent', papel: C.card, foto: oscuro ? '#26262B' : '#EEEEF2', ink: C.ink, gris: C.muted, linea: C.line, boton: C.accent, botonT: '#FFFFFF' });
 
-const Etiqueta = ({ children, style }) => <Text style={[{ fontSize: 10.5, letterSpacing: 2, textTransform: 'uppercase', color: P().gris, fontWeight: '600' }, style]}>{children}</Text>;
-const Titulo = ({ children, style }) => <Text style={[{ fontFamily: serif, fontSize: 30, color: P().ink, fontWeight: '400' }, style]}>{children}</Text>;
+const Etiqueta = ({ children, style }) => <Text style={[{ fontSize: 12.5, color: P().gris, fontWeight: '500' }, style]}>{children}</Text>;
+const Titulo = ({ children, style }) => <Text style={[{ fontFamily: serif, fontSize: 30, color: P().ink, fontWeight: '600', letterSpacing: -0.6 }, style]}>{children}</Text>;
 
 // ---------- Foto de estudio: la prenda sin fondo, centrada, con aire alrededor y sombra suave ----------
-export function FotoEstudio({ it, w, h, r = 6, fondo }) {
+export function FotoEstudio({ it, w, h, r = 16, fondo }) {
   const p = P();
   const png = (it.uri || '').toLowerCase().endsWith('.png');
   const bg = fondo || p.foto;
@@ -68,7 +67,7 @@ const r1 = (x) => ({ tipo: x.tipo || tipoDe(x), hex: x.hex, extras: extrasDe(x),
 export function outfitDeGrupo(items, g, semilla = 0, frio = true, usados = {}) {
   const ok = (x) => g.ok.includes(familia(x.hex));
   const es = (x) => g.core.includes(familia(x.hex));
-  const disp = disponibles(items).filter(ok);
+  const disp = paraVestir(items).filter(ok);
   const A = disp.filter((x) => x.cat === 'Arriba' && !(x.tipo || '').startsWith('vestido')).slice(0, 10);
   const B = disp.filter((x) => x.cat === 'Abajo').slice(0, 8);
   const Z = disp.filter((x) => x.cat === 'Zapatos').slice(0, 6);
@@ -162,8 +161,9 @@ export function Catalogo({ visible, onClose, items, onVer, onUso, onMaleta, onLi
   };
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: p.bg }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 44, paddingHorizontal: 14, paddingBottom: 10, backgroundColor: p.papel, borderBottomWidth: 1, borderColor: p.linea }}>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <FondoLiquido />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 44, paddingHorizontal: 14, paddingBottom: 10 }}>
           <Press onPress={onClose} style={{ width: 40, height: 32, justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 26, color: p.ink, lineHeight: 30 }}>×</Text></Press>
           <Text selectable={false} style={{ flex: 1, textAlign: 'center', fontFamily: serif, fontSize: 17, color: p.ink }}>Armario Inteligente</Text>
           <View style={{ width: 40 }} />
@@ -178,7 +178,7 @@ export function Catalogo({ visible, onClose, items, onVer, onUso, onMaleta, onLi
               </Press>
             ))}
           </View>
-          <Animated.View style={{ height: 1.5, backgroundColor: p.ink, width: rayaW, transform: [{ translateX: raya }] }} />
+          <Animated.View style={{ height: 3, borderRadius: 2, backgroundColor: C.accent, width: rayaW, transform: [{ translateX: raya }] }} />
           {tab === 'armario' ? <VistaArmario items={items} onVer={onVer} viejas={viejas} lote={lote} onLimpiar={onLimpiar} />
             : tab === 'hoy' ? <VistaHoy items={items} onUso={onUso} onVer={onVer} />
               : <VistaColores items={items} onUso={onUso} onVer={onVer} />}
@@ -208,7 +208,7 @@ function Cuadricula({ lista, onVer, cols = 3 }) {
 function VistaArmario({ items, onVer, viejas, lote, onLimpiar }) {
   const p = P();
   const combos = useMemo(() => {
-    const d = disponibles(items); const n = (c) => d.filter((x) => x.cat === c).length;
+    const d = paraVestir(items); const n = (c) => d.filter((x) => x.cat === c).length;
     return n('Arriba') * n('Abajo') * Math.max(1, n('Zapatos'));
   }, [items]);
   return (
@@ -218,7 +218,7 @@ function VistaArmario({ items, onVer, viejas, lote, onLimpiar }) {
         <Etiqueta style={{ marginTop: 4 }}>{items.length} prendas · {combos.toLocaleString('es')} combinaciones posibles</Etiqueta>
       </FadeIn>
       {viejas > 0 ? (
-        <FadeIn delay={60} style={{ marginTop: 16, backgroundColor: p.papel, borderWidth: 1, borderColor: p.linea, borderRadius: 8, padding: 14 }}>
+        <FadeIn delay={60} style={{ marginTop: 16, ...card, padding: 14 }}>
           {lote ? (
             <>
               <Text style={{ color: p.ink, fontSize: 13 }}>Preparando fotos de estudio… {lote.hechas} de {lote.total}</Text>
@@ -235,7 +235,7 @@ function VistaArmario({ items, onVer, viejas, lote, onLimpiar }) {
       ) : null}
       {!items.length ? <Text style={{ color: p.gris, marginTop: 20 }}>Tu armario está vacío. Agrega ropa desde la pestaña Armario y aquí la verás como un catálogo.</Text> : null}
       {SECCIONES.map(([c, n], si) => {
-        const l = items.filter((x) => x.cat === c);
+        const l = items.filter((x) => x.cat === c && !x.trabajo);
         if (!l.length) return null;
         return (
           <View key={c} style={{ marginTop: 26 }}>
@@ -247,6 +247,16 @@ function VistaArmario({ items, onVer, viejas, lote, onLimpiar }) {
           </View>
         );
       })}
+      {items.some((x) => x.trabajo) ? (
+        <View style={{ marginTop: 26 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 4 }}>
+            <Text style={{ fontFamily: serif, fontSize: 19, color: p.ink }}>Ropa de trabajo</Text>
+            <Text style={{ fontSize: 10, color: p.gris, marginLeft: 4, marginTop: 1 }}>{items.filter((x) => x.trabajo).length}</Text>
+          </View>
+          <Text style={{ fontSize: 12, color: p.gris, marginBottom: 10 }}>Solo se usa en los outfits para ir a trabajar.</Text>
+          <Cuadricula lista={items.filter((x) => x.trabajo)} onVer={onVer} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -261,7 +271,7 @@ function Collage({ piezas, onVer }) {
   const total = cw * 1.98 + 10;
   const alto = (ci, n, i) => (n === 1 ? total : (ci === 0) === (i === 0) ? cw * 1.12 : cw * 0.86);
   return (
-    <View style={{ backgroundColor: p.papel, borderRadius: 6, padding: 12, borderWidth: 1, borderColor: p.linea }}>
+    <View style={{ ...card, padding: 12 }}>
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {[izq, der].map((col, ci) => (
           <View key={ci} style={{ gap: 10 }}>
@@ -325,7 +335,7 @@ function VistaHoy({ items, onUso, onVer }) {
       </FadeIn>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
         {OCAS.map((k) => (
-          <Press key={k} onPress={() => { setOc(k); setVistos({}); setPuesto(false); Haptics.selectionAsync().catch(() => {}); }} style={{ borderRadius: 999, borderWidth: 1, borderColor: oc === k ? p.ink : p.linea, backgroundColor: oc === k ? p.ink : p.papel, paddingVertical: 6, paddingHorizontal: 14 }}>
+          <Press key={k} onPress={() => { setOc(k); setVistos({}); setPuesto(false); Haptics.selectionAsync().catch(() => {}); }} style={{ borderRadius: 999, borderWidth: 1, borderColor: oc === k ? p.boton : p.linea, backgroundColor: oc === k ? p.boton : p.papel, paddingVertical: 6, paddingHorizontal: 14 }}>
             <Text selectable={false} style={{ fontSize: 12.5, color: oc === k ? p.botonT : p.ink }}>{nombreOcasion(k)}</Text>
           </Press>
         ))}
@@ -379,7 +389,7 @@ function VistaColores({ items, onUso, onVer }) {
       </FadeIn>
       {!hay.length ? <Text style={{ color: p.gris, marginTop: 20 }}>Agrega más ropa con colores distintos (arriba, abajo y zapatos) y aquí te armo combinaciones por familias de color.</Text> : null}
       {hay.map(({ g, o }, i) => (
-        <FadeIn key={g.k + (semillas[g.k] || 0)} delay={i * 80} style={{ marginTop: 16, backgroundColor: p.papel, borderRadius: 6, borderWidth: 1, borderColor: p.linea, padding: 12 }}>
+        <FadeIn key={g.k + (semillas[g.k] || 0)} delay={i * 80} style={{ marginTop: 16, ...card, padding: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ flex: 1, fontFamily: serif, fontSize: 15.5, color: p.ink }}>{g.n}</Text>
             {g.dots.map((d, k) => <View key={k} style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: d, marginLeft: 4, borderWidth: 1, borderColor: p.linea }} />)}

@@ -24,6 +24,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Guia, SinInternet, Proteccion, instalarRegistroErrores } from './src/Ayudas';
 instalarRegistroErrores();
 import { Icono } from './src/Iconos';
+import { FondoLiquido, GotaLuz, Entrada, cambiarLuz, DegradadoNaranja } from './src/Liquido';
+import { guardarAjustes } from './src/Extras';
+import { LayoutAnimation, UIManager, Platform } from 'react-native';
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) UIManager.setLayoutAnimationEnabledExperimental(true);
 import { cargarPerfiles, cambiarPerfil, perfilActivo } from './src/perfiles';
 const aviso = { h: null };
 import Aprende from './src/screens/Aprende';
@@ -43,7 +47,7 @@ const TABS = [
   { key: 'test', label: 'Test', icon: '🧪', Screen: Test },
 ];
 
-function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
+function Main({ onTema, onLuz, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
   const insets = useSafeAreaInsets();
   useIdioma();
   const [tab, setTab] = useState(0);
@@ -75,7 +79,7 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
     if (i === tab) return;
     setPantalla('Pestaña ' + TABS[i].label);
     Haptics.selectionAsync().catch(() => {});
-    Animated.spring(slide, { toValue: i, useNativeDriver: true, speed: 16, bounciness: 6 }).start();
+    LayoutAnimation.configureNext({ duration: 380, update: { type: 'spring', springDamping: 0.62 } });
     fade.setValue(0);
     setTab(i);
     Animated.timing(fade, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
@@ -95,35 +99,42 @@ function Main({ onTema, ajustesAbiertos, onPerfil, onCambiarPerfil }) {
 
   return (
     <View ref={raiz} collapsable={false} style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
+      <FondoLiquido />
       <StatusBar style={oscuro ? 'light' : 'dark'} />
       <Animated.View style={{ flex: 1, opacity: fade, transform: [{ translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <Proteccion key={TABS[tab].key} donde={TABS[tab].key} onVolver={() => (tab !== 0 ? go(0) : null)}>
-          <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} abrirBuscar={() => setBuscar(true)} />
+          <Screen goTo={(k) => go(TABS.findIndex((t) => t.key === k))} abrirAjustes={() => setAjustes(true)} abrirLogros={() => setLogros(true)} abrirBuscar={() => setBuscar(true)} onLuz={onLuz} />
         </Proteccion>
       </Animated.View>
       {!teclado ? <Guia key={TABS[tab].key} id={TABS[tab].key} /> : null}
       <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}><SinInternet /></View>
-      {teclado ? null : <View style={[styles.bar, { backgroundColor: C.card, borderTopColor: C.line, paddingBottom: Math.max(insets.bottom, 8) }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-        {w > 0 ? (
-          <Animated.View style={[styles.pill, { backgroundColor: C.ink, width: tw - 12, transform: [{ translateX: Animated.add(6, Animated.multiply(slide, tw)) }] }]} />
-        ) : null}
-        {TABS.map((t, i) => (
-          <Pressable key={t.key} style={styles.tab} onPress={() => go(i)}>
-            <Icono nombre={t.key} color={i === tab ? C.bg : C.muted} size={21} />
-            <Text style={[styles.tabText, { color: i === tab ? C.bg : C.muted }]}>{tr(t.label)}</Text>
-          </Pressable>
-        ))}
-      </View>}
+      {teclado ? null : (
+        <View style={{ paddingHorizontal: 14, paddingBottom: Math.max(insets.bottom, 8), paddingTop: 6 }}>
+          <View style={[styles.bar, { backgroundColor: C.card, borderColor: C.line, shadowColor: C.sombra }]}>
+            {TABS.map((t, i) => {
+              const on = i === tab;
+              return (
+                <Pressable key={t.key} style={[styles.tab, { flex: on ? 2.4 : 1 }]} onPress={() => go(i)}>
+                  <View style={[styles.pill, on ? { backgroundColor: C.tip, borderColor: oscuro ? C.tipLine : '#FFFFFF' } : { borderColor: 'transparent' }]}>
+                    <Icono nombre={t.key} color={on ? C.accent : C.muted} size={20} />
+                    {on ? <Text numberOfLines={1} style={[styles.tabText, { color: oscuro ? C.ink : C.ink }]}>{tr(t.label)}</Text> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
       {!leo && !teclado ? (
-        <View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 118, zIndex: 40, elevation: 10 }}>
-          <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); setBuscar(true); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.line, opacity: 0.95 }}>
+        <View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 130, zIndex: 40, elevation: 10 }}>
+          <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); setBuscar(true); }} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, shadowColor: C.sombra, shadowOpacity: 0.2, shadowRadius: 8, elevation: 3 }}>
             <Icono nombre="buscar" color={C.ink} size={19} />
           </Pressable>
         </View>
       ) : null}
       {!leo && !teclado ? (
-        <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 70, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
-          <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#C9A24A', opacity: 0.92 }}>
+        <Animated.View style={{ position: 'absolute', left: 6, bottom: Math.max(insets.bottom, 8) + 82, transform: [{ scale: pulso }], zIndex: 40, elevation: 10 }}>
+          <Pressable onPress={abrirLeo} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.panel, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.accent, opacity: 0.95 }}>
             <Text style={{ fontSize: 19 }}>👩‍🎨</Text>
           </Pressable>
         </Animated.View>
@@ -162,7 +173,9 @@ export default function App() {
   const anterior = useRef('principal');
   const alCambiarPerfil = (desde) => { if (desde) anterior.current = desde; setListo(false); iniciar(); setV((x) => x + 1000); };
   const arrancar = () => { leerYo(); setTimeout(() => { copiaAutomatica().catch(() => {}); programarAviso(aviso.h).catch(() => {}); }, 5000); leerAjustes().then((a) => { aviso.h = a.aviso ?? null; aplicarTema(a.oscuro); if (a.perfil) setPerfilMuneco(a.perfil); setListo(true); }); };
-  const onTema = (o) => { aplicarTema(o); setV((x) => x + 1); };
+  const onTema = (o) => cambiarLuz(() => { aplicarTema(o); setV((x) => x + 1); });
+  // desde el interruptor sol/luna (la gota ya la lanza el interruptor)
+  const onLuz = async (o) => { try { const a = await leerAjustes(); await guardarAjustes({ ...a, oscuro: o }); } catch (e) {} aplicarTema(o); setV((x) => (Math.floor(x / 1000) + 1000) * 1000); };
   if (!listo) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   if (necesita) return (
     <SafeAreaProvider>
@@ -173,14 +186,16 @@ export default function App() {
   );
   return (
     <SafeAreaProvider>
-      <Candado><Novedades /><Main key={v} onTema={onTema} ajustesAbiertos={v > 0 && v < 1000} onPerfil={() => setV((x) => x + 1)} onCambiarPerfil={alCambiarPerfil} /></Candado>
+      <Candado><Novedades /><Main key={v} onTema={onTema} onLuz={onLuz} ajustesAbiertos={v % 1000000 > 0 && v % 1000000 < 1000} onPerfil={() => setV((x) => x + 1)} onCambiarPerfil={alCambiarPerfil} /></Candado>
+      <GotaLuz />
+      <Entrada />
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 },
-  pill: { position: 'absolute', top: 6, left: 0, height: 54, borderRadius: 16, backgroundColor: C.ink },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 50 },
-  tabText: { fontSize: 10, fontWeight: '700', color: C.muted, marginTop: 2 },
+  bar: { flexDirection: 'row', borderRadius: 32, borderWidth: 1, padding: 6, shadowOpacity: 0.22, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 23, paddingHorizontal: 10, borderWidth: 1, alignSelf: 'stretch' },
+  tab: { alignItems: 'stretch', justifyContent: 'center' },
+  tabText: { fontSize: 12.5, fontWeight: '600' },
 });

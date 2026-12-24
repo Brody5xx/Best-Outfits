@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Chip, Button, Prenda, Muneco, Text, NotaAnimada } from './ui';
-import { leer, guardar, tipoDe, nombreTipo, outfitsCon, revisar, disponibles, CALIENTE, FRESCO, NO_FRIO, catDe, CON_DEBAJO, DEBAJO_OK } from './armario';
+import { leer, guardar, tipoDe, nombreTipo, outfitsCon, revisar, disponibles, paraVestir, CALIENTE, FRESCO, NO_FRIO, catDe, CON_DEBAJO, DEBAJO_OK } from './armario';
 import { ropaDeIds } from './retos';
 import { hsl, esNeutro, luz } from './estiloReglas';
 import { tomarFoto, achicar, guardarFoto } from './fotos';
@@ -23,7 +23,7 @@ export function MiniFoto({ it, w = 56, h = 64 }) {
 
 // ---------- Cálculo: ¿cómo le va a una prenda nueva con tu armario? ----------
 export function evaluarCompra(nueva, items) {
-  const base = disponibles(items);
+  const base = paraVestir(items);
   let n = 0;
   if (nueva.cat === 'Encima') n = base.filter((x) => x.cat === 'Arriba').length;
   else n = outfitsCon(nueva, [nueva, ...base]).filter((o) => o.rev.nota >= 8).length;
@@ -173,7 +173,7 @@ function Fila({ titulo, lista, sel, onSel, opcional }) {
   );
 }
 export function ArmarMano({ visible, onClose, items, onUso, extra }) {
-  const disp = useMemo(() => disponibles(items), [items]);
+  const disp = useMemo(() => paraVestir(items), [items]);
   const de = (c) => disp.filter((x) => x.cat === c);
   const [sel, setSel] = useState({});
   useEffect(() => {
@@ -336,7 +336,7 @@ export function PlanearDia({ visible, onClose, items, diario }) {
   useEffect(() => { if (visible) { leer(K_PLANES, []).then((l) => { const hoy = hoyStr(); const v = l.filter((p) => p.fecha >= hoy); setPlanes(v); if (v.length !== l.length) guardar(K_PLANES, v); }); setNuevo(null); } }, [visible]);
   const dias = useMemo(() => Array.from({ length: 60 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() + i + 1); return hoyStr(d); }), [visible]);
   const byId = useMemo(() => Object.fromEntries(items.map((x) => [x.id, x])), [items]);
-  const disp = disponibles(items);
+  const disp = paraVestir(items);
   const sugerir = () => {
     const o = queMePongo(items, nuevo.oc, null, evitarReservadas(planes, 400), diario, {});
     if (o) setNuevo({ ...nuevo, sel: { Encima: o.piezas.find((p) => p.cat === 'Encima')?.id || null, Arriba: o.piezas.find((p) => p.cat === 'Arriba')?.id, Abajo: o.piezas.find((p) => p.cat === 'Abajo')?.id, Zapatos: o.piezas.find((p) => p.cat === 'Zapatos')?.id } });
@@ -539,7 +539,7 @@ export function Recrear({ visible, onClose, items, onUso }) {
     try {
       const img = await achicar(u, 900, true);
       const d = await analizarLook(img.base64);
-      const disp = disponibles(items);
+      const disp = paraVestir(items);
       const usados = new Set();
       const filas = d.piezas.filter((p) => CAT_OK.includes(p.cat)).map((p) => {
         const cand = disp.filter((x) => x.cat === p.cat && !usados.has(x.id)).map((x) => ({ x, s: dE(x.hex, p.hex) + (tipoDe(x) === p.tipo ? 0 : p.cat === 'Accesorio' ? 60 : 14) })).sort((a, b) => a.s - b.s)[0];
@@ -663,7 +663,7 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
     setTimeout(() => setFin(true), 2300);
   };
   useEffect(() => { if (visible) girar(); }, [visible]);
-  const disp = disponibles(items);
+  const disp = paraVestir(items);
   const cats = o ? ['Arriba', 'Abajo', 'Zapatos'].map((c) => ({ c, final: o.piezas.find((p) => p.cat === c) || o.piezas.find((p) => c === 'Abajo' && (tipoDe(p) || '').startsWith('vestido')) })).filter((x) => x.final) : [];
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -689,8 +689,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.50';
+export const VERSION_NOVEDADES = '1.51';
 const NOVEDADES = [
+  ['Nuevo estilo liquid', 'Toda la app cambió: fondo plateado, tarjetas como de vidrio, botones naranja, barra de abajo flotante y una bolita naranja al abrir. En Aprende, arriba, está el interruptor sol y luna: al tocarlo, una gota naranja cambia la app a modo claro u oscuro.'],
+  ['Tu uniforme, solo para trabajar', 'La ropa marcada como de trabajo ya no sale en los outfits normales. Solo se usa cuando el outfit es para ir a trabajar, con capas para el frío o ropa fresca para el calor.'],
   ['Armario Inteligente', 'Tu ropa como un catálogo de tienda: fotos de estudio sin fondo, centradas y con sombra suave, ordenadas por secciones. Tiene Outfit de hoy con la fecha, el clima y por qué funciona, y Por colores con combinaciones como las haría un estilista. Ábrelo arriba en la pestaña Armario.'],
   ['Buscador de toda la app', 'Toca la lupa (abajo a la izquierda, encima de tu estilista, o arriba en Aprende) y busca lo que sea: funciones, clases, guías, prendas de tu armario por nombre o color, pestañas y ajustes. Te lleva directo.'],
   ['Agregar ropa con un video', 'En Mi ropa → Varias con foto o video: graba tu clóset despacio (hasta 40 segundos) y la IA encuentra las prendas en varias partes del video, sin repetirlas, y las agrega a tu armario.'],

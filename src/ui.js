@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, Text as RNText, View, StyleSheet } from 'react-native';
+import { DegradadoNaranja } from './Liquido';
 import Svg, { Path, Circle, Rect, Ellipse, Defs, LinearGradient, Stop, ClipPath, G } from 'react-native-svg';
 import { prenda, muneco, getPerfilMuneco } from './dibujos';
 import { verImagen } from './Visor';
@@ -196,8 +197,9 @@ export function Button({ title, onPress, kind = 'dark', style, disabled, emoji }
   useEscala();
   const dark = kind === 'dark';
   return (
-    <Press onPress={onPress} disabled={disabled} style={[styles.btn, { backgroundColor: dark ? C.ink : C.chip }, style]}>
-      <RNText style={escalar([styles.btnText, { color: dark ? C.bg : C.ink }])}>{emoji ? t(title) : sinEmoji(t(title))}</RNText>
+    <Press onPress={onPress} disabled={disabled} style={[styles.btn, dark ? { backgroundColor: C.accent, shadowColor: C.accent, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 } : { backgroundColor: C.card, borderWidth: 1, borderColor: C.line, shadowColor: C.sombra, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 }, style]}>
+      {dark && !(StyleSheet.flatten(style) || {}).backgroundColor ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 999, overflow: 'hidden' }]}><DegradadoNaranja /></View> : null}
+      <RNText style={escalar([styles.btnText, { color: dark ? '#FFFFFF' : C.ink }])}>{emoji ? t(title) : sinEmoji(t(title))}</RNText>
     </Press>
   );
 }
@@ -205,9 +207,9 @@ export function Button({ title, onPress, kind = 'dark', style, disabled, emoji }
 export function Chip({ label, active, onPress, dot }) {
   useEscala();
   return (
-    <Press onPress={onPress} style={[styles.chip, { backgroundColor: active ? C.ink : C.chip }]}>
+    <Press onPress={onPress} style={[styles.chip, active ? { backgroundColor: C.accent, borderColor: C.accent } : { backgroundColor: C.card, borderColor: C.line }]}>
       {dot ? <View style={[styles.dot, { backgroundColor: dot, borderColor: C.line }]} /> : null}
-      <RNText style={escalar([styles.chipText, { color: active ? C.bg : C.ink }])}>{sinEmoji(t(label))}</RNText>
+      <RNText style={escalar([styles.chipText, { color: active ? '#FFFFFF' : C.ink }])}>{sinEmoji(t(label))}</RNText>
     </Press>
   );
 }
@@ -263,11 +265,11 @@ export function OutfitCard({ o, delay = 0 }) {
 }
 
 const styles = StyleSheet.create({
-  btn: { borderRadius: 14, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  btn: { borderRadius: 999, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   btnDark: { backgroundColor: C.ink },
   btnLight: { backgroundColor: C.chip },
   btnText: { fontSize: 15, fontWeight: '700' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.chip, marginRight: 8, marginBottom: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: C.chip, borderWidth: 1, borderColor: 'transparent', marginRight: 8, marginBottom: 8 },
   chipOn: { backgroundColor: C.ink },
   chipText: { fontSize: 14, color: C.ink, fontWeight: '600' },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: C.line },
