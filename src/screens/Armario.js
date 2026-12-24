@@ -18,6 +18,7 @@ import { MunecoSelfie, ArregloPersonal, InglesTienda, MejoresOutfits } from '../
 import { CualMePongo, ManchaFoto, CalidadPrenda, Rebajas, PrepEvento, ViajeAvion } from '../Mas145';
 import { Perezoso, MenuConBuscador, TuDia } from '../Mas146';
 import { tomar, escuchar } from '../BuscadorGlobal';
+import { Catalogo, FotoEstudio } from '../Catalogo';
 import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
@@ -54,7 +55,7 @@ const CELL = (W - 40 - 20) / 3;
 
 export function Foto({ it, w, h, r = 12, zoom = true }) {
   const png = (it.uri || '').toLowerCase().endsWith('.png');
-  const img = it.uri ? <Image fadeDuration={150} source={{ uri: it.mini && w <= 140 ? miniDe(it.uri) : it.uri }} resizeMode={png ? 'contain' : 'cover'} style={{ width: w, height: h, borderRadius: r, backgroundColor: png ? '#F3EFE7' : C.chip }} /> : (
+  const img = png ? <FotoEstudio it={it} w={w} h={h} r={r} /> : it.uri ? <Image fadeDuration={150} source={{ uri: it.mini && w <= 140 ? miniDe(it.uri) : it.uri }} resizeMode={png ? 'contain' : 'cover'} style={{ width: w, height: h, borderRadius: r, backgroundColor: png ? '#F3EFE7' : C.chip }} /> : (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}>
       <Prenda tipo={tipoDe(it)} hex={it.hex} hex2={it.hex2} alto={it.alto} suela={it.suela} size={Math.min(w, h) * 0.85} />
     </View>
@@ -1356,6 +1357,7 @@ export default function Armario() {
   const [diario, setDiario] = useState([]);
   const [semana, setSemana] = useState(false);
   const [maletaV, setMaletaV] = useState(false);
+  const [catV, setCatV] = useState(false);
   const [editando, setEditando] = useState(null);
   const [escaner, setEscaner] = useState(false);
   const [calendario, setCalendario] = useState(false);
@@ -1592,6 +1594,20 @@ export default function Armario() {
           </Press></FadeIn>
         ) : null}
 
+        {items.length ? (
+          <FadeIn delay={20}>
+            <Press onPress={() => setCatV(true)} style={{ marginTop: 14, borderRadius: 8, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flexDirection: 'row' }}>
+                {items.filter((x) => x.cat !== 'Accesorio').slice(0, 3).map((x, k) => <View key={x.id} style={{ marginLeft: k ? -14 : 0, borderRadius: 7, borderWidth: 2, borderColor: C.card }}><FotoEstudio it={x} w={42} h={50} /></View>)}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text selectable={false} style={{ fontFamily: T.h3.fontFamily, fontSize: 17, color: C.ink }}>Armario Inteligente</Text>
+                <Text selectable={false} style={{ color: C.muted, fontSize: 12.5 }}>Tu ropa como catálogo, el outfit de hoy y combinaciones por color.</Text>
+              </View>
+              <Text selectable={false} style={{ color: C.muted, fontSize: 20 }}>›</Text>
+            </Press>
+          </FadeIn>
+        ) : null}
         <FadeIn delay={40}>
           <Press onPress={() => setEscaner(true)} style={[card, { padding: 14, marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.panel, borderColor: C.panel }]}>
             <Icono nombre="compro" color={C.panelText} size={32} />
@@ -1612,7 +1628,7 @@ export default function Armario() {
         {items.length ? <HaceUnAno items={items} diario={diario} onUso={usar} /> : null}
         {items.length ? <FadeIn delay={80}><RetoSemana items={items} diario={diario} /></FadeIn> : null}
         <MenuConBuscador secciones={(seccRef.current = [
-          { k: 'hoy', t: 'Hoy', l: [['sol', 'Tu día', () => setDiaV(true)], ['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['cual', '¿Cuál me pongo?', () => setCualV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['cumplido', 'Me hicieron un cumplido', () => { setMejoresTab('cumplidos'); setMejoresV(true); }], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
+          { k: 'hoy', t: 'Hoy', l: [['catalogo', 'Armario Inteligente', () => setCatV(true)], ['sol', 'Tu día', () => setDiaV(true)], ['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['cual', '¿Cuál me pongo?', () => setCualV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['cumplido', 'Me hicieron un cumplido', () => { setMejoresTab('cumplidos'); setMejoresV(true); }], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
           { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias con foto o video', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['mancha', 'Quitar una mancha', () => setManchaV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['valor', 'Cuánto vale tu armario', () => setValorV(true)], ['mejores', 'Mis mejores outfits', () => { setMejoresTab('ranking'); setMejoresV(true); }], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['prep', 'Preparar un evento', () => setPrepV(true)], ['avion', 'Viaje en avión', () => setAvionV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
           { k: 'compras', t: 'Compras', l: [['tienda', 'Modo tienda', () => setTiendaV(true)], ['gotero', 'Lector de color', () => setLectorV(true)], ['presupuesto', 'Presupuesto', () => setPresV(true)], ['probador', 'Revisión en el probador', () => setProbV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)], ['calidad', '¿Es de buena calidad?', () => setCalidadV(true)], ['rebajas', 'Calendario de rebajas', () => setRebajasV(true)], ['ingles', 'Inglés para comprar', () => setInglesV(true)]] },
@@ -1786,6 +1802,10 @@ export default function Armario() {
       <Perezoso v={escaner}><Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} /></Perezoso>
       <Perezoso v={calendario}><Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} /></Perezoso>
       <Perezoso v={semana}><Semana visible={semana} onClose={() => setSemana(false)} items={items} /></Perezoso>
+      <Perezoso v={catV}><Catalogo visible={catV} onClose={() => setCatV(false)} items={items} viejas={viejas.length} lote={lote} onLimpiar={recortarTodas}
+        onVer={(it) => { setCatV(false); setTimeout(() => setVer(it), 350); }}
+        onMaleta={() => { setCatV(false); setTimeout(() => setMaletaV(true), 350); }}
+        onUso={(ids) => usar(ids, null, true)} /></Perezoso>
       <Perezoso v={maletaV}><Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} /></Perezoso>
       <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>
         {combos ? (

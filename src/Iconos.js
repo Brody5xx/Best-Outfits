@@ -49,6 +49,7 @@ export function Icono({ nombre, color = '#2B1E16', size = 24 }) {
     case 'camisa': d = [<Path key="a" d="M8 3l4 3 4-3 5 3-2 5-2-1v11H7V10l-2 1-2-5z" {...s} />]; break;
     case 'ajustes': d = [<Circle key="a" cx="12" cy="12" r="3" {...s} />, <Path key="b" d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" {...s} />]; break;
     case 'logros': d = [<Circle key="a" cx="12" cy="9" r="5" {...s} />, <Path key="b" d="M9 13.5L7.5 21l4.5-2.5 4.5 2.5-1.5-7.5" {...s} />]; break;
+    case 'catalogo': d = [<Rect key="a" x="3.5" y="3.5" width="7" height="8" rx="1" {...s} />, <Rect key="b" x="13.5" y="3.5" width="7" height="5" rx="1" {...s} />, <Rect key="c" x="3.5" y="14.5" width="7" height="6" rx="1" {...s} />, <Rect key="d" x="13.5" y="11.5" width="7" height="9" rx="1" {...s} />]; break;
     case 'trabajo': d = [<Path key="a" d="M4 14a8 8 0 0 1 16 0" {...s} />, <Path key="b" d="M2.5 14h19v2.5h-19z" {...s} />, <Path key="c" d="M10 6.2V4h4v2.2M12 6v8" {...s} />]; break;
     case 'sorpresa': d = [<Rect key="a" x="4" y="9" width="16" height="11" rx="1.5" {...s} />, <Path key="b" d="M3 9h18M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z" {...s} />]; break;
     case 'mano': d = [<Path key="a" d="M7 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V10m0-3.5a1.5 1.5 0 0 1 3 0V12m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L4.5 14a1.5 1.5 0 0 1 2.5-1.6L7 13" {...s} />]; break;

@@ -21,6 +21,7 @@ export function escuchar(f) { subs.add(f); return () => subs.delete(f); }
 
 // ---------- Todo lo que se puede buscar ----------
 export const FUNCIONES = [
+  ['catalogo', 'Armario Inteligente', 'Hoy'],
   ['sol', 'Tu día', 'Hoy'],
   ['trabajo', 'Ropa de trabajo', 'Hoy'],
   ['cual', '¿Cuál me pongo?', 'Hoy'],
