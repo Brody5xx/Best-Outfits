@@ -701,8 +701,11 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.56';
+export const VERSION_NOVEDADES = '1.57';
 const NOVEDADES = [
+  ['Looks completos 100% nuevos', 'En Outfits completos todo es para comprar: ninguna pieza se parece a lo que ya tienes. Ves el precio aproximado del look y, de extra, con qué ropa tuya combina cada pieza y cuántos outfits más te da.'],
+  ['El look con marcas reales', 'Toca Armar este look con marcas reales: la IA elige marca y modelo de cada pieza dentro de tu presupuesto, con el total aproximado, fotos reales y dónde lo venden.'],
+  ['Búsquedas bien traducidas', 'El color se traduce por su nombre (azul rey es royal blue) y nunca se usan palabras que son marcas, como purple u off white.'],
   ['Outfits completos para comprar', 'En Lo que me falta: elige un estilo (casual, trabajo, Old Money, cita, street o deportivo) y te armo outfits completos en tus colores: arriba, abajo, zapatos y capa si hace frío. Te dice qué piezas ya tienes, cada una con Dónde comprar, y puedes ver el look completo en fotos reales.'],
   ['Búsquedas más exactas', 'Las búsquedas en las tiendas ya no usan nombres de color que también son marcas, como Off-White.'],
   ['Plan de compras', 'En Compras: prueba muchas prendas en los colores de tu paleta con tu armario y te dice cuáles comprar primero, con cuántos outfits nuevos te da cada una. Cada una tiene Dónde comprarlo y A mis deseos.'],

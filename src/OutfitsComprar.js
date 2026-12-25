@@ -4,11 +4,14 @@ import { View, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { Button, Chip, FadeIn, Muneco, Press, Prenda, Text, NotaAnimada } from './ui';
-import { leer, revisar, nombreTipo, catDe, extrasDe, det, zapRopa } from './armario';
+import { leer, revisar, nombreTipo, catDe, extrasDe, det, zapRopa, paraVestir, tipoDe } from './armario';
 import { evaluarCompra } from './Nuevas';
 import { listasPaleta } from './perfil';
 import { colorCercano } from './data';
-import { consultaDe, abrirWeb, colorIngles } from './Comprar';
+import { consultaDe, abrirWeb, fotosReales, compararPrecios } from './Comprar';
+import { baseOutfits, ganancia } from './PlanCompras';
+import { lookParaComprar } from './ia';
+import { ActivityIndicator } from 'react-native';
 import { persona } from './ia';
 import { familia } from './Catalogo';
 import { aLab } from './ColorReal';
@@ -23,6 +26,12 @@ export const ESTILOS = [
   { k: 'street', n: 'Street', a: ['hoodie', 'oversize'], b: ['cargo', 'jeans-ancho'], z: ['tenis-alto', 'tenis-retro'], e: ['puffer', 'varsity'] },
   { k: 'deporte', n: 'Deportivo', a: ['camiseta', 'track'], b: ['joggers', 'track-pantalon'], z: ['tenis-correr'], e: ['cortavientos'] },
 ];
+// Precio aproximado en tiendas de precio bajo a medio (USD)
+const PRECIO = { camiseta: [10, 25], henley: [15, 35], oxford: [25, 50], vestir: [25, 55], polo: [20, 45], quarterzip: [30, 65], sueter: [25, 60], 'cuello-alto': [25, 55], hoodie: [25, 55], oversize: [15, 30], track: [30, 70],
+  chino: [25, 50], jeans: [30, 70], 'jeans-slim': [30, 70], 'jeans-ancho': [30, 70], 'vestir-pantalon': [30, 70], cargo: [25, 55], joggers: [20, 45], 'track-pantalon': [25, 55],
+  tenis: [40, 90], 'tenis-alto': [50, 110], 'tenis-retro': [50, 100], 'tenis-correr': [60, 130], mocasines: [50, 120], derby: [60, 130], chukka: [60, 140], botas: [70, 160],
+  overshirt: [30, 70], bomber: [40, 90], blazer: [60, 150], abrigo: [80, 200], cardigan: [30, 70], cuero: [80, 200], harrington: [50, 110], puffer: [50, 130], varsity: [50, 120], cortavientos: [30, 70] };
+export const precioLook = (ps) => ps.reduce(([a, b], p) => { const r = PRECIO[p.tipo] || [20, 60]; return [a + r[0], b + r[1]]; }, [0, 0]);
 const r1 = (x) => ({ tipo: x.tipo, hex: x.hex, extras: extrasDe(x), ...det(x) });
 const nueva = (tipo, hex, k) => { const cc = colorCercano(hex); return { id: 'oc-' + k, cat: catDe(tipo), tipo, hex, color: cc ? cc.name : '', other: cc ? cc.tipo === 'evitar' : false, nombre: nombreTipo(tipo) }; };
 
@@ -40,6 +49,19 @@ function variados(l, k) {
   }
   return sel.sort((a, b) => a - b).map((i) => ok[i]);
 }
+// Con qué ropa que YA tienes combina una pieza nueva (lo extra)
+function vaCon(p, o, items) {
+  const d = paraVestir(items);
+  const ok = (r) => { try { return revisar(r).nota >= 8; } catch (e) { return false; } };
+  const R = { arriba: r1(o.A), abajo: r1(o.B), zapatos: zapRopa(o.Z) };
+  let l = [];
+  if (p.cat === 'Arriba') l = d.filter((x) => x.cat === 'Abajo' && ok({ ...R, abajo: r1(x) }));
+  else if (p.cat === 'Abajo') l = d.filter((x) => x.cat === 'Arriba' && ok({ ...R, arriba: r1(x) }));
+  else if (p.cat === 'Zapatos') l = d.filter((x) => (x.cat === 'Abajo' && ok({ ...R, abajo: r1(x) })) || (x.cat === 'Arriba' && ok({ ...R, arriba: r1(x) })));
+  else if (p.cat === 'Encima') l = d.filter((x) => x.cat === 'Arriba' && ok({ ...R, arriba: r1(x), encima: r1(p) }));
+  return l;
+}
+
 // Busca la mejor combinación de colores de tu paleta para cada estilo
 export function armarOutfitsCompra(items, estilo, frio, semilla = 0) {
   let pal = { mejores: [], neutros: [] };
@@ -52,9 +74,12 @@ export function armarOutfitsCompra(items, estilo, frio, semilla = 0) {
   const colZ = colZ0.length >= 2 ? colZ0 : ['#1A1A1A', '#F7F7F5', '#5A3A22', '#8A8A8A'];
   let rnd = semilla * 7919 + 17; const azar = () => { rnd = (rnd * 9301 + 49297) % 233280; return rnd / 233280; };
   const ops = [];
+  // solo piezas NUEVAS: nada parecido a lo que ya tienes
+  const yaTengo = {};
+  const tengo = (tipo, hex) => { const k = tipo + hex; if (yaTengo[k] == null) { try { yaTengo[k] = evaluarCompra(nueva(tipo, hex, 'x'), items).parecidas.length > 0; } catch (e) { yaTengo[k] = false; } } return yaTengo[k]; };
   estilo.a.slice(0, 2).forEach((ta) => estilo.b.slice(0, 2).forEach((tb) => estilo.z.slice(0, 1).forEach((tz) => {
     colA.forEach((ha) => colB.forEach((hb) => colZ.forEach((hz) => {
-      if (ha === hb) return;
+      if (ha === hb || tengo(ta, ha) || tengo(tb, hb) || tengo(tz, hz)) return;
       // que se note cada pieza: arriba y abajo distintos en color o en luz
       const igual = familia(ha) === familia(hb) && Math.abs(luz(ha) - luz(hb)) < 20;
       const A = nueva(ta, ha, 'a'), B = nueva(tb, hb, 'b'), Z = nueva(tz, hz, 'z');
@@ -73,15 +98,19 @@ export function armarOutfitsCompra(items, estilo, frio, semilla = 0) {
     if (frio && estilo.e.length) {
       let mejor = -1;
       estilo.e.forEach((te) => [...base, ...M.slice(0, 3)].forEach((he) => {
-        if (he === o.A.hex || he === o.B.hex) return;
+        if (he === o.A.hex || he === o.B.hex || tengo(te, he)) return;
         const e = nueva(te, he, 'e');
         try { const n = revisar({ arriba: r1(o.A), abajo: r1(o.B), zapatos: zapRopa(o.Z), encima: r1(e) }).nota; if (n > mejor) { mejor = n; E = e; } } catch (er) {}
       }));
     }
-    const piezas = [E, o.A, o.B, o.Z].filter(Boolean).map((p) => ({ p, ev: evaluarCompra(p, items) }));
+    const piezas = [E, o.A, o.B, o.Z].filter(Boolean).map((p) => ({ p, va: vaCon(p, o, items) }));
     const ropa = { arriba: r1(o.A), abajo: r1(o.B), zapatos: zapRopa(o.Z), ...(E ? { encima: r1(E) } : {}) };
     let nota = o.nota; try { nota = revisar(ropa).nota; } catch (e) {}
-    out.push({ piezas, ropa, nota, A: o.A, B: o.B, Z: o.Z });
+    out.push({ piezas, ropa, nota, A: o.A, B: o.B, Z: o.Z, precio: precioLook(piezas.map((x) => x.p)) });
+  }
+  if (out.length) {
+    const base = baseOutfits(items);
+    out.forEach((x) => { x.mas = x.piezas.reduce((a, { p }) => a + ganancia(p, base, items), 0); });
   }
   return out;
 }
@@ -90,53 +119,112 @@ export function OutfitsParaComprar({ items, onComprar, onAgregar }) {
   const [est, setEst] = useState('casual');
   const [semilla, setSemilla] = useState(0);
   const [clima, setClima] = useState(null);
+  const [ia, setIa] = useState({});
+  const [pensando, setPensando] = useState(null);
+  const [max, setMax] = useState(null);
   useEffect(() => { leer('clima:ultimo', null).then(setClima); }, []);
   const frio = !clima || (clima.sens ?? clima.temp) < 20;
   const estilo = ESTILOS.find((x) => x.k === est);
   const lista = useMemo(() => { try { return armarOutfitsCompra(items, estilo, frio, semilla); } catch (e) { return []; } }, [items, est, semilla, frio]);
+  const nombreP = (p) => p.nombre + (p.color ? ' ' + p.color.toLowerCase() : '');
   const fotosLook = (o) => {
     const q = `${persona().m ? "women's" : "men's"} outfit ` + o.piezas.map(({ p }) => consultaDe(p).replace(/^(men's|women's) /, '')).join(' ');
-    abrirWeb(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`);
+    abrirWeb(fotosReales(q));
+  };
+  const pedirIA = async (o, k) => {
+    setPensando(k);
+    try { const r = await lookParaComprar(o.piezas.map(({ p }) => consultaDe(p)).join(', '), max); setIa((x) => ({ ...x, [k]: r })); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }
+    catch (e) { setIa((x) => ({ ...x, [k]: { error: e.message || 'La IA no contestó.' } })); }
+    setPensando(null);
   };
   return (
     <View>
-      <Text style={[T.body, { marginTop: 8 }]}>Outfits completos para comprar, en los colores de tu paleta. Si ya tienes una pieza parecida, te lo digo para que no la compres.</Text>
+      <Text style={[T.body, { marginTop: 8 }]}>Looks completos para comprar, todo nuevo y en los colores de tu paleta. Nada se parece a lo que ya tienes. Y de extra te digo con qué ropa tuya combina cada pieza.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
-        {ESTILOS.map((e) => <Chip key={e.k} label={e.n} active={est === e.k} onPress={() => { setEst(e.k); setSemilla(0); Haptics.selectionAsync().catch(() => {}); }} />)}
+        {ESTILOS.map((e) => <Chip key={e.k} label={e.n} active={est === e.k} onPress={() => { setEst(e.k); setSemilla(0); setIa({}); Haptics.selectionAsync().catch(() => {}); }} />)}
       </ScrollView>
-      {!lista.length ? <Text style={[T.body, { marginTop: 14 }]}>Haz primero el test de colores para que arme outfits con tu paleta.</Text> : null}
+      <Text style={[T.label, { marginTop: 12 }]}>Presupuesto del look completo</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
+        {[[null, 'Sin límite'], [150, 'Hasta $150'], [250, 'Hasta $250'], [400, 'Hasta $400']].map(([v, n]) => <Chip key={n} label={n} active={max === v} onPress={() => { setMax(v); setIa({}); }} />)}
+      </View>
+      {!lista.length ? <Text style={[T.body, { marginTop: 14 }]}>Para este estilo ya tienes casi todo en tus colores. Prueba otro estilo o toca Otras combinaciones.</Text> : null}
       {lista.map((o, i) => {
-        const comprar = o.piezas.filter((x) => !x.ev.parecidas.length);
+        const k = est + semilla + i;
+        const r = ia[k];
         return (
-          <FadeIn key={est + semilla + i} delay={i * 120} style={[card, { padding: 14, marginTop: 14 }]}>
+          <FadeIn key={k} delay={i * 120} style={[card, { padding: 14, marginTop: 14 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[T.h3, { flex: 1 }]}>{estilo.n} {lista.length > 1 ? i + 1 : ''}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={T.h3}>{estilo.n}{lista.length > 1 ? ' · look ' + (i + 1) : ''}</Text>
+                <Text style={[T.small, { color: C.accent, fontWeight: '700' }]}>Look nuevo: {o.piezas.length} piezas para comprar</Text>
+              </View>
               <NotaAnimada nota={o.nota} style={{ fontSize: 20 }} />
             </View>
-            <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
-              <View style={{ backgroundColor: C.chip, borderRadius: 18, padding: 6, alignItems: 'center' }}><Muneco ropa={o.ropa} height={210} /></View>
-              <View style={{ flex: 1, gap: 8 }}>
-                {o.piezas.map(({ p, ev }) => (
-                  <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+              <View style={{ backgroundColor: C.chip, borderRadius: 18, padding: 6, alignItems: 'center', alignSelf: 'flex-start' }}><Muneco ropa={o.ropa} height={210} /></View>
+              <View style={{ flex: 1, gap: 10 }}>
+                {o.piezas.map(({ p, va }) => (
+                  <View key={p.id} style={{ flexDirection: 'row', gap: 8 }}>
                     <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.chip, alignItems: 'center', justifyContent: 'center' }}><Prenda tipo={p.tipo} hex={p.hex} size={32} /></View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }} numberOfLines={2}>{p.nombre} {p.color ? p.color.toLowerCase() : ''}</Text>
-                      {ev.parecidas.length ? <Text style={{ fontSize: 11.5, color: C.good, fontWeight: '600' }}>Ya tienes: {ev.parecidas[0].nombre || nombreTipo(ev.parecidas[0].tipo)}</Text>
-                        : <Press onPress={() => onComprar({ nombre: p.nombre + (p.color ? ' ' + p.color.toLowerCase() : ''), tipo: p.tipo, hex: p.hex })}><Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700' }}>Dónde comprar</Text></Press>}
+                      <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }} numberOfLines={2}>{nombreP(p)}</Text>
+                      <Press onPress={() => onComprar({ nombre: nombreP(p), tipo: p.tipo, hex: p.hex })}><Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700' }}>Dónde comprar</Text></Press>
+                      {va.length ? <Text style={{ fontSize: 11.5, color: C.good, fontWeight: '600', marginTop: 1 }} numberOfLines={2}>Va con tu {(va[0].nombre || nombreTipo(tipoDe(va[0]))).toLowerCase()}{va.length > 1 ? ` y ${va.length - 1} más` : ''}</Text> : null}
                     </View>
                   </View>
                 ))}
               </View>
             </View>
-            <Text style={[T.small, { marginTop: 10 }]}>{comprar.length ? `Te faltan ${comprar.length} de ${o.piezas.length} piezas.` : 'Ya tienes todo: ¡arma este outfit hoy!'}</Text>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+              <View style={{ flex: 1, backgroundColor: C.chip, borderRadius: 14, padding: 10 }}>
+                <Text style={{ fontSize: 11.5, color: C.muted }}>Precio aproximado</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>${o.precio[0]}–${o.precio[1]}</Text>
+              </View>
+              <View style={{ flex: 1, backgroundColor: C.okBg, borderRadius: 14, padding: 10 }}>
+                <Text style={{ fontSize: 11.5, color: C.muted }}>Extra con tu ropa</Text>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: C.good }}>+{o.mas} outfits</Text>
+              </View>
+            </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <Button title="Ver el look en fotos" kind="light" onPress={() => fotosLook(o)} style={{ flex: 1, paddingHorizontal: 8 }} />
-              {comprar.length ? <Button title="A mi lista" onPress={() => onAgregar(comprar.map(({ p }) => ({ nombre: p.nombre + (p.color ? ' ' + p.color.toLowerCase() : ''), tipo: p.tipo, hex: p.hex, nuevos: 0 })))} style={{ flex: 1, paddingHorizontal: 8 }} /> : null}
+              <Button title="A mi lista" kind="light" onPress={() => onAgregar(o.piezas.map(({ p }) => ({ nombre: nombreP(p), tipo: p.tipo, hex: p.hex, nuevos: 0 })))} style={{ flex: 1, paddingHorizontal: 8 }} />
             </View>
+            {/* La IA arma el look con marcas y modelos reales */}
+            {r && r.piezas ? (
+              <FadeIn style={{ marginTop: 12, borderTopWidth: 1, borderColor: C.line, paddingTop: 12 }}>
+                <Text style={T.h3}>Tu look con marcas reales</Text>
+                {r.piezas.map((m, j) => (
+                  <FadeIn key={j} delay={j * 90} style={{ marginTop: 10 }}>
+                    <Text style={{ fontSize: 12, color: C.muted }}>{m.pieza}</Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>{m.marca} {m.modelo}</Text>
+                      {m.precio ? <Text style={{ fontWeight: '800', color: C.accent }}>~${Math.round(m.precio)}</Text> : null}
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 16, marginTop: 2 }}>
+                      <Press onPress={() => abrirWeb(fotosReales(`${m.marca} ${m.modelo}`, true))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 12.5 }}>Fotos reales</Text></Press>
+                      <Press onPress={() => abrirWeb(compararPrecios(`${m.marca} ${m.modelo}`, null, true))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 12.5 }}>Dónde venden{m.tienda ? ' (' + m.tienda + ')' : ''}</Text></Press>
+                    </View>
+                  </FadeIn>
+                ))}
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: C.tip, borderRadius: 14, padding: 10 }}>
+                  <Text style={{ flex: 1, fontWeight: '700', color: C.ink }}>Total aproximado</Text>
+                  <Text style={{ fontSize: 18, fontWeight: '800', color: C.accent }}>${Math.round(r.total)}</Text>
+                </View>
+                {r.consejo ? <Text style={[T.small, { marginTop: 8 }]}>Consejo: {r.consejo}</Text> : null}
+                <Text style={[T.small, { marginTop: 4 }]}>Precios aproximados: revísalos en la tienda.</Text>
+              </FadeIn>
+            ) : null}
+            {r && r.error ? <Text style={[T.small, { color: C.bad, marginTop: 10 }]}>{r.error}</Text> : null}
+            {pensando === k ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}><ActivityIndicator color={C.accent} /><Text style={T.small}>La IA está eligiendo cada pieza…</Text></View>
+              : <Button title={r && r.piezas ? 'Otras marcas' : 'Armar este look con marcas reales'} kind={r && r.piezas ? 'light' : 'dark'} onPress={() => pedirIA(o, k)} style={{ marginTop: 10 }} />}
           </FadeIn>
         );
       })}
-      {lista.length ? <Button title="Otras combinaciones" kind="light" onPress={() => setSemilla((x) => x + 1)} style={{ marginTop: 14 }} /> : null}
+      {lista.length ? (
+        <View>
+          <Button title="Otras combinaciones" kind="light" onPress={() => { setSemilla((x) => x + 1); setIa({}); }} style={{ marginTop: 10 }} />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -20,7 +20,7 @@ const CANDIDATOS = {
 const r1 = (x) => ({ tipo: tipoDe(x), hex: x.hex, otro: x.other, extras: extrasDe(x), ...det(x) });
 
 // Los mejores outfits que ya puedes armar (la base para probar cada compra)
-function baseOutfits(items) {
+export function baseOutfits(items) {
   const d = paraVestir(items);
   const A = d.filter((x) => x.cat === 'Arriba').slice(0, 14), B = d.filter((x) => x.cat === 'Abajo').slice(0, 10), Z = d.filter((x) => x.cat === 'Zapatos').slice(0, 8);
   const out = [];

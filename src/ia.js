@@ -334,6 +334,17 @@ export async function modelosParaComprar(prenda, max) {
   return (Array.isArray(d.modelos) ? d.modelos : []).slice(0, 5).map((m) => ({ marca: String(m.marca || ''), modelo: String(m.modelo || ''), precio: String(m.precio || ''), porque: String(m.porque || '') })).filter((m) => m.marca);
 }
 
+// ---------- Un look completo para comprar: marca y modelo de cada pieza ----------
+export async function lookParaComprar(piezas, max) {
+  const t = await preguntar([{ type: 'text', text:
+    'Eres un asesor de compras de ' + persona().moda + ' en Estados Unidos. La persona quiere comprar este outfit completo: ' + piezas + (max ? '. Presupuesto para TODO el outfit: hasta $' + max + ' USD' : '') + '. ' +
+    'Para cada pieza recomienda UN modelo concreto que exista de verdad y se venda en tiendas de Estados Unidos (marca y modelo tal como lo busca la gente), en ese color o el más parecido, y que todo el outfit se vea coherente (misma calidad y estilo). Si no estás seguro de un modelo exacto, da la línea de la marca. ' +
+    'Responde SOLO JSON válido: {"piezas":[{"pieza":"nombre corto en español","marca":"…","modelo":"…","precio":30,"tienda":"dónde se compra"}],"consejo":"1 frase de estilo para llevar el look"}. El precio es un número aproximado en USD. En español sencillo, sin emojis.' }]);
+  const d = jsonDe(t);
+  const l = (Array.isArray(d.piezas) ? d.piezas : []).slice(0, 6).map((m) => ({ pieza: String(m.pieza || ''), marca: String(m.marca || ''), modelo: String(m.modelo || ''), precio: Number(String(m.precio).replace(/[^0-9.]/g, '')) || 0, tienda: String(m.tienda || '') })).filter((m) => m.marca);
+  return { piezas: l, total: l.reduce((a, m) => a + m.precio, 0), consejo: String(d.consejo || '') };
+}
+
 // ---------- Mancha con foto ----------
 export async function analizarMancha(base64) {
   const t = await preguntar([

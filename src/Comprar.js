@@ -39,16 +39,50 @@ export function colorIngles(hex) {
   COL_EN.forEach(([n, q]) => { const v = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (v < d) { d = v; m = n; } });
   return m;
 }
+// Traducción por el NOMBRE del color (más exacta que adivinar por el tono)
+const NOMBRES_EN = [
+  ['azul marino', 'navy'], ['azul rey', 'royal blue'], ['azul cielo', 'sky blue'], ['azul cobalto', 'cobalt blue'], ['azul denim', 'denim blue'], ['jean oscuro', 'dark denim'], ['azul hielo', 'ice blue'],
+  ['azul acero', 'steel blue'], ['azul pizarra', 'slate blue'], ['azul petroleo', 'teal blue'], ['azul noche', 'midnight blue'], ['azul electrico', 'electric blue'], ['azul polvo', 'powder blue'],
+  ['azul turquesa', 'turquoise'], ['azul grisaceo', 'blue gray'], ['azul medio', 'medium blue'], ['periwinkle', 'periwinkle'], ['aqua', 'aqua'], ['turquesa', 'turquoise'], ['verde azulado', 'teal'], ['teal', 'teal'], ['azul', 'blue'],
+  ['verde menta', 'mint green'], ['menta', 'mint green'], ['verde salvia', 'sage green'], ['verde oliva', 'olive green'], ['verde bosque', 'forest green'], ['verde pino', 'pine green'], ['verde militar', 'army green'],
+  ['verde musgo', 'moss green'], ['esmeralda', 'emerald green'], ['verde jade', 'jade green'], ['verde lima', 'lime green'], ['verde manzana', 'apple green'], ['verde hierba', 'kelly green'], ['verde agua', 'seafoam green'],
+  ['verde eucalipto', 'eucalyptus green'], ['verde grisaceo', 'sage green'], ['verde', 'green'],
+  ['cafe chocolate', 'chocolate brown'], ['cafe espresso', 'espresso brown'], ['cafe leche', 'light brown'], ['cafe dorado', 'tan'], ['cafe rosado', 'rose brown'], ['cafe', 'brown'], ['moka', 'mocha brown'], ['tabaco', 'tobacco brown'],
+  ['camel', 'camel'], ['khaki', 'khaki'], ['caqui', 'khaki'], ['beige', 'beige'], ['marfil', 'ivory'], ['crema', 'cream'], ['hueso', 'cream'], ['blanco roto', 'cream'], ['blanco suave', 'soft white'], ['blanco calido', 'warm white'], ['blanco', 'white'],
+  ['negro', 'black'], ['gris carbon', 'charcoal'], ['gris perla', 'pearl gray'], ['gris piedra', 'stone gray'], ['gris pizarra', 'slate gray'], ['gris', 'gray'], ['taupe', 'taupe'], ['champan', 'champagne'], ['arena', 'sand'], ['avena', 'oatmeal'],
+  ['lino', 'natural linen'], ['paja', 'straw'], ['terracota', 'terracotta'], ['oxido', 'rust'], ['ocre', 'ochre'], ['mostaza', 'mustard'], ['dorado', 'tan'], ['amarillo', 'yellow'], ['mandarina', 'orange'], ['calabaza', 'pumpkin orange'], ['naranja', 'orange'],
+  ['durazno', 'peach'], ['coral', 'coral'], ['salmon', 'salmon'], ['tomate', 'tomato red'], ['rojo ladrillo', 'brick red'], ['rojo cereza', 'cherry red'], ['rojo', 'red'], ['vino', 'burgundy'], ['burgundy', 'burgundy'],
+  ['ciruela', 'plum'], ['uva', 'plum'], ['frambuesa', 'raspberry'], ['magenta', 'magenta'], ['fucsia', 'fuchsia'], ['rosa palo', 'dusty pink'], ['rosa viejo', 'dusty rose'], ['rosa empolvado', 'dusty pink'], ['rosa bebe', 'baby pink'], ['rosa', 'pink'],
+  ['lavanda', 'lavender'], ['lila', 'lilac'], ['malva', 'mauve'], ['violeta', 'violet'], ['morado', 'violet'],
+];
+const sinAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// palabras de color que también son marcas de ropa: nunca se usan solas
+const MARCAS = [[/\bpurple\b/g, 'violet'], [/\boff[ -]?white\b/g, 'cream'], [/\bsupreme\b/g, 'red'], [/\bchampion\b/g, '']];
+export function colorEnIngles(hex, joya) {
+  let nombre = '';
+  try { const cc = colorCercano(hex); nombre = cc ? cc.name : ''; } catch (e) {}
+  const n = sinAcento(nombre);
+  let en = '';
+  for (const [es, e] of NOMBRES_EN) if (n.includes(es)) { en = e; break; }
+  if (!en) en = colorIngles(hex);
+  if (en && !/^(light|dark)/.test(en)) { if (/\bclaro\b/.test(n)) en = 'light ' + en; else if (/\b(oscuro|profundo)\b/.test(n)) en = 'dark ' + en; }
+  if (joya && /tan|camel|yellow|mustard/.test(en)) en = 'gold';
+  MARCAS.forEach(([r, b]) => { en = en.replace(r, b); });
+  return en.trim();
+}
+export function seguroMarcas(q) { let t = ' ' + String(q || '').toLowerCase() + ' '; MARCAS.forEach(([r, b]) => { t = t.replace(r, b); }); return t.replace(/\s+/g, ' ').trim(); }
+
 export function consultaDe(p) {
   const t = p.tipo || (p.cat ? tipoDe(p) : '');
   const quien = persona().m ? "women's" : "men's";
   const prenda = EN[t] || p.nombre || nombreTipo(t) || '';
   // ojo: algunas palabras de color también son marcas (Off-White, Supreme...): nunca se usan
-  const col = colorIngles(p.hex).replace(/^(off[ -]?white|supreme)$/i, 'cream');
+  const col = colorEnIngles(p.hex, /^(reloj|cadena|pulsera|anillo|cinturon)$/.test(t));
   return [quien, col, prenda].filter(Boolean).join(' ');
 }
 
-const q = (s) => encodeURIComponent(s.trim());
+const q = (s) => encodeURIComponent(seguroMarcas(s));
+const qr = (s) => encodeURIComponent(String(s || '').trim()); // tal cual (cuando sí buscas una marca)
 // Tiendas con buscador directo
 const TIENDAS = [
   { n: 'Uniqlo', g: 'Buen precio', d: 'Básicos de muy buena calidad que duran', u: (s) => `https://www.uniqlo.com/us/en/search?q=${q(s)}` },
@@ -79,8 +113,8 @@ export async function abrirWeb(url) {
   try { await WebBrowser.openBrowserAsync(url, { toolbarColor: C.card, controlsColor: C.accent, showTitle: true, enableBarCollapsing: true }); }
   catch (e) { Linking.openURL(url).catch(() => {}); }
 }
-const fotosReales = (s) => `https://www.google.com/search?tbm=isch&q=${q(s)}`;
-const compararPrecios = (s, max) => `https://www.google.com/search?tbm=shop&q=${q(s)}${max ? `&tbs=mr:1,price:1,ppr_max:${max}` : ''}`;
+export const fotosReales = (s, marca) => `https://www.google.com/search?tbm=isch&q=${marca ? qr(s) : q(s)}`;
+export const compararPrecios = (s, max, marca) => `https://www.google.com/search?tbm=shop&q=${marca ? qr(s) : q(s)}${max ? `&tbs=mr:1,price:1,ppr_max:${max}` : ''}`;
 
 function Fila({ titulo, sub, onPress, icono = 'compras', destacado }) {
   return (
@@ -108,7 +142,7 @@ export function DondeComprar({ visible, onClose, prenda }) {
   const titulo = prenda.nombre || nombreTipo(t);
   const pedirIA = async () => {
     setPensando(true); setIa(null);
-    try { setIa({ l: await modelosParaComprar(`${titulo}${prenda.hex ? ' (color ' + (colorIngles(prenda.hex) || prenda.hex) + ')' : ''}`, max) }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }
+    try { setIa({ l: await modelosParaComprar(`${titulo}${prenda.hex ? ' (color ' + (colorEnIngles(prenda.hex) || prenda.hex) + ')' : ''}`, max) }); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }
     catch (e) { setIa({ error: e.message || 'La IA no contestó.' }); }
     setPensando(false);
   };
@@ -149,8 +183,8 @@ export function DondeComprar({ visible, onClose, prenda }) {
               {m.precio ? <Text style={{ color: C.accent, fontWeight: '700', marginTop: 2 }}>Aprox. {m.precio}</Text> : null}
               {m.porque ? <Text style={[T.small, { marginTop: 2 }]}>{m.porque}</Text> : null}
               <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
-                <Press onPress={() => abrirWeb(fotosReales(`${m.marca} ${m.modelo}`))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Fotos reales</Text></Press>
-                <Press onPress={() => abrirWeb(compararPrecios(`${m.marca} ${m.modelo}`))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Dónde venden</Text></Press>
+                <Press onPress={() => abrirWeb(fotosReales(`${m.marca} ${m.modelo}`, true))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Fotos reales</Text></Press>
+                <Press onPress={() => abrirWeb(compararPrecios(`${m.marca} ${m.modelo}`, null, true))}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Dónde venden</Text></Press>
               </View>
             </FadeIn>
           )) : null}
