@@ -313,6 +313,17 @@ export async function compararOutfits(a, b, ctx) {
   return { gana: String(d.gana || 'A').toUpperCase().startsWith('B') ? 'B' : 'A', porque: String(d.porque || ''), a: d.a || {}, b: d.b || {} };
 }
 
+// ---------- ¿Qué abrigo o chaqueta le pongo a este outfit? ----------
+export async function elegirCapa(outfit, opciones, ctx) {
+  const t = await preguntar([{ type: 'text', text:
+    'Eres un estilista experto, directo y amable. La persona ya eligió su outfit de hoy y quiere saber qué capa de encima (abrigo, chaqueta, blazer, suéter abierto, chaleco...) le queda mejor. ' + (ctx || '') +
+    '\nSu outfit: ' + outfit + '\nCapas que tiene en su armario (id: descripción):\n' + opciones +
+    '\nPiensa en: el clima de hoy (que no pase frío ni calor), los colores, la formalidad del outfit, el largo y el estilo. Si con el clima de hoy no hace falta capa, dilo. ' +
+    'Responde SOLO JSON válido: {"id":"el id de la mejor capa o vacío si no hace falta","porque":"2 frases claras de por qué esa","segunda":"id de la segunda mejor o vacío","consejo":"1 consejo concreto para llevarla (abierta o cerrada, mangas, bufanda...)"}. En español sencillo, sin emojis.' }]);
+  const d = jsonDe(t);
+  return { id: String(d.id || ''), porque: String(d.porque || ''), segunda: String(d.segunda || ''), consejo: String(d.consejo || '') };
+}
+
 // ---------- Mancha con foto ----------
 export async function analizarMancha(base64) {
   const t = await preguntar([

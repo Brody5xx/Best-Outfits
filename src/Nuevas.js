@@ -157,7 +157,7 @@ export function Deseos({ visible, onClose, items, onComprado }) {
 }
 
 // ---------- Armar outfit a mano (nota en vivo) ----------
-function Fila({ titulo, lista, sel, onSel, opcional }) {
+export function Fila({ titulo, lista, sel, onSel, opcional }) {
   return (
     <View style={{ marginTop: 12 }}>
       <Text style={T.label}>{titulo}</Text>
@@ -172,7 +172,7 @@ function Fila({ titulo, lista, sel, onSel, opcional }) {
     </View>
   );
 }
-export function ArmarMano({ visible, onClose, items, onUso, extra }) {
+export function ArmarMano({ visible, onClose, items, onUso, extra, onAbrigo }) {
   const disp = useMemo(() => paraVestir(items), [items]);
   const de = (c) => disp.filter((x) => x.cat === c);
   const [sel, setSel] = useState({});
@@ -212,6 +212,7 @@ export function ArmarMano({ visible, onClose, items, onUso, extra }) {
             {extra ? extra(o.piezas, rev) : null}
           </View>
         ) : null}
+        {o && onAbrigo ? <Button title="¿Qué abrigo le pongo?" kind="light" onPress={() => onAbrigo(o.piezas.filter((p) => p.cat !== 'Encima').map((p) => p.id))} style={{ marginTop: 10 }} /> : null}
       </ScrollView>
     </Modal>
   );
@@ -689,8 +690,9 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.51';
+export const VERSION_NOVEDADES = '1.52';
 const NOVEDADES = [
+  ['¿Qué abrigo le pongo?', 'Elige tu outfit (o usa el que anotaste hoy) y te digo qué chaqueta, abrigo o capa de tu armario le queda mejor según los colores, el estilo y el clima. Ves las 3 mejores con su nota y el porqué, y también puedes preguntarle a la IA. Está en el menú Hoy y en Armar a mano.'],
   ['Nuevo estilo liquid', 'Toda la app cambió: fondo plateado, tarjetas como de vidrio, botones naranja, barra de abajo flotante y una bolita naranja al abrir. En Aprende, arriba, está el interruptor sol y luna: al tocarlo, una gota naranja cambia la app a modo claro u oscuro.'],
   ['Tu uniforme, solo para trabajar', 'La ropa marcada como de trabajo ya no sale en los outfits normales. Solo se usa cuando el outfit es para ir a trabajar, con capas para el frío o ropa fresca para el calor.'],
   ['Armario Inteligente', 'Tu ropa como un catálogo de tienda: fotos de estudio sin fondo, centradas y con sombra suave, ordenadas por secciones. Tiene Outfit de hoy con la fecha, el clima y por qué funciona, y Por colores con combinaciones como las haría un estilista. Ábrelo arriba en la pestaña Armario.'],
