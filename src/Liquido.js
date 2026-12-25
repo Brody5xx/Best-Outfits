@@ -58,7 +58,7 @@ export function DegradadoNaranja({ r = 999, suave }) {
           <Stop offset="1" stopColor={suave ? '#FBB689' : '#F0702E'} />
         </LinearGradient>
       </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" rx={r === 999 ? 400 : r} fill={`url(#${suave ? 'dns' : 'dn'})`} />
+      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${suave ? 'dns' : 'dn'})`} />
     </Svg>
   );
 }

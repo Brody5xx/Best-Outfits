@@ -9,6 +9,7 @@ import { FadeIn, Press, Button, Chip, Prenda, Text } from './ui';
 import { catDe, nombreTipo, tipoDe, baseDe, disponibles, leer, KEY_DIARIO, TIPOS } from './armario';
 import { estadoLavado, leerLavado, marcarLavado } from './cuidado';
 import { tomarFoto, achicar, recortar, guardarFoto } from './fotos';
+import { coloresDeFoto } from './ColorReal';
 import { reconocerVarias, leerClave } from './ia';
 import { luz, esNeutro, hsl } from './estiloReglas';
 import { MiniFoto } from './Nuevas';
@@ -107,7 +108,10 @@ export function VariasEnFoto({ visible, onClose, onAgregar }) {
       let u2 = null;
       try { u2 = p.uri ? await guardarFoto(p.uri, id) : null; } catch (e) {}
       const tipo = Object.values(TIPOS).flat().some(([t]) => t === p.tipo) ? p.tipo : 'camiseta';
-      nuevos.push({ id, cat: catDe(tipo), tipo, nombre: p.nombre || nombreTipo(tipo), hex: p.hex, color: p.color, other: p.other, estampado: p.estampado, uri: u2, mini: false, colores: [{ name: p.color, hex: p.hex, tipo: p.other ? 'evitar' : 'mejor', pct: 100 }] });
+      let med = [];
+      try { med = u2 ? await coloresDeFoto(u2) : []; } catch (e) {}
+      if (med.length) nuevos.push({ id, cat: catDe(tipo), tipo, nombre: p.nombre || nombreTipo(tipo), hex: med[0].hex, L: med[0].L, color: med[0].name, other: med[0].tipo === 'evitar', estampado: p.estampado, uri: u2, mini: false, colores: med.map((c) => ({ name: c.name, hex: c.hex, tipo: c.tipo, pct: c.pct })) });
+      else nuevos.push({ id, cat: catDe(tipo), tipo, nombre: p.nombre || nombreTipo(tipo), hex: p.hex, color: p.color, other: p.other, estampado: p.estampado, uri: u2, mini: false, colores: [{ name: p.color, hex: p.hex, tipo: p.other ? 'evitar' : 'mejor', pct: 100 }] });
     }
     onAgregar(nuevos);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});

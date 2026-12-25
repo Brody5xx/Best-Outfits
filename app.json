@@ -2,7 +2,7 @@
   "expo": {
     "name": "Best Outfits",
     "slug": "best-outfits",
-    "version": "1.52.0",
+    "version": "1.53.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "android": {
       "package": "com.luisell.bestoutfits",
       "allowBackup": true,
-      "versionCode": 65,
+      "versionCode": 66,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2B1E16"
@@ -86,6 +86,7 @@
           "faceIDPermission": "Best Outfits usa tu rostro o huella para proteger tus fotos."
         }
       ],
+      "expo-web-browser",
       "./plugins/mlkit.js"
     ]
   }

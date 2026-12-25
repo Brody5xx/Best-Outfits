@@ -324,6 +324,16 @@ export async function elegirCapa(outfit, opciones, ctx) {
   return { id: String(d.id || ''), porque: String(d.porque || ''), segunda: String(d.segunda || ''), consejo: String(d.consejo || '') };
 }
 
+// ---------- Modelos concretos para comprar ----------
+export async function modelosParaComprar(prenda, max) {
+  const t = await preguntar([{ type: 'text', text:
+    'Eres un asesor de compras de ' + persona().moda + ' en Estados Unidos. La persona quiere comprar: ' + prenda + (max ? '. Presupuesto: hasta $' + max + ' USD' : '') + '. ' +
+    'Recomienda 4 modelos CONCRETOS que existan de verdad y se vendan en tiendas de Estados Unidos (marca y nombre del modelo tal como lo busca la gente, por ejemplo "Uniqlo Oxford Slim Fit Shirt" o "Levi\'s 511 Slim"). Solo modelos conocidos que de verdad existen; si no estás seguro de un modelo, da la línea de la marca. Mezcla precios dentro del presupuesto. ' +
+    'Responde SOLO JSON válido: {"modelos":[{"marca":"…","modelo":"…","precio":"$30-40","porque":"1 frase: por qué este (calidad, corte, lo que dura)"}]}. En español sencillo, sin emojis.' }]);
+  const d = jsonDe(t);
+  return (Array.isArray(d.modelos) ? d.modelos : []).slice(0, 5).map((m) => ({ marca: String(m.marca || ''), modelo: String(m.modelo || ''), precio: String(m.precio || ''), porque: String(m.porque || '') })).filter((m) => m.marca);
+}
+
 // ---------- Mancha con foto ----------
 export async function analizarMancha(base64) {
   const t = await preguntar([

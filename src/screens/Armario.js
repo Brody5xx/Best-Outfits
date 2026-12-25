@@ -20,6 +20,8 @@ import { Perezoso, MenuConBuscador, TuDia } from '../Mas146';
 import { tomar, escuchar } from '../BuscadorGlobal';
 import { Catalogo, FotoEstudio } from '../Catalogo';
 import { QueAbrigo } from '../Capa';
+import { coloresDeFoto, FotoGotero } from '../ColorReal';
+import { DondeComprar, BuscarRopa } from '../Comprar';
 import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
@@ -98,6 +100,19 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
   const [fit, setFit] = useState(null);
   const [largoP, setLargoP] = useState(null);
   const [esTrab, setEsTrab] = useState(false);
+  // 🎯 Color medido en la foto (más confiable que lo que adivina la IA)
+  const tocadoC = useRef(false);
+  const medidoC = useRef(null);
+  const [medido, setMedido] = useState('');
+  const medir = async (u) => {
+    try {
+      const l = await coloresDeFoto(u);
+      if (!l.length) return;
+      medidoC.current = l;
+      if (!tocadoC.current) { setCol({ ...l[0], other: l[0].tipo === 'evitar' }); setOtros(l.slice(1)); }
+      setMedido(`Color medido en tu foto: ${l.map((x) => x.name + (l.length > 1 ? ' ' + x.pct + '%' : '')).join(', ')}. Si no es exacto, toca la tela en la foto.`);
+    } catch (e) {}
+  };
   useEffect(() => { leer('opc:foto', {}).then((o) => { setHojaB(!!o.hoja); setSinFondo(o.sinFondo !== false); }); }, []);
   const opc = (k, v) => { const n = { hoja: hojaB, sinFondo, [k]: v }; setHojaB(n.hoja); setSinFondo(n.sinFondo); guardar('opc:foto', n).catch(() => {}); Haptics.selectionAsync().catch(() => {}); };
   const y = useRef(new Animated.Value(700)).current;
@@ -108,7 +123,7 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
         setUri(editar.uri || null); setLimpia(false); setCat(editar.cat); setTipo(tipoDe(editar)); setNombre(editar.nombre || ''); setEstam(editar.estampado || 'liso'); setTela(editar.tela || null); setFit(editar.fit || null); setLargoP(editar.largoP || null); setEsTrab(!!editar.trabajo); setIa(''); setModelo(editar.hex2 ? { id: 'x', hex: editar.hex, hex2: editar.hex2, alto: editar.alto, suela: editar.suela } : null);
         setCol(WARDROBE_COLORS.find((c) => c.hex.toLowerCase() === (editar.hex || '').toLowerCase()) || { name: editar.color, hex: editar.hex, L: editar.L, other: editar.other });
       } else { setUri(null); setCat('Arriba'); setTipo('camiseta'); setCol(null); setNombre(''); setIa(''); setModelo(null); }
-      setOtros(editar?.colores ? editar.colores.slice(1) : []); setModoColor('principal');
+      setOtros(editar?.colores ? editar.colores.slice(1) : []); setModoColor('principal'); setMedido(''); tocadoC.current = !!editar; medidoC.current = null;
       y.setValue(700);
       Animated.spring(y, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 4 }).start();
     }
@@ -124,13 +139,13 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
       const valido = TIPOS[c].some(([t]) => t === d.tipo);
       setCat(c); if (valido) setTipo(d.tipo);
       const cc = d.colores[0] ? { ...d.colores[0], other: d.colores[0].tipo === 'evitar' } : WARDROBE_COLORS.find((x) => x.grupo === 'Otro');
-      setCol(cc);
-      setOtros(d.colores.slice(1));
+      // si ya medí el color en la foto (o lo elegiste tú), no dejo que la IA lo cambie
+      if (!medidoC.current && !tocadoC.current) { setCol(cc); setOtros(d.colores.slice(1)); }
       if (d.nombre) setNombre(d.nombre);
       if (ESTAMPADOS.some(([k]) => k === d.estampado)) setEstam(d.estampado);
       if (TELAS.some(([k]) => k === d.tela)) setTela(d.tela);
       if (['ajustado', 'regular', 'oversize', 'ancho'].includes(d.fit)) setFit(d.fit);
-      setIa(`${d.papel ? '📄 Corregí la luz con tu hoja blanca. ' : ''}✨ La IA dice: ${d.nombre || d.tipo}${d.estampado && d.estampado !== 'liso' ? ' (' + d.estampado + ')' : ''}. Colores: ${d.colores.map((x) => x.name + (x.pct ? ' ' + x.pct + '%' : '')).join(', ') || cc.name}. Revisa y corrige si hace falta.`);
+      setIa(`${d.papel ? '📄 Corregí la luz con tu hoja blanca. ' : ''}✨ La IA dice: ${d.nombre || d.tipo}${d.estampado && d.estampado !== 'liso' ? ' (' + d.estampado + ')' : ''}.${medidoC.current || tocadoC.current ? '' : ' Colores: ' + (d.colores.map((x) => x.name + (x.pct ? ' ' + x.pct + '%' : '')).join(', ') || cc.name) + '.'} Revisa y corrige si hace falta.`);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) {
       setIa('La IA no pudo reconocerla. Elige tú la categoría y el color.');
@@ -143,11 +158,14 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
   const procesar = async (u) => {
     setCol(null); setOtros([]); setNombre(''); setModelo(null); setModoColor('principal'); setEstam('liso'); setTela(null); setFit(null); setLargoP(null); setEsTrab(false);
     setUri(u); setLimpia(false);
+    tocadoC.current = false; medidoC.current = null; setMedido('');
     detectar(u); // la IA mira la foto original (con la hoja blanca si la pusiste)
+    let final = u;
     if (sinFondo) {
       const l = await quitarFondo(u);
-      if (l) { setUri(l); setLimpia(true); }
+      if (l) { setUri(l); setLimpia(true); final = l; }
     }
+    if (!hojaB) medir(final); // con hoja blanca, la corrección de luz de la IA es mejor
   };
   const foto = async (desde) => {
     if (editar) return;
@@ -218,10 +236,14 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
             </View>
           ) : null}
           {uri ? (
-            <Press onPress={() => foto('galeria')} style={{ marginTop: 14 }}>
-              <Image source={{ uri }} resizeMode={limpia || String(uri).toLowerCase().endsWith('.png') ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, backgroundColor: limpia || String(uri).toLowerCase().endsWith('.png') ? '#F3EFE7' : undefined }} />
-              {!editar ? <Text selectable={false} style={[T.small, { textAlign: 'center', marginTop: 4 }]}>Toca la foto para cambiarla</Text> : null}
-            </Press>
+            <View style={{ marginTop: 14 }}>
+              <FotoGotero uri={uri} contain={limpia || String(uri).toLowerCase().endsWith('.png')} onColor={(c) => { tocadoC.current = true; setCol({ ...c, other: c.tipo === 'evitar' }); setMedido(`Elegiste el color tocando la foto: ${c.name}.`); }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
+                <Text selectable={false} style={[T.small, { flex: 1 }]}>Toca la tela en la foto para elegir el color exacto.</Text>
+                {!editar ? <Press onPress={() => foto('galeria')}><Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 13 }}>Cambiar foto</Text></Press> : null}
+              </View>
+              {medido ? <FadeIn key={medido}><Text style={[T.small, { marginTop: 4, color: C.soft }]}>{medido}</Text></FadeIn> : null}
+            </View>
           ) : (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <Button title="📷 Cámara" onPress={() => foto('camara')} style={{ flex: 1 }} />
@@ -291,7 +313,7 @@ function Hoja({ visible, onClose, onSave, editar, onVarias }) {
             <Text style={T.small}>{modoColor === 'otro' ? 'Toca un color abajo para agregarlo (rayas, logos, detalles). Toca ✕ para quitarlo.' : 'Toca un color abajo para cambiar el color principal.'}</Text>
           </View>
           <NombreColor color={col} />
-          <SelectorColor conOtro sugeridos={[col, ...otros].filter(Boolean)} valor={col?.hex} onChange={(c) => (modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c))} tam={34} />
+          <SelectorColor conOtro sugeridos={[col, ...otros].filter(Boolean)} valor={col?.hex} onChange={(c) => { tocadoC.current = true; return modoColor === 'otro' ? (c.hex !== col?.hex && !otros.some((o) => o.hex === c.hex) ? setOtros([...otros, c]) : null) : setCol(c); }} tam={34} />
           <Press onPress={() => setEsTrab(!esTrab)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: esTrab ? C.accent : C.line, backgroundColor: esTrab ? C.chip : 'transparent' }}>
             <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: esTrab ? C.accent : C.muted, backgroundColor: esTrab ? C.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{esTrab ? <Text selectable={false} style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>✓</Text> : null}</View>
             <Text selectable={false} style={{ color: C.ink, fontWeight: '600', flex: 1 }}>Es de mi uniforme / ropa de trabajo</Text>
@@ -1172,6 +1194,7 @@ function RetoSemana({ items, diario }) {
 // ---------- 🛍️ ¿Qué me falta comprar? ----------
 const PRIO = { alta: ['🔴 Alta', '#C62828'], media: ['🟡 Media', '#B8860B'], baja: ['🟢 Baja', '#2E7D32'] };
 function QueMeFalta({ visible, onClose, items }) {
+  const [comprarP, setComprarP] = useState(null);
   const [l, setL] = useState(null);
   const [tab, setTab] = useState('sug');
   const [lista, setLista] = useState([]);
@@ -1234,6 +1257,7 @@ function QueMeFalta({ visible, onClose, items }) {
                       <TextInput value={String(x.precio || '')} onChangeText={(v) => guardarL(lista.map((y) => (y.id === x.id ? { ...y, precio: v.replace(/[^0-9.]/g, '') } : y)))} placeholder="$ precio" keyboardType="numeric" placeholderTextColor={C.muted}
                         style={{ width: 80, backgroundColor: C.bg, borderRadius: 10, borderWidth: 1, borderColor: C.line, paddingVertical: 4, paddingHorizontal: 8, color: C.ink, textAlign: 'right' }} />
                     ) : x.precio ? <Text style={{ color: C.ink, fontWeight: '700' }}>${x.precio}</Text> : null}
+                    <Press onPress={() => setComprarP({ nombre: x.nombre, tipo: x.tipo, hex: x.hex })} style={{ backgroundColor: C.accent, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10, marginBottom: 6 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF' }}>Dónde comprar</Text></Press>
                     <Press onPress={() => comprado(x)} style={{ backgroundColor: C.chip, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 10 }}><Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.ink }}>Comprado</Text></Press>
                   </View>
                 </View>
@@ -1264,13 +1288,17 @@ function QueMeFalta({ visible, onClose, items }) {
                 </View>
               </View>
             ) : null}
-            <Button title={lista.some((y) => y.nombre === x.nombre) ? '✓ En tu lista' : '➕ Agregar a mi lista'} kind="light" onPress={() => agregarL(x, i)} style={{ marginTop: 10 }} />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+              <Button title={lista.some((y) => y.nombre === x.nombre) ? '✓ En tu lista' : 'Agregar a mi lista'} kind="light" onPress={() => agregarL(x, i)} style={{ flex: 1, paddingHorizontal: 10 }} />
+              <Button title="Dónde comprarlo" onPress={() => setComprarP({ nombre: x.nombre, tipo: x.tipo, hex: x.hex })} style={{ flex: 1, paddingHorizontal: 10 }} />
+            </View>
           </FadeIn>
         ))}
         <Text style={[T.small, { marginTop: 16 }]}>💡 Cuando lo compres, agrégalo con el botón + y la app lo combina con todo.</Text>
           </View>
         )}
       </ScrollView>
+      <DondeComprar visible={!!comprarP} prenda={comprarP} onClose={() => setComprarP(null)} />
     </Modal>
   );
 }
@@ -1360,6 +1388,8 @@ export default function Armario() {
   const [maletaV, setMaletaV] = useState(false);
   const [catV, setCatV] = useState(false);
   const [abrigoV, setAbrigoV] = useState(false);
+  const [buscarRV, setBuscarRV] = useState(false);
+  const [comprarG, setComprarG] = useState(null);
   const [abrigoIni, setAbrigoIni] = useState(null);
   const [editando, setEditando] = useState(null);
   const [escaner, setEscaner] = useState(false);
@@ -1634,7 +1664,7 @@ export default function Armario() {
           { k: 'hoy', t: 'Hoy', l: [['catalogo', 'Armario Inteligente', () => setCatV(true)], ['abrigo', '¿Qué abrigo le pongo?', () => { setAbrigoIni(null); setAbrigoV(true); }], ['sol', 'Tu día', () => setDiaV(true)], ['trabajo', 'Ropa de trabajo', () => setTrabV(true)], ['cual', '¿Cuál me pongo?', () => setCualV(true)], ['camara', '¿Qué llevo puesto?', () => setFotoOV(true)], ['cumplido', 'Me hicieron un cumplido', () => { setMejoresTab('cumplidos'); setMejoresV(true); }], ['espejo', 'Espejo con IA', () => setEspejoV(true)], ['cuero', 'Cuero que combina', () => setCueroV(true)], ['bolso', 'Bolso del día', () => setBolsoV(true)], ['sorpresa', 'Outfit sorpresa', () => setSorpresaV(true)], ['mano', 'Armar a mano', () => setManoV(true)], ['recrear', 'Recrear un look', () => setRecrearV(true)], ['favoritos', 'Favoritos', () => setFavV(true)], ['perfume', 'Perfume y cuidado', () => setPerfV(true)], ...(variosPerfiles ? [['combinar', 'Combinar', () => setCombinarV(true)]] : [])] },
           { k: 'ropa', t: 'Mi ropa', l: [['varias', 'Varias con foto o video', () => setVariasV(true)], ['lavar', 'Día de lavar', () => setLavarV(true)], ['mancha', 'Quitar una mancha', () => setManchaV(true)], ['trabajo', 'Uniforme / trabajo', () => setTrabV(true)], ['cuidado', porLavar ? `Cuidado (${porLavar})` : 'Cuidado', () => setCuidado(true)], ['calendario', 'Calendario', () => setCalV(true)], ['album', 'Álbum', () => setAlbumV(true)], ['colores', 'Tus colores', () => setRuedaV(true)], ['progreso', 'Mi progreso', () => setProgresoV(true)], ['vieja', 'Ropa que no usas', () => setViejaV(true)], ['valor', 'Cuánto vale tu armario', () => setValorV(true)], ['mejores', 'Mis mejores outfits', () => { setMejoresTab('ranking'); setMejoresV(true); }], ['fotoc', 'Colores para fotos', () => setFotoCV(true)], ['capsula', 'Cápsula', () => setCapsulaV(true)]] },
           { k: 'planear', t: 'Planear', l: [['semana', 'Mi semana', () => setSemana(true)], ['planear', 'Planear un día', () => setPlanV(true)], ['evento', 'Evento', () => setEvento(true)], ['maleta', 'Maleta', () => setMaletaV(true)], ['prep', 'Preparar un evento', () => setPrepV(true)], ['avion', 'Viaje en avión', () => setAvionV(true)], ['📅', 'Mi calendario', () => setCalendario(true)]] },
-          { k: 'compras', t: 'Compras', l: [['tienda', 'Modo tienda', () => setTiendaV(true)], ['gotero', 'Lector de color', () => setLectorV(true)], ['presupuesto', 'Presupuesto', () => setPresV(true)], ['probador', 'Revisión en el probador', () => setProbV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)], ['calidad', '¿Es de buena calidad?', () => setCalidadV(true)], ['rebajas', 'Calendario de rebajas', () => setRebajasV(true)], ['ingles', 'Inglés para comprar', () => setInglesV(true)]] },
+          { k: 'compras', t: 'Compras', l: [['tienda', 'Comprar ropa', () => setBuscarRV(true)], ['tienda', 'Modo tienda', () => setTiendaV(true)], ['gotero', 'Lector de color', () => setLectorV(true)], ['presupuesto', 'Presupuesto', () => setPresV(true)], ['probador', 'Revisión en el probador', () => setProbV(true)], ['compras', 'Lo que me falta', () => setFalta(true)], ['compro', '¿Lo compro?', () => setComproV(true)], ['deseos', 'Lista de deseos', () => setDeseosV(true)], ['tallas', 'Mis tallas', () => { setTallasTab('mias'); setTallasV(true); }], ['conversor', 'Convertir tallas', () => { setTallasTab('conv'); setTallasV(true); }], ['recibo', 'Recibos', () => setRecibosV(true)], ['calidad', '¿Es de buena calidad?', () => setCalidadV(true)], ['rebajas', 'Calendario de rebajas', () => setRebajasV(true)], ['ingles', 'Inglés para comprar', () => setInglesV(true)]] },
           { k: 'imagen', t: 'Imagen', l: [['barba', 'Barba y corte', () => setBarbaV(true)], ['piel', 'Piel y afeitado', () => setPielV(true)], ['barbero', 'Barbero', () => setBarberoV(true)], ['gafas2', 'Gafas y gorras', () => setGafasV(true)], ['muneco', 'Muñeco con mi cara', () => setMunecoV(true)], ['arreglo', 'Arreglo de pies a cabeza', () => setArregloV(true)]] },
         ])} />
         {items.length ? <AvisosArmario items={items} onCambiar={cambiarPrenda} /> : null}
@@ -1805,11 +1835,14 @@ export default function Armario() {
       <Perezoso v={escaner}><Escaner visible={escaner} onClose={() => { setEscaner(false); leerArmario().then(setItems); }} /></Perezoso>
       <Perezoso v={calendario}><Calendario visible={calendario} onClose={() => setCalendario(false)} items={items} /></Perezoso>
       <Perezoso v={semana}><Semana visible={semana} onClose={() => setSemana(false)} items={items} /></Perezoso>
+      <Perezoso v={buscarRV}><BuscarRopa visible={buscarRV} onClose={() => setBuscarRV(false)} onBuscar={(p) => { setBuscarRV(false); setTimeout(() => setComprarG(p), 350); }} /></Perezoso>
+      <Perezoso v={!!comprarG}><DondeComprar visible={!!comprarG} prenda={comprarG} onClose={() => setComprarG(null)} /></Perezoso>
       <Perezoso v={abrigoV}><QueAbrigo visible={abrigoV} onClose={() => setAbrigoV(false)} items={items} inicial={abrigoIni} onUso={(ids) => usar(ids, null, true)} /></Perezoso>
       <Perezoso v={catV}><Catalogo visible={catV} onClose={() => setCatV(false)} items={items} viejas={viejas.length} lote={lote} onLimpiar={recortarTodas}
         onVer={(it) => { setCatV(false); setTimeout(() => setVer(it), 350); }}
         onMaleta={() => { setCatV(false); setTimeout(() => setMaletaV(true), 350); }}
-        onUso={(ids) => usar(ids, null, true)} /></Perezoso>
+        onUso={(ids) => usar(ids, null, true)}
+        onComprar={(p) => { setCatV(false); setTimeout(() => setComprarG(p), 350); }} /></Perezoso>
       <Perezoso v={maletaV}><Maleta visible={maletaV} onClose={() => setMaletaV(false)} items={items} /></Perezoso>
       <Modal visible={!!combos} animationType="slide" onRequestClose={() => setCombos(null)}>
         {combos ? (

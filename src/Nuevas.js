@@ -690,8 +690,11 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.52';
+export const VERSION_NOVEDADES = '1.53';
 const NOVEDADES = [
+  ['Colores más exactos', 'Al agregar una prenda, el color ya no lo adivina la IA: se mide con los puntos de color de tu foto, sin las sombras ni los brillos. Y si no es exacto, toca la tela en la foto y te da el color justo de ese punto.'],
+  ['Comprar ropa', 'En Compras, toca Comprar ropa: eliges la prenda y el color, y te muestra fotos reales, compara precios en todas las tiendas, tiendas cerca de ti y enlaces directos a Uniqlo, H&M, Target, Gap, Zara y más. La IA también te dice modelos exactos con su precio aproximado. También está en Lo que me falta.'],
+  ['Botón Omitir', 'Esta pantalla ahora tiene Omitir arriba y muestra solo lo más nuevo.'],
   ['¿Qué abrigo le pongo?', 'Elige tu outfit (o usa el que anotaste hoy) y te digo qué chaqueta, abrigo o capa de tu armario le queda mejor según los colores, el estilo y el clima. Ves las 3 mejores con su nota y el porqué, y también puedes preguntarle a la IA. Está en el menú Hoy y en Armar a mano.'],
   ['Nuevo estilo liquid', 'Toda la app cambió: fondo plateado, tarjetas como de vidrio, botones naranja, barra de abajo flotante y una bolita naranja al abrir. En Aprende, arriba, está el interruptor sol y luna: al tocarlo, una gota naranja cambia la app a modo claro u oscuro.'],
   ['Tu uniforme, solo para trabajar', 'La ropa marcada como de trabajo ya no sale en los outfits normales. Solo se usa cuando el outfit es para ir a trabajar, con capas para el frío o ropa fresca para el calor.'],
@@ -745,15 +748,17 @@ const NOVEDADES = [
 ];
 export function Novedades() {
   const [ver, setVer] = useState(false);
+  const [todas, setTodas] = useState(false);
   useEffect(() => { leer('novedades:visto', null).then((v) => { if (v !== VERSION_NOVEDADES) setTimeout(() => setVer(true), 900); }); }, []);
   const cerrar = () => { setVer(false); guardar('novedades:visto', VERSION_NOVEDADES); };
   return (
     <Modal visible={ver} animationType="slide" onRequestClose={cerrar}>
-      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 40 }}>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 60, paddingBottom: 40 }}>
         <FadeIn><Text style={T.label}>Versión {VERSION_NOVEDADES}</Text></FadeIn>
         <FadeIn delay={80}><Text style={[T.h1, { marginTop: 6 }]}>Qué hay de nuevo</Text></FadeIn>
-        {NOVEDADES.map(([t, d], i) => (
-          <FadeIn key={t} delay={180 + i * 110} style={[card, { padding: 14, marginTop: 12, flexDirection: 'row', gap: 12 }]}>
+        {(todas ? NOVEDADES : NOVEDADES.slice(0, 6)).map(([t, d], i) => (
+          <FadeIn key={t} delay={todas && i >= 6 ? Math.min(i - 6, 8) * 50 : 180 + i * 110} style={[card, { padding: 14, marginTop: 12, flexDirection: 'row', gap: 12 }]}>
             <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontWeight: '800' }}>{i + 1}</Text></View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontWeight: '700', color: C.ink, fontSize: 16 }}>{t}</Text>
@@ -761,8 +766,13 @@ export function Novedades() {
             </View>
           </FadeIn>
         ))}
-        <FadeIn delay={180 + NOVEDADES.length * 110}><Button title="Empezar" onPress={cerrar} style={{ marginTop: 20 }} /></FadeIn>
+        {!todas && NOVEDADES.length > 6 ? <FadeIn delay={850}><Button title={`Ver las ${NOVEDADES.length - 6} novedades anteriores`} kind="light" onPress={() => setTodas(true)} style={{ marginTop: 16 }} /></FadeIn> : null}
+        <FadeIn delay={todas ? 0 : 900}><Button title="Empezar" onPress={cerrar} style={{ marginTop: 14 }} /></FadeIn>
       </ScrollView>
+      <Press onPress={cerrar} hitSlop={10} style={{ position: 'absolute', top: 44, right: 18, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 16, shadowColor: C.sombra, shadowOpacity: 0.18, shadowRadius: 8, elevation: 3 }}>
+        <Text selectable={false} style={{ color: C.ink, fontWeight: '700', fontSize: 14 }}>Omitir</Text>
+      </Press>
+      </View>
     </Modal>
   );
 }

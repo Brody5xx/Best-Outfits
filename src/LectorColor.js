@@ -131,9 +131,10 @@ export function leerPNG(b) {
       px[dst + x] = v & 255;
     }
   }
-  if (bpp === 4) return px;
+  if (bpp === 4) { px.w = w; px.h = h; return px; }
   const r = new Uint8Array(w * h * 4);
   for (let i = 0; i < w * h; i++) { r[i * 4] = px[i * 3]; r[i * 4 + 1] = px[i * 3 + 1]; r[i * 4 + 2] = px[i * 3 + 2]; r[i * 4 + 3] = 255; }
+  r.w = w; r.h = h;
   return r;
 }
 

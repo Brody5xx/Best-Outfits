@@ -53,13 +53,13 @@ const NOMBRE_FAM = { negro: 'negro', gris: 'gris', blanco: 'blanco', marino: 'az
 const NEUTROS = ['negro', 'gris', 'blanco', 'marino', 'crema'];
 
 export const GRUPOS = [
-  { k: 'tierra', n: 'Tierra y caramelo', core: ['tierra'], ok: ['tierra', 'crema', 'blanco', 'azul', 'negro', 'marino'], dots: ['#8B5A33', '#C79A6B', '#1E1E1E'], falta: 'una prenda café, caramelo o camel' },
-  { k: 'verde', n: 'Verde salvia y crudo', core: ['verde'], ok: ['verde', 'crema', 'blanco', 'tierra', 'gris'], dots: ['#7C8C6E', '#E9E1CF', '#B9A88C'], falta: 'una prenda verde (salvia u oliva)' },
-  { k: 'marino', n: 'Azul marino y blanco', core: ['marino'], ok: ['marino', 'blanco', 'gris', 'azul', 'crema', 'negro'], dots: ['#1F2A44', '#FFFFFF', '#8FA6C4'], falta: 'una prenda azul marino' },
-  { k: 'mono', n: 'Negro y gris', core: ['negro', 'gris'], ok: ['negro', 'gris', 'blanco'], dots: ['#1E1E1E', '#7A7A7A', '#D9D9D9'], falta: 'más prendas negras o grises' },
-  { k: 'crema', n: 'Beige y crema', core: ['crema'], ok: ['crema', 'blanco', 'tierra', 'gris', 'azul'], dots: ['#E8DCC4', '#C8B89A', '#FFFFFF'], falta: 'una prenda beige o crema' },
-  { k: 'burdeos', n: 'Burdeos y gris', core: ['burdeos', 'rojo'], ok: ['burdeos', 'rojo', 'gris', 'negro', 'marino', 'blanco', 'crema'], dots: ['#6D1A2A', '#8C8C8C', '#1F2A44'], falta: 'una prenda burdeos o vino' },
-  { k: 'azul', n: 'Azul claro y caqui', core: ['azul'], ok: ['azul', 'crema', 'blanco', 'tierra', 'marino'], dots: ['#9DB7D5', '#C9B48E', '#FFFFFF'], falta: 'una prenda azul claro' },
+  { k: 'tierra', tipoC: 'overshirt', n: 'Tierra y caramelo', core: ['tierra'], ok: ['tierra', 'crema', 'blanco', 'azul', 'negro', 'marino'], dots: ['#8B5A33', '#C79A6B', '#1E1E1E'], falta: 'una prenda café, caramelo o camel' },
+  { k: 'verde', tipoC: 'overshirt', n: 'Verde salvia y crudo', core: ['verde'], ok: ['verde', 'crema', 'blanco', 'tierra', 'gris'], dots: ['#7C8C6E', '#E9E1CF', '#B9A88C'], falta: 'una prenda verde (salvia u oliva)' },
+  { k: 'marino', tipoC: 'sueter', n: 'Azul marino y blanco', core: ['marino'], ok: ['marino', 'blanco', 'gris', 'azul', 'crema', 'negro'], dots: ['#1F2A44', '#FFFFFF', '#8FA6C4'], falta: 'una prenda azul marino' },
+  { k: 'mono', tipoC: 'camiseta', n: 'Negro y gris', core: ['negro', 'gris'], ok: ['negro', 'gris', 'blanco'], dots: ['#1E1E1E', '#7A7A7A', '#D9D9D9'], falta: 'más prendas negras o grises' },
+  { k: 'crema', tipoC: 'chino', n: 'Beige y crema', core: ['crema'], ok: ['crema', 'blanco', 'tierra', 'gris', 'azul'], dots: ['#E8DCC4', '#C8B89A', '#FFFFFF'], falta: 'una prenda beige o crema' },
+  { k: 'burdeos', tipoC: 'sueter', n: 'Burdeos y gris', core: ['burdeos', 'rojo'], ok: ['burdeos', 'rojo', 'gris', 'negro', 'marino', 'blanco', 'crema'], dots: ['#6D1A2A', '#8C8C8C', '#1F2A44'], falta: 'una prenda burdeos o vino' },
+  { k: 'azul', tipoC: 'oxford', n: 'Azul claro y caqui', core: ['azul'], ok: ['azul', 'crema', 'blanco', 'tierra', 'marino'], dots: ['#9DB7D5', '#C9B48E', '#FFFFFF'], falta: 'una prenda azul claro' },
 ];
 
 const r1 = (x) => ({ tipo: x.tipo || tipoDe(x), hex: x.hex, extras: extrasDe(x), ...det(x) });
@@ -137,7 +137,7 @@ const PESTANAS = [['armario', 'Armario'], ['hoy', 'Outfit de hoy'], ['colores', 
 const SECCIONES = [['Encima', 'Abrigos y chaquetas'], ['Arriba', 'Partes de arriba'], ['Abajo', 'Pantalones y faldas'], ['Zapatos', 'Zapatos'], ['Accesorio', 'Accesorios']];
 const OCAS = ['casual', 'trabajo', 'cita', 'noche', 'street'];
 
-export function Catalogo({ visible, onClose, items, onVer, onUso, onMaleta, onLimpiar, viejas = 0, lote }) {
+export function Catalogo({ visible, onClose, items, onVer, onUso, onMaleta, onLimpiar, viejas = 0, lote, onComprar }) {
   const p = P();
   const [tab, setTab] = useState('armario');
   const [anchoT, setAnchoT] = useState({});
@@ -181,7 +181,7 @@ export function Catalogo({ visible, onClose, items, onVer, onUso, onMaleta, onLi
           <Animated.View style={{ height: 3, borderRadius: 2, backgroundColor: C.accent, width: rayaW, transform: [{ translateX: raya }] }} />
           {tab === 'armario' ? <VistaArmario items={items} onVer={onVer} viejas={viejas} lote={lote} onLimpiar={onLimpiar} />
             : tab === 'hoy' ? <VistaHoy items={items} onUso={onUso} onVer={onVer} />
-              : <VistaColores items={items} onUso={onUso} onVer={onVer} />}
+              : <VistaColores items={items} onUso={onUso} onVer={onVer} onComprar={onComprar} />}
         </ScrollView>
       </View>
     </Modal>
@@ -361,7 +361,7 @@ function VistaHoy({ items, onUso, onVer }) {
   );
 }
 
-function VistaColores({ items, onUso, onVer }) {
+function VistaColores({ items, onUso, onVer, onComprar }) {
   const p = P();
   const [semillas, setSemillas] = useState({});
   const [puestos, setPuestos] = useState({});
@@ -407,10 +407,11 @@ function VistaColores({ items, onUso, onVer }) {
         <FadeIn delay={hay.length * 80 + 80} style={{ marginTop: 26 }}>
           <Etiqueta>Para tener más combinaciones</Etiqueta>
           {faltan.slice(0, 4).map(({ g }) => (
-            <View key={g.k} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+            <Press key={g.k} onPress={() => onComprar && onComprar({ nombre: g.n, tipo: g.tipoC, hex: g.dots[0] })} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
               {g.dots.map((d, k) => <View key={k} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: d, marginRight: 3, borderWidth: 1, borderColor: p.linea }} />)}
               <Text style={{ flex: 1, marginLeft: 6, fontSize: 12.5, color: p.gris }}><Text style={{ color: p.ink, fontSize: 12.5 }}>{g.n}:</Text> te falta {g.falta}.</Text>
-            </View>
+              {onComprar ? <Text selectable={false} style={{ color: C.accent, fontWeight: '700', fontSize: 12.5, marginLeft: 6 }}>Comprar</Text> : null}
+            </Press>
           ))}
         </FadeIn>
       ) : null}
