@@ -701,8 +701,9 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.57';
+export const VERSION_NOVEDADES = '1.58';
 const NOVEDADES = [
+  ['Combina con tu ropa', 'En Outfits completos, toca el cuadro verde de outfits extra (o el texto Va con tu…) y ves, pieza por pieza, la ropa de tu armario con la que combina cada prenda nueva, con fotos y separada en capas, arriba, pantalones y zapatos.'],
   ['Looks completos 100% nuevos', 'En Outfits completos todo es para comprar: ninguna pieza se parece a lo que ya tienes. Ves el precio aproximado del look y, de extra, con qué ropa tuya combina cada pieza y cuántos outfits más te da.'],
   ['El look con marcas reales', 'Toca Armar este look con marcas reales: la IA elige marca y modelo de cada pieza dentro de tu presupuesto, con el total aproximado, fotos reales y dónde lo venden.'],
   ['Búsquedas bien traducidas', 'El color se traduce por su nombre (azul rey es royal blue) y nunca se usan palabras que son marcas, como purple u off white.'],

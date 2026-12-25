@@ -1,6 +1,6 @@
 // Outfits completos para comprar: arriba, abajo, zapatos (y capa si hace frío), en los colores de tu paleta
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, ScrollView } from 'react-native';
+import { View, ScrollView, Modal } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
 import { Button, Chip, FadeIn, Muneco, Press, Prenda, Text, NotaAnimada } from './ui';
@@ -13,7 +13,7 @@ import { baseOutfits, ganancia } from './PlanCompras';
 import { lookParaComprar } from './ia';
 import { ActivityIndicator } from 'react-native';
 import { persona } from './ia';
-import { familia } from './Catalogo';
+import { familia, FotoEstudio } from './Catalogo';
 import { aLab } from './ColorReal';
 const luz = (h) => { try { return aLab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)))[0]; } catch (e) { return 50; } };
 
@@ -122,6 +122,7 @@ export function OutfitsParaComprar({ items, onComprar, onAgregar }) {
   const [ia, setIa] = useState({});
   const [pensando, setPensando] = useState(null);
   const [max, setMax] = useState(null);
+  const [verVa, setVerVa] = useState(null);
   useEffect(() => { leer('clima:ultimo', null).then(setClima); }, []);
   const frio = !clima || (clima.sens ?? clima.temp) < 20;
   const estilo = ESTILOS.find((x) => x.k === est);
@@ -169,7 +170,7 @@ export function OutfitsParaComprar({ items, onComprar, onAgregar }) {
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 13, fontWeight: '700', color: C.ink }} numberOfLines={2}>{nombreP(p)}</Text>
                       <Press onPress={() => onComprar({ nombre: nombreP(p), tipo: p.tipo, hex: p.hex })}><Text selectable={false} style={{ fontSize: 12, color: C.accent, fontWeight: '700' }}>Dónde comprar</Text></Press>
-                      {va.length ? <Text style={{ fontSize: 11.5, color: C.good, fontWeight: '600', marginTop: 1 }} numberOfLines={2}>Va con tu {(va[0].nombre || nombreTipo(tipoDe(va[0]))).toLowerCase()}{va.length > 1 ? ` y ${va.length - 1} más` : ''}</Text> : null}
+                      {va.length ? <Press onPress={() => setVerVa({ o, solo: p.id })}><Text selectable={false} style={{ fontSize: 11.5, color: C.good, fontWeight: '600', marginTop: 1, textDecorationLine: 'underline' }} numberOfLines={2}>Va con tu {(va[0].nombre || nombreTipo(tipoDe(va[0]))).toLowerCase()}{va.length > 1 ? ` y ${va.length - 1} más` : ''}</Text></Press> : null}
                     </View>
                   </View>
                 ))}
@@ -180,10 +181,13 @@ export function OutfitsParaComprar({ items, onComprar, onAgregar }) {
                 <Text style={{ fontSize: 11.5, color: C.muted }}>Precio aproximado</Text>
                 <Text style={{ fontSize: 16, fontWeight: '800', color: C.ink }}>${o.precio[0]}–${o.precio[1]}</Text>
               </View>
-              <View style={{ flex: 1, backgroundColor: C.okBg, borderRadius: 14, padding: 10 }}>
-                <Text style={{ fontSize: 11.5, color: C.muted }}>Extra con tu ropa</Text>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: C.good }}>+{o.mas} outfits</Text>
-              </View>
+              <Press onPress={() => setVerVa({ o })} style={{ flex: 1, backgroundColor: C.okBg, borderRadius: 14, padding: 10, borderWidth: 1, borderColor: C.okLine }}>
+                <Text selectable={false} style={{ fontSize: 11.5, color: C.muted }}>Extra con tu ropa</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text selectable={false} style={{ flex: 1, fontSize: 16, fontWeight: '800', color: C.good }}>+{o.mas} outfits</Text>
+                  <Text selectable={false} style={{ fontSize: 12, fontWeight: '700', color: C.good }}>Ver ›</Text>
+                </View>
+              </Press>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <Button title="Ver el look en fotos" kind="light" onPress={() => fotosLook(o)} style={{ flex: 1, paddingHorizontal: 8 }} />
@@ -225,6 +229,53 @@ export function OutfitsParaComprar({ items, onComprar, onAgregar }) {
           <Button title="Otras combinaciones" kind="light" onPress={() => { setSemilla((x) => x + 1); setIa({}); }} style={{ marginTop: 10 }} />
         </View>
       ) : null}
+      <VaConMiRopa v={verVa} onClose={() => setVerVa(null)} onTodas={() => setVerVa((x) => ({ o: x.o }))} />
     </View>
+  );
+}
+
+// Lista de tu ropa con la que combina cada prenda nueva del look
+const ORDEN_CAT = [['Encima', 'Capas'], ['Arriba', 'Partes de arriba'], ['Abajo', 'Pantalones'], ['Zapatos', 'Zapatos']];
+function VaConMiRopa({ v, onClose, onTodas }) {
+  const o = v ? v.o : null;
+  const piezas = o ? o.piezas.filter(({ p }) => !v.solo || p.id === v.solo) : [];
+  return (
+    <Modal visible={!!v} animationType="slide" onRequestClose={onClose}>
+      <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 50 }}>
+        <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
+        <FadeIn><Text style={[T.h1, { marginTop: 14 }]}>Combina con tu ropa</Text></FadeIn>
+        {o ? <FadeIn delay={60}><Text style={[T.body, { marginTop: 6 }]}>{v.solo ? 'Estas prendas de tu armario quedan bien con esta pieza nueva.' : `Con estas piezas nuevas armas +${o.mas} outfits más con lo que ya tienes. Esta es tu ropa con la que combina cada una.`}</Text></FadeIn> : null}
+        {piezas.map(({ p, va }, i) => (
+          <FadeIn key={p.id} delay={100 + i * 110} style={[card, { padding: 14, marginTop: 14 }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: C.tip, alignItems: 'center', justifyContent: 'center' }}><Prenda tipo={p.tipo} hex={p.hex} size={44} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 11.5, color: C.accent, fontWeight: '700' }}>Pieza nueva</Text>
+                <Text style={{ fontWeight: '700', color: C.ink, fontSize: 15.5 }}>{p.nombre} {p.color ? p.color.toLowerCase() : ''}</Text>
+                <Text style={[T.small, { color: C.good, fontWeight: '700' }]}>{va.length ? `Combina con ${va.length} ${va.length === 1 ? 'prenda tuya' : 'prendas tuyas'}` : 'Con tu ropa de ahora casi no combina'}</Text>
+              </View>
+            </View>
+            {ORDEN_CAT.map(([c, n]) => {
+              const l = va.filter((x) => x.cat === c);
+              if (!l.length) return null;
+              return (
+                <View key={c} style={{ marginTop: 12 }}>
+                  <Text style={T.label}>{n} ({l.length})</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, marginHorizontal: -4 }}>
+                    {l.map((x, k) => (
+                      <FadeIn key={x.id} delay={Math.min(k, 8) * 40} style={{ width: 84, marginHorizontal: 4 }}>
+                        <FotoEstudio it={x} w={84} h={96} r={14} />
+                        <Text style={{ fontSize: 11.5, color: C.ink, marginTop: 4 }} numberOfLines={2}>{x.nombre || nombreTipo(tipoDe(x))}</Text>
+                      </FadeIn>
+                    ))}
+                  </ScrollView>
+                </View>
+              );
+            })}
+          </FadeIn>
+        ))}
+        {v && v.solo && o ? <Button title="Ver todas las piezas del look" kind="light" onPress={onTodas} style={{ marginTop: 16 }} /> : null}
+      </ScrollView>
+    </Modal>
   );
 }
