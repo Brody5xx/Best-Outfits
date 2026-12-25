@@ -690,8 +690,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.53';
+export const VERSION_NOVEDADES = '1.54';
 const NOVEDADES = [
+  ['Revisar mis colores', 'En Mi ropa: vuelve a medir con la foto el color de todas tus prendas. Si alguno no coincide, ves el de antes y el medido y eliges con un toque, o los cambias todos.'],
+  ['Antes de comprar', 'En Comprar ropa, al elegir la prenda y el color te dice cuántos outfits buenos te da con tu armario, si ya tienes algo parecido, y te enseña los outfits en tu muñeco.'],
   ['Colores más exactos', 'Al agregar una prenda, el color ya no lo adivina la IA: se mide con los puntos de color de tu foto, sin las sombras ni los brillos. Y si no es exacto, toca la tela en la foto y te da el color justo de ese punto.'],
   ['Comprar ropa', 'En Compras, toca Comprar ropa: eliges la prenda y el color, y te muestra fotos reales, compara precios en todas las tiendas, tiendas cerca de ti y enlaces directos a Uniqlo, H&M, Target, Gap, Zara y más. La IA también te dice modelos exactos con su precio aproximado. También está en Lo que me falta.'],
   ['Botón Omitir', 'Esta pantalla ahora tiene Omitir arriba y muestra solo lo más nuevo.'],

@@ -23,6 +23,8 @@ export function escuchar(f) { subs.add(f); return () => subs.delete(f); }
 export const FUNCIONES = [
   ['catalogo', 'Armario Inteligente', 'Hoy'],
   ['abrigo', '¿Qué abrigo le pongo?', 'Hoy'],
+  ['paleta', 'Revisar mis colores', 'Mi ropa'],
+  ['tienda', 'Comprar ropa', 'Compras'],
   ['sol', 'Tu día', 'Hoy'],
   ['trabajo', 'Ropa de trabajo', 'Hoy'],
   ['cual', '¿Cuál me pongo?', 'Hoy'],

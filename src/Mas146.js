@@ -21,6 +21,8 @@ export function Perezoso({ v, children }) {
 
 // ---------- 🔍 Palabras extra para encontrar cada función ----------
 export const SIN = {
+  'Revisar mis colores': 'color mal colores equivocados medir corregir revisar arreglar',
+  'Comprar ropa': 'comprar tienda tiendas links enlaces precio fotos reales amazon uniqlo target',
   '¿Qué abrigo le pongo?': 'abrigo chaqueta capa blazer cardigan parka frio encima cual queda mejor',
   'Armario Inteligente': 'catalogo tienda fotos estudio outfit de hoy por colores combinaciones familias color elegante',
   'Ropa de trabajo': 'uniforme chaleco botas seguridad trabajo capas',

@@ -4,9 +4,12 @@ import { ActivityIndicator, Linking, Modal, ScrollView, TextInput, View } from '
 import * as WebBrowser from 'expo-web-browser';
 import * as Haptics from 'expo-haptics';
 import { C, T, card } from './theme';
-import { Button, Chip, FadeIn, Press, Text } from './ui';
+import { Button, Chip, FadeIn, Press, Text, Muneco } from './ui';
 import { Icono } from './Iconos';
-import { TIPOS, nombreTipo, tipoDe } from './armario';
+import { TIPOS, nombreTipo, tipoDe, catDe, outfitsCon } from './armario';
+import { evaluarCompra } from './Nuevas';
+import { colorCercano } from './data';
+import { FotoEstudio } from './Catalogo';
 import { persona, modelosParaComprar } from './ia';
 import { listasPaleta } from './perfil';
 import { aLab } from './ColorReal';
@@ -165,12 +168,23 @@ export function DondeComprar({ visible, onClose, prenda }) {
 }
 
 // ---------- Buscar ropa para comprar (eliges qué y de qué color) ----------
-export function BuscarRopa({ visible, onClose, onBuscar }) {
+export function BuscarRopa({ visible, onClose, onBuscar, items = [] }) {
   const [cat, setCat] = useState('Arriba');
   const [tipo, setTipo] = useState(null);
   const [hex, setHex] = useState(null);
   const pal = useMemo(() => { try { const l = listasPaleta(); return [...l.mejores.slice(0, 14), ...l.neutros.slice(0, 8)]; } catch (e) { return []; } }, [visible]);
   useEffect(() => { if (visible) { setTipo(null); setHex(null); } }, [visible]);
+  // ¿Cuánto me sirve con lo que ya tengo?
+  const ev = useMemo(() => {
+    if (!tipo || !hex) return null;
+    try {
+      const cc = colorCercano(hex);
+      const nueva = { id: 'nueva-compra', cat: catDe(tipo), tipo, hex, other: cc ? cc.tipo === 'evitar' : false, nombre: nombreTipo(tipo) };
+      const e = evaluarCompra(nueva, items);
+      const os = nueva.cat === 'Encima' || nueva.cat === 'Accesorio' ? [] : outfitsCon(nueva, [nueva, ...items]).filter((o) => o.rev.nota >= 7);
+      return { ...e, os, nueva };
+    } catch (er) { return null; }
+  }, [tipo, hex, items]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 50 }}>
@@ -184,6 +198,25 @@ export function BuscarRopa({ visible, onClose, onBuscar }) {
           <Press onPress={() => setHex(null)} style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 2, borderColor: hex == null ? C.accent : C.line, justifyContent: 'center' }}><Text selectable={false} style={{ fontSize: 12.5, color: C.ink }}>Cualquiera</Text></Press>
           {pal.map(([n, h]) => <Press key={n + h} onPress={() => setHex(h)} style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: h, borderWidth: hex === h ? 3 : 1, borderColor: hex === h ? C.accent : C.line }} />)}
         </View>
+        {tipo && !hex ? <Text style={[T.small, { marginTop: 12 }]}>Elige un color y te digo cuántos outfits nuevos te da con tu armario.</Text> : null}
+        {ev ? (
+          <FadeIn key={tipo + hex} style={[card, { padding: 14, marginTop: 16, borderColor: ev.color, borderWidth: 1.5 }]}>
+            <Text style={T.h3}>{ev.nueva.cat === 'Encima' ? `Va encima de ${ev.n} de tus partes de arriba` : !ev.os.length ? 'Casi no combina con tu armario' : `Te da ${ev.os.length >= 10 ? 'más de 10' : ev.os.length} ${ev.os.length === 1 ? 'outfit' : 'outfits'} con tu armario${ev.n ? ` (${ev.n >= 10 ? '10+' : ev.n} muy ${ev.n === 1 ? 'bueno' : 'buenos'})` : ''}`}</Text>
+            <Text style={[T.body, { marginTop: 4, color: ev.color }]}>{ev.veredicto}</Text>
+            {ev.parecidas.length ? <Text style={[T.small, { marginTop: 4 }]}>Ya tienes: {ev.parecidas.map((x) => x.nombre || nombreTipo(tipoDe(x))).join(', ')}.</Text> : null}
+            {ev.os.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -4 }}>
+                {ev.os.slice(0, 5).map((o, i) => (
+                  <View key={i} style={{ alignItems: 'center', marginHorizontal: 4, padding: 6, borderRadius: 16, backgroundColor: C.chip }}>
+                    <Muneco ropa={o.ropa} height={130} />
+                    <View style={{ flexDirection: 'row', gap: 3, marginTop: 4 }}>{o.piezas.filter((p) => p.id !== 'nueva-compra').slice(0, 3).map((p) => <FotoEstudio key={p.id} it={p} w={30} h={34} r={7} />)}</View>
+                    <Text style={{ fontSize: 11.5, color: C.ink, fontWeight: '700', marginTop: 3 }}>{o.rev.nota}/10</Text>
+                  </View>
+                ))}
+              </ScrollView>
+            ) : null}
+          </FadeIn>
+        ) : null}
         <Button title="Buscar en las tiendas" onPress={() => tipo && onBuscar({ tipo, hex, nombre: nombreTipo(tipo) })} disabled={!tipo} style={{ marginTop: 20 }} />
         {!tipo ? <Text style={[T.small, { marginTop: 6 }]}>Elige primero qué prenda buscas.</Text> : null}
       </ScrollView>
