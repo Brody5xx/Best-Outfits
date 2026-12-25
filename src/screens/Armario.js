@@ -24,6 +24,7 @@ import { coloresDeFoto, FotoGotero } from '../ColorReal';
 import { DondeComprar, BuscarRopa } from '../Comprar';
 import { RevisarColores } from '../RevisarColores';
 import { PlanCompras } from '../PlanCompras';
+import { OutfitsParaComprar } from '../OutfitsComprar';
 import { Recibos, CompraRecibo } from '../Recibos';
 import { exportarTodo, importarTodo, ultimaCopia } from '../respaldo';
 import Progreso from '../Progreso';
@@ -1234,10 +1235,17 @@ function QueMeFalta({ visible, onClose, items }) {
       <ScrollView style={{ backgroundColor: C.bg }} contentContainerStyle={{ padding: 20, paddingTop: 50, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Button title="← Volver" kind="light" onPress={onClose} style={{ alignSelf: 'flex-start' }} />
         <Text style={[T.h1, { marginTop: 14 }]}>🛍️ Compras</Text>
-        <View style={{ flexDirection: 'row', marginTop: 10 }}>
-          <Chip label="✨ ¿Qué me falta?" active={tab === 'sug'} onPress={() => setTab('sug')} />
-          <Chip label={`🛒 Mi lista (${todos.length})`} active={tab === 'lista'} onPress={() => setTab('lista')} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+          <Chip label="¿Qué me falta?" active={tab === 'sug'} onPress={() => setTab('sug')} />
+          <Chip label="Outfits completos" active={tab === 'outfits'} onPress={() => setTab('outfits')} />
+          <Chip label={`Mi lista (${todos.length})`} active={tab === 'lista'} onPress={() => setTab('lista')} />
         </View>
+        {tab === 'outfits' ? <OutfitsParaComprar items={items} onComprar={setComprarP} onAgregar={(l) => {
+          const n = l.filter((x) => !lista.some((y) => y.nombre === x.nombre)).map((x, k) => ({ id: String(Date.now() + k), nombre: x.nombre, tipo: x.tipo, hex: x.hex, prioridad: 'media', nuevos: 0, precio: '' }));
+          if (n.length) guardarL([...lista, ...n]);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+          setTab('lista');
+        }} /> : null}
         {tab === 'lista' ? (
           <View>
             <View style={[card, { padding: 14, marginTop: 8, backgroundColor: C.panel, borderColor: C.panel }]}>
@@ -1266,7 +1274,7 @@ function QueMeFalta({ visible, onClose, items }) {
               </FadeIn>
             ))}
           </View>
-        ) : (
+        ) : tab === 'outfits' ? null : (
           <View>
         <Text style={[T.body, { marginTop: 6 }]}>Revisé tu armario y estas son las prendas que más outfits nuevos te darían. La primera es la mejor compra.</Text>
         {!l ? <Text style={[T.body, { marginTop: 20 }]}>Calculando combinaciones… ⏳</Text> : !l.length ? <Text style={[T.body, { marginTop: 20 }]}>¡Tu armario ya está muy completo! 🎉</Text> : l.map((x, i) => (

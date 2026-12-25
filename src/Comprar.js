@@ -28,7 +28,7 @@ const EN = {
   chukka: 'chukka boots', botas: 'boots', 'botas-trabajo': 'work boots', 'botas-cordones': 'lace up boots', 'botas-nieve': 'snow boots', sandalias: 'sandals', slides: 'slides',
   reloj: 'watch', cinturon: 'belt', cadena: 'chain necklace', pulsera: 'bracelet', anillo: 'ring', gafas: 'sunglasses', gorra: 'baseball cap', sombrero: 'hat', beanie: 'beanie', bucket: 'bucket hat', bufanda: 'scarf', guantes: 'gloves', corbata: 'tie', 'panuelo-bolsillo': 'pocket square', mochila: 'backpack', bolso: 'bag', rinonera: 'belt bag', calcetines: 'socks',
 };
-const COL_EN = [['black', '#111111'], ['charcoal', '#3C3C3C'], ['gray', '#8A8A8A'], ['light gray', '#C8C8C8'], ['white', '#F7F7F5'], ['off white', '#EFE9DC'], ['cream', '#E9DFC8'], ['beige', '#D7C4A0'], ['khaki', '#B9A27A'], ['camel', '#B98B57'], ['tan', '#C49A6C'], ['brown', '#6B4426'], ['dark brown', '#3E2A1C'], ['rust', '#A3471F'],
+const COL_EN = [['black', '#111111'], ['charcoal', '#3C3C3C'], ['gray', '#8A8A8A'], ['light gray', '#C8C8C8'], ['white', '#F7F7F5'], ['cream', '#EFE9DC'], ['cream', '#E9DFC8'], ['beige', '#D7C4A0'], ['khaki', '#B9A27A'], ['camel', '#B98B57'], ['tan', '#C49A6C'], ['brown', '#6B4426'], ['dark brown', '#3E2A1C'], ['rust', '#A3471F'],
   ['navy', '#1F2A44'], ['blue', '#2F5AA8'], ['light blue', '#A9C1DE'], ['sky blue', '#8EC5EA'], ['denim blue', '#3B5B8C'], ['teal', '#2A7A7A'], ['green', '#2E7D4F'], ['olive', '#6B6E3F'], ['sage green', '#9CAF88'], ['forest green', '#24452F'], ['mint', '#A8DCC0'],
   ['burgundy', '#6D1A2A'], ['red', '#C62828'], ['pink', '#F2A7B8'], ['dusty pink', '#C99AA0'], ['purple', '#6A3D8F'], ['lavender', '#B9A6D6'], ['mustard', '#C9A23A'], ['yellow', '#F2D04B'], ['orange', '#E8762C'], ['coral', '#F07D6A']]
   .map(([n, h]) => [n, aLab(...[1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)))]);
@@ -43,7 +43,9 @@ export function consultaDe(p) {
   const t = p.tipo || (p.cat ? tipoDe(p) : '');
   const quien = persona().m ? "women's" : "men's";
   const prenda = EN[t] || p.nombre || nombreTipo(t) || '';
-  return [quien, colorIngles(p.hex), prenda].filter(Boolean).join(' ');
+  // ojo: algunas palabras de color también son marcas (Off-White, Supreme...): nunca se usan
+  const col = colorIngles(p.hex).replace(/^(off[ -]?white|supreme)$/i, 'cream');
+  return [quien, col, prenda].filter(Boolean).join(' ');
 }
 
 const q = (s) => encodeURIComponent(s.trim());

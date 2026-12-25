@@ -701,8 +701,10 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.55';
+export const VERSION_NOVEDADES = '1.56';
 const NOVEDADES = [
+  ['Outfits completos para comprar', 'En Lo que me falta: elige un estilo (casual, trabajo, Old Money, cita, street o deportivo) y te armo outfits completos en tus colores: arriba, abajo, zapatos y capa si hace frío. Te dice qué piezas ya tienes, cada una con Dónde comprar, y puedes ver el look completo en fotos reales.'],
+  ['Búsquedas más exactas', 'Las búsquedas en las tiendas ya no usan nombres de color que también son marcas, como Off-White.'],
   ['Plan de compras', 'En Compras: prueba muchas prendas en los colores de tu paleta con tu armario y te dice cuáles comprar primero, con cuántos outfits nuevos te da cada una. Cada una tiene Dónde comprarlo y A mis deseos.'],
   ['¿Lo compro? más exacto', 'El color de la prenda de la tienda ahora se mide en tu foto, y puedes tocar la tela para elegirlo exacto. También tiene Buscarlo más barato en internet.'],
   ['Dónde comprar en tus deseos', 'Cada prenda de tu lista de deseos tiene ahora el botón Dónde comprar, con fotos reales, precios y tiendas.'],
