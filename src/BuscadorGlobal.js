@@ -25,6 +25,7 @@ export const FUNCIONES = [
   ['abrigo', '¿Qué abrigo le pongo?', 'Hoy'],
   ['paleta', 'Revisar mis colores', 'Mi ropa'],
   ['tienda', 'Comprar ropa', 'Compras'],
+  ['presupuesto', 'Plan de compras', 'Compras'],
   ['sol', 'Tu día', 'Hoy'],
   ['trabajo', 'Ropa de trabajo', 'Hoy'],
   ['cual', '¿Cuál me pongo?', 'Hoy'],

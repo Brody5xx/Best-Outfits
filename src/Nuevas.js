@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { C, T, card } from './theme';
 import { FadeIn, Press, Chip, Button, Prenda, Muneco, Text, NotaAnimada } from './ui';
+import { coloresDeFoto, FotoGotero } from './ColorReal';
 import { leer, guardar, tipoDe, nombreTipo, outfitsCon, revisar, disponibles, paraVestir, CALIENTE, FRESCO, NO_FRIO, catDe, CON_DEBAJO, DEBAJO_OK } from './armario';
 import { ropaDeIds } from './retos';
 import { hsl, esNeutro, luz } from './estiloReglas';
@@ -47,7 +48,8 @@ export function evaluarCompra(nueva, items) {
 }
 
 // ---------- ¿Lo compro? ----------
-export function LoCompro({ visible, onClose, items, onAbrirDeseos }) {
+export function LoCompro({ visible, onClose, items, onAbrirDeseos, Comprar }) {
+  const [online, setOnline] = useState(null);
   const [uri, setUri] = useState(null);
   const [prenda, setPrenda] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -67,7 +69,10 @@ export function LoCompro({ visible, onClose, items, onAbrirDeseos }) {
       const d = await reconocerPrenda(img.base64, {});
       const cat = catDe(d.tipo);
       const c0 = d.colores[0] || WARDROBE_COLORS.find((x) => x.grupo === 'Otro');
-      setPrenda({ id: 'nueva', cat, tipo: d.tipo, nombre: d.nombre || nombreTipo(d.tipo), hex: c0.hex, color: c0.name, other: c0.tipo === 'evitar', colores: d.colores, uri: u });
+      let cs = d.colores, cc = c0;
+      // el color se mide en la foto (más confiable que lo que adivina la IA)
+      try { const m = await coloresDeFoto(u); if (m.length) { cs = m; cc = m[0]; } } catch (e) {}
+      setPrenda({ id: 'nueva', cat, tipo: d.tipo, nombre: d.nombre || nombreTipo(d.tipo), hex: cc.hex, color: cc.name, other: cc.tipo === 'evitar', colores: cs, uri: u });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch (e) { setError('No pude reconocer la prenda. Prueba con otra foto, con buena luz.'); }
     setCargando(false);
@@ -92,7 +97,8 @@ export function LoCompro({ visible, onClose, items, onAbrirDeseos }) {
           <Button title="Tomar foto" onPress={() => foto('camara')} style={{ flex: 1 }} />
           <Button title="De la galería" kind="light" onPress={() => foto('galeria')} style={{ flex: 1 }} />
         </View>
-        {uri ? <FadeIn><Image source={{ uri }} style={{ width: W - 40, height: (W - 40) * 1.05, borderRadius: 18, marginTop: 16, backgroundColor: C.chip }} resizeMode="cover" /></FadeIn> : null}
+        {uri ? <FadeIn style={{ marginTop: 16 }}><FotoGotero uri={uri} onColor={(c) => prenda && setPrenda({ ...prenda, hex: c.hex, color: c.name, other: c.tipo === 'evitar', colores: [c, ...(prenda.colores || []).filter((x) => x.hex !== c.hex)] })} /></FadeIn> : null}
+        {prenda ? <Text style={[T.small, { marginTop: 6 }]}>Color medido en tu foto: {prenda.color}. Si no es exacto, toca la tela en la foto.</Text> : null}
         {cargando ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}><ActivityIndicator color={C.accent} /><Text style={T.body}>Analizando la prenda…</Text></View> : null}
         {error ? <Text style={[T.body, { color: C.bad, marginTop: 12 }]}>{error}</Text> : null}
         {prenda && ev ? (
@@ -112,16 +118,19 @@ export function LoCompro({ visible, onClose, items, onAbrirDeseos }) {
             </View>
             <Button title={guardado ? 'Guardado en tu lista de deseos' : 'Guardar en lista de deseos'} kind={guardado ? 'light' : 'dark'} disabled={guardado} onPress={aDeseos} style={{ marginTop: 12 }} />
             {guardado ? <Button title="Ver mi lista de deseos" kind="light" onPress={onAbrirDeseos} style={{ marginTop: 8 }} /> : null}
+            {Comprar ? <Button title="Buscarlo más barato en internet" kind="light" onPress={() => setOnline({ nombre: prenda.nombre, tipo: prenda.tipo, hex: prenda.hex })} style={{ marginTop: 8 }} /> : null}
           </FadeIn>
         ) : null}
       </ScrollView>
+      {Comprar ? <Comprar visible={!!online} prenda={online} onClose={() => setOnline(null)} /> : null}
     </Modal>
   );
 }
 
 // ---------- Lista de deseos ----------
-export function Deseos({ visible, onClose, items, onComprado }) {
+export function Deseos({ visible, onClose, items, onComprado, Comprar }) {
   const [l, setL] = useState([]);
+  const [online, setOnline] = useState(null);
   useEffect(() => { if (visible) leer(K_DESEOS, []).then(setL); }, [visible]);
   const orden = useMemo(() => l.map((d) => ({ d, ev: evaluarCompra(d, items) })).sort((a, b) => (b.ev.paleta - a.ev.paleta) || (a.ev.parecidas.length - b.ev.parecidas.length) || (b.ev.n - a.ev.n)), [l, items]);
   const quitar = async (d) => { const n = l.filter((x) => x.id !== d.id); setL(n); await guardar(K_DESEOS, n); };
@@ -144,14 +153,16 @@ export function Deseos({ visible, onClose, items, onComprado }) {
               <Text style={{ fontWeight: '700', color: C.ink }}>{i === 0 && ev.paleta ? 'Primero: ' : ''}{d.nombre}</Text>
               <Text style={T.small}>{d.color}{d.precio ? ` · $${d.precio}` : ''}</Text>
               <Text style={[T.small, { color: ev.color, fontWeight: '700', marginTop: 4 }]}>{d.cat === 'Encima' ? `Va con ${ev.n} prendas` : `Completa ${ev.n} outfits`}{ev.parecidas.length ? ' · ya tienes algo igual' : ''}</Text>
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
                 <Press onPress={() => comprar(d)} style={{ backgroundColor: C.ink, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: C.bg, fontWeight: '700', fontSize: 13 }}>Ya lo compré</Text></Press>
+                {Comprar ? <Press onPress={() => setOnline({ nombre: d.nombre, tipo: d.tipo, hex: d.hex })} style={{ backgroundColor: C.accent, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Dónde comprar</Text></Press> : null}
                 <Press onPress={() => quitar(d)} style={{ backgroundColor: C.chip, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 }}><Text selectable={false} style={{ color: C.ink, fontWeight: '600', fontSize: 13 }}>Quitar</Text></Press>
               </View>
             </View>
           </FadeIn>
         ))}
       </ScrollView>
+      {Comprar ? <Comprar visible={!!online} prenda={online} onClose={() => setOnline(null)} /> : null}
     </Modal>
   );
 }
@@ -690,8 +701,11 @@ export function Sorpresa({ visible, onClose, items, diario, onUso }) {
 }
 
 // ---------- Qué hay de nuevo (después de actualizar) ----------
-export const VERSION_NOVEDADES = '1.54';
+export const VERSION_NOVEDADES = '1.55';
 const NOVEDADES = [
+  ['Plan de compras', 'En Compras: prueba muchas prendas en los colores de tu paleta con tu armario y te dice cuáles comprar primero, con cuántos outfits nuevos te da cada una. Cada una tiene Dónde comprarlo y A mis deseos.'],
+  ['¿Lo compro? más exacto', 'El color de la prenda de la tienda ahora se mide en tu foto, y puedes tocar la tela para elegirlo exacto. También tiene Buscarlo más barato en internet.'],
+  ['Dónde comprar en tus deseos', 'Cada prenda de tu lista de deseos tiene ahora el botón Dónde comprar, con fotos reales, precios y tiendas.'],
   ['Revisar mis colores', 'En Mi ropa: vuelve a medir con la foto el color de todas tus prendas. Si alguno no coincide, ves el de antes y el medido y eliges con un toque, o los cambias todos.'],
   ['Antes de comprar', 'En Comprar ropa, al elegir la prenda y el color te dice cuántos outfits buenos te da con tu armario, si ya tienes algo parecido, y te enseña los outfits en tu muñeco.'],
   ['Colores más exactos', 'Al agregar una prenda, el color ya no lo adivina la IA: se mide con los puntos de color de tu foto, sin las sombras ni los brillos. Y si no es exacto, toca la tela en la foto y te da el color justo de ese punto.'],
